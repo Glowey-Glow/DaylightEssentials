@@ -169,7 +169,7 @@ local companion = (function()
 	end
 	local okE, exists = pcall(A.DoesAddOnExist, "ForeverLootSparkles_Coloring")
 	if not (okE and exists) then return false end
-	local okS, state = pcall(A.GetAddOnEnableState, "ForeverLootSparkles_Coloring", UnitGUID and UnitGUID("player") or nil)
+	local okS, state = pcall(A.GetAddOnEnableState, "ForeverLootSparkles_Coloring", UnitGUID and Ask(UnitGUID, "player") or nil)
 	return okS and type(state) == "number" and state > 0
 end)()
 
@@ -293,12 +293,16 @@ end
 local CURSOR_FILES = { Mine = "ore", GatherHerbs = "herb", PickLock = "lock", Quest = "quest",
 	QuestRepeatable = "quest", QuestTurnIn = "quest", Interact = "other", LootAll = "other", Pickup = "other" }
 local cursorById = {}
+local lootCursor = {}   -- file ID of the loot cursor (a corpse with loot) -> true
 if type(GetFileIDFromPath) == "function" then
 	for name, kind in pairs(CURSOR_FILES) do
 		for _, unable in ipairs({ false, true }) do
 			local path = "Interface\\Cursor\\" .. (unable and "Unable" or "") .. name
 			local id = Ask(GetFileIDFromPath, path) or Ask(GetFileIDFromPath, path .. ".blp")
-			if id then cursorById[id] = { kind, unable } end
+			if id then
+				cursorById[id] = { kind, unable }
+				if name == "LootAll" and not unable then lootCursor[id] = true end
+			end
 		end
 	end
 end
@@ -364,7 +368,7 @@ local function ForQuest(unit, name)
 	elseif QUEST_LINE and C_TooltipInfo then
 		local data = Ask(C_TooltipInfo.GetUnit, unit)
 		for _, line in ipairs(type(data) == "table" and type(data.lines) == "table" and data.lines or {}) do
-			if line.type == QUEST_LINE then yes = true break end
+			if not Secret(line.type) and line.type == QUEST_LINE then yes = true break end
 		end
 	end
 	if not yes and type(name) == "string" and #name >= 4 then
@@ -381,9 +385,25 @@ end
 -- Corpses: the ones just looted count as empty for a moment (LOOTED_HOLD).
 local looted = {}   -- GUID -> when its loot window closed (math.huge while open)
 
+-- Whether the pointer over the unit would be the loot cursor (the game's own word that loot is left).
+local function LootCursorOn(unit)
+	local file, atlas = Cursor(unit)
+	if type(file) == "number" then return lootCursor[file] == true end
+	for _, s in ipairs({ file, atlas }) do
+		if type(s) == "string" then
+			s = s:lower()
+			if s:find("lootall", 1, true) and not s:find("unable", 1, true) then return true end
+		end
+	end
+	return false
+end
+
 local function LootLeft(unit)
-	local guid = Ask(UnitGUID, unit)
-	if not guid or type(CanLootUnit) ~= "function" then return false end
+	-- (The game can keep who a unit is secret on some maps: its GUID then can't be read or given to
+	-- CanLootUnit, and the cursor the game would show over it says instead.)
+	local okG, guid = pcall(UnitGUID, unit)
+	if okG and Secret(guid) then return LootCursorOn(unit) end
+	if not okG or not guid or type(CanLootUnit) ~= "function" then return false end
 	local at = looted[guid]
 	if at and (at == math.huge or GetTime() - at < LOOTED_HOLD) then return false end
 	looted[guid] = nil
@@ -413,7 +433,8 @@ local function Skinnable(unit)
 			if type(text) == "string" and not Secret(text) and SKINNABLE[text] then
 				local c = line.leftColor
 				yes = true
-				low = type(c) == "table" and type(c.r) == "number" and not Secret(c.r) and c.r > 0.9 and c.g < 0.3 or false
+				low = type(c) == "table" and type(c.r) == "number" and type(c.g) == "number" and not Secret(c.r)
+					and not Secret(c.g) and c.r > 0.9 and c.g < 0.3 or false
 				break
 			end
 		end
@@ -588,8 +609,10 @@ local shownThrough       -- { holder, ignored before }: the interact icon shows 
 
 local function Hold(frame, alpha)
 	if veiling or veiled[frame] == nil then return end
-	if type(alpha) == "number" and not Secret(alpha) then veiled[frame] = alpha end
-	if alpha ~= 0 then
+	-- (A secret alpha can't be kept or compared: the plate is just put back to see-through.)
+	local plain = not Secret(alpha)
+	if plain and type(alpha) == "number" then veiled[frame] = alpha end
+	if not plain or alpha ~= 0 then
 		veiling = true
 		pcall(frame.SetAlpha, frame, 0)
 		veiling = false

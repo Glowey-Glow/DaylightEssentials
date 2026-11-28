@@ -18,6 +18,7 @@
 - Stance / Aura / Form text: a paladin's aura name no longer goes blank for the whole fight while the game keeps your buffs secret; the last one read stays up and is read again as the fight ends.
 - Pet Reminder: a warlock who used Demonic Sacrifice is no longer told "No pet" in a fight while that buff is kept secret; the answer from before the fight stands.
 - Seal Reminder: no false "Seal Missing" while the game keeps your seal's buff secret; Judgement is asked instead.
+- Loot Sparkles: corpses with loot still sparkle on maps where the game keeps who a unit is secret (the loot cursor tells instead of the corpse's ID), and a secret value on a nameplate or tooltip no longer stops it with an error.
 
 ## 1.15.0
 - New: Loot Sparkles (off to start). Quest items keep the game's loot sparkle after a graphics preset turns it off, with your outline left as it is or turned off too. Herbs, ore veins, quest objects, corpses with loot, corpses to skin and lockboxes get glints as you near them, in a color per kind, grey while you can't use them yet, and only for your own gathering professions if you like. Safe Self-Cast pauses the interact key in a fight, or near other units too, so a spell with no target can't land on what it picked. Every game setting it changes is put back when it's off.
