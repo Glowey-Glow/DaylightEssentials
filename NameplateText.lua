@@ -507,7 +507,9 @@ local function Step(stage, dt)
 		local n = live[i]
 		n.t = n.t + dt
 		local p = n.t / n.life
-		if p >= 1 or not n.plate:IsVisible() then
+		-- (Dropped with its plate put away: only a plain "not shown" says so.)
+		local okV, vis = pcall(n.plate.IsVisible, n.plate)
+		if p >= 1 or (okV and not Secret(vis) and not vis) then
 			Drop(stage, i)
 		else
 			local x, y = Motion(n, p)
@@ -685,10 +687,15 @@ local function OnCombat(unit, action, flag, amount, school)
 	if action ~= "WOUND" and not avoided then return end
 	if avoided and G("misses") == false then return end
 	if Is(unit, "player") or not Hostile(unit) then return end
-	local isTarget = Is(unit, "target")
-	if G("plates") == "target" and isTarget ~= true then return end
 	local plate = Plate(unit)
 	if not plate then return end
+	local isTarget = Is(unit, "target")
+	-- (Which unit is which can be kept secret on some maps: your target's own plate tells then.)
+	if isTarget == nil then
+		local tp = Plate("target")
+		if tp then isTarget = tp == plate end
+	end
+	if G("plates") == "target" and isTarget ~= true then return end
 	local quiet = look.off and isTarget == false
 	local mask = (type(school) == "number" and not Secret(school)) and school or nil
 	local icon = look.icons ~= "off" and IconFor(plate, mask, avoided) or nil
