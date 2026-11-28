@@ -392,6 +392,7 @@ local function Pct(v, max) return math.floor(v / max * 1000 + 0.5) / 10 end
 local ROW_H, PAD, GAP, SLACK, BAR_GAP = 17, 6, 14, 6, 5
 
 local frame, body, shell, content
+local bareDock = false   -- docked to a tracker drawn with no window: the box goes windowless to match
 local barHolder, xpBar, overlay, bankTex, restTex, barText
 local barParts = { cur = 0, max = 1, ahead = 0, rested = 0 }
 local rows = {}
@@ -733,6 +734,7 @@ local function Place(d)
 	local scale = G("scale") or 1
 	FollowFade(target ~= nil)
 	if not target then
+		bareDock = false
 		Suspend(false)
 		local w = math.max(G("width") or 240, measuredW)
 		body:SetSize(w, boxH)
@@ -741,6 +743,7 @@ local function Place(d)
 	end
 	Suspend(true)
 	WatchTracker()   -- (a guide or box that came since: its size changes followed too)
+	bareDock = not target.guide and not (target.tracker and target.tracker.boxed)
 	local a = target.frame
 	local l, r = a:GetLeft(), a:GetRight()
 	local fs = frame:GetEffectiveScale()
@@ -939,8 +942,12 @@ Paint = function()
 	if needNow > measuredW then measuredW = needNow end
 	boxH = PAD * 2 + barH + (nLines > 0 and (BAR_GAP + nLines * ROW_H) or 0)
 	body:SetScale(G("scale") or 1)
-	shell:SetShown(G("windowless") ~= true)
-	if Place(d) == "none" then
+	local mode = Place(d)
+	-- (Windowless by choice, or to match: docked to a tracker drawn with no background, Daylight UI's
+	-- list with its box off or the game's own, the box drops its window too; under the tracker's
+	-- box or RestedXP's guide window it keeps its own.)
+	shell:SetShown(G("windowless") ~= true and not bareDock)
+	if mode == "none" then
 		frame:Hide()
 		return
 	end

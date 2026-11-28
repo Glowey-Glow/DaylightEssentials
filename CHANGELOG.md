@@ -1,6 +1,7 @@
 # Glowey's Essentials
 
 ## 1.15.1
+- XP Bar: docked under a quest tracker drawn without a background (Daylight UI's with its box off, or the game's own), the box drops its window too so the two match; under the tracker's box or RestedXP's guide it keeps its window (Windowless still works as before).
 - XP Bar: with the quest tracker's background off, the docked box no longer shrinks to a sliver at the tracker's right edge (it had lined up with the tracker's hidden scroll bar).
 - XP Bar: the rested part no longer looks like XP. Its colors follow Daylight UI's own XP bar (Finished quests color and Rested XP color), and when the rested color is close to your bar's color (a purple accent) it's drawn paler, so the bar reads XP, then the quests ready, then rested.
 - Mastercraft is no longer supported (it was deemed predatory); if it's installed you'll be told once per login to remove it.
