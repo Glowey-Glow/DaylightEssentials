@@ -503,19 +503,20 @@ local function Usable(f) return type(f) == "table" and type(f.GetObjectType) == 
 
 -- Daylight UI's tracker (through its API's GetFrame, as Addon Skins' RestedXP dock reads it) as
 -- { holder, list, boxed }: the list's frame (or its box round it: boxed, its border drawn inside
--- the box's own edges, DaylightUI_Quests/Tracker.lua FitBox), else the holder when it grows up from
--- its bottom; else the game's tracker, its lowest section showing.
+-- the box's own edges, DaylightUI_Quests/Tracker.lua FitBox), growing down or up; else the game's
+-- tracker, its lowest section showing. (Never the holder for Daylight UI's: it's a fixed 226-wide
+-- handle at the list's right, so a list grown up from it, as wide as the minimap, showed a box a
+-- fraction of the list's width and never resized with it.)
 local function Tracker()
 	local get = API.GetFrame
 	if type(get) == "function" then
 		local ok, holder = pcall(get, "questtracker")
 		if ok and Usable(holder) then
-			local list, up, boxed
+			local list, boxed
 			local kids = { holder:GetChildren() }
 			for _, kid in ipairs(kids) do
 				if kid:IsObjectType("ScrollFrame") then
 					list = kid
-					up = kid:GetPoint(1) == "BOTTOMRIGHT"
 					-- (The box is hung round the list by two corners, TOPLEFT first; the filter buttons
 					-- hang from the list's corner too, by one, and are no box.)
 					for _, box in ipairs(kids) do
@@ -530,9 +531,9 @@ local function Tracker()
 					break
 				end
 			end
-			-- (Growing up, the bare list's bottom is the holder's; its box's is under that.)
+			-- (Growing up, the bare list's bottom is the holder's, but only the list is its width.)
 			if boxed then return { holder = holder, list = list, boxed = true, own = true } end
-			return { holder = holder, list = (up or not list) and holder or list, own = true }
+			return { holder = holder, list = list or holder, own = true }
 		end
 	end
 	local f = _G.ObjectiveTrackerFrame
@@ -797,9 +798,9 @@ local function Place(d)
 			-- (Under the minimap's panel: over the tracker's top is the minimap. Out of sight.)
 			return "none"
 		else
-			-- Over the tracker's top: its box's when it has one (the box stands above the list), else
-			-- the holder's (the list's own top when it's the game's).
-			local top = t.boxed and t.list or t.holder
+			-- Over the tracker's top: Daylight UI's box or list (the box stands above the list; a list
+			-- grown up stands above the holder), else the game's tracker's own top.
+			local top = t.game and t.holder or t.list
 			want = { { "BOTTOMRIGHT", top, "TOPRIGHT", 0, gap } }
 		end
 	end
@@ -1094,6 +1095,9 @@ local function Build()
 	frame:Hide()
 	frame:SetScript("OnEvent", OnEvent)
 	body = CreateFrame("Frame", nil, frame)
+	-- (By both top corners: whatever its scale, it's always as wide as the frame, so a frame hung
+	-- under a tracker that widened before the box was placed again is never left half empty.)
+	body:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
 	body:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
 	body:SetSize(240, 60)
 	shell = CreateFrame("Frame", nil, body)
