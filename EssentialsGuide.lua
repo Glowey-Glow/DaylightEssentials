@@ -46,4 +46,30 @@ Guide.Setup({
 	news = NEWS,
 	main = { label = L["Open Options"], fn = function() Guide.OpenOptions(ns.firstPage) end },
 	decline = { label = L["Okay"], fn = function() end },
+	-- Put Everything Back (the options' Help, Options.lua): what each part took over from Daylight UI
+	-- or the game (its Taken(), Core.lua) given back by its Revert(), which turns its own hand-over
+	-- off so the part's give-back puts back what it recorded. Hidden while nothing is taken.
+	revert = {
+		label = L["Put Everything Back"],
+		desc = L["Gives back what Essentials took over. Buff Manners' Your Own Missing Buffs goes back to Both: Daylight UI's buff reminders come back exactly as they were (at your next login if its Buffs module is off), and so does Rebuff Me if that pick turned it off. Replace Other XP Bars, Turn Off Daylight UI's Combat Text and Essentials Keeps Quest Sparkles are turned off: Daylight UI's XP bar (or the game's), its combat text, its quest item sparkles and the game's damage numbers come back as they were (in a group with In a Group: the Game's Numbers on, the game's numbers stay on until you leave it). Not put back here: the game settings Loot Sparkles needs come back when you turn it off, and Show Enemy Nameplates on the Enemy Nearby page is the game's own switch, whose earlier setting isn't kept."],
+		available = function()
+			for _, part in ipairs(ns.parts or {}) do
+				if type(part.Taken) == "function" then
+					local ok, yes = pcall(part.Taken)
+					if ok and yes == true then return true end
+				end
+			end
+			return false
+		end,
+		fn = function()
+			for _, part in ipairs(ns.parts or {}) do
+				-- (Only what's taken now: a switch of a part that's off is left as the player set it.)
+				local taken = type(part.Taken) == "function" and select(2, pcall(part.Taken))
+				if taken == true and type(part.Revert) == "function" then
+					local ok, err = pcall(part.Revert)
+					if not ok then geterrorhandler()(err) end
+				end
+			end
+		end,
+	},
 })

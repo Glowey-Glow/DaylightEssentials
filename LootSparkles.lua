@@ -910,6 +910,14 @@ local function Handover()
 	end
 end
 
+-- Put Everything Back (EssentialsGuide.lua): Daylight UI's Show Quest Item Sparkles handed back
+-- (Essentials Keeps Quest Sparkles off). The game settings the part itself needs come back when
+-- it's turned off, not here.
+function P.Taken() return override ~= nil end
+function P.Revert()
+	if G("takeQuest") == true then pcall(ns.DUI.Set, ns.DUI, ADDON, KEY .. ".takeQuest", false) end
+end
+
 local function QuestApply()
 	if not CanWrite() then return end
 	local s = DB()

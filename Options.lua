@@ -103,6 +103,18 @@ ns.firstPage = pages[1] and pages[1].id
 
 -- The "Tell Me When a Newer Version Is Out" switch (Update.lua), on the first page.
 if ns.UpdateGroup and pages[1] then table.insert(pages[1].groups, ns.UpdateGroup()) end
+-- Help: Put Everything Back (Guide.lua's Revert row, EssentialsGuide.lua), on the first page too.
+-- Essentials has no tour, so Retake Tour is left out, and What's New with it (the welcome's news
+-- stops at 1.11.0).
+if ns.Guide and ns.Guide.HelpGroup and pages[1] then
+	local help = ns.Guide.HelpGroup()
+	local keep = {}
+	for _, item in ipairs(help.items or {}) do
+		if item.label == L["Put Everything Back"] then keep[#keep + 1] = item end
+	end
+	help.items = keep
+	if #keep > 0 then table.insert(pages[1].groups, help) end
+end
 
 local ok, err = pcall(function()
 	-- (With Daylight UI and another of Glowey's plugins on, its pages go under one "Glowey's" entry

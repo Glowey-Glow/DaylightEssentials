@@ -29,8 +29,10 @@ ns.me = API.For(ADDON)
 -- ---------------------------------------------------------------------------------------------
 -- The parts
 -- ---------------------------------------------------------------------------------------------
--- Each part: { key, label, defaults, page, Login, Setting(path), Style, Preview } (all but key and
--- label optional). Its settings live under its key: "combatTimer.hold".
+-- Each part: { key, label, defaults, page, Login, Setting(path), Style, Preview, Taken, Revert } (all
+-- but key and label optional). Its settings live under its key: "combatTimer.hold". A part that
+-- takes something over from another addon or the game says so with Taken() and gives it back with
+-- Revert() (Put Everything Back in the options: EssentialsGuide.lua).
 ns.parts = {}
 function ns.Part(def)
 	ns.parts[#ns.parts + 1] = def

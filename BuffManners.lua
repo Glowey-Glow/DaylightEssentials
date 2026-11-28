@@ -227,6 +227,16 @@ local function SelfTopUpChanged()
 end
 local function SelfByHidden() return not DuiMissing() and G("selfBy") == "both" end
 
+-- Put Everything Back (EssentialsGuide.lua): the pick back to Both. Daylight UI's settings come
+-- back from duiGave exactly (still listed, and tried again at login, while its Buffs module is off)
+-- and Rebuff Me if "daylight" turned it off. selfAsked stays: the question isn't asked again.
+function P.Taken() return G("selfBy") ~= "both" or (G("duiGave") or "") ~= "" end
+function P.Revert()
+	if G("selfBy") ~= "both" then SetMine("selfBy", "both") end
+	ns.Forget()
+	ApplySelfBy("both")
+end
+
 -- The question, once, a while after login (out of a fight, not over a welcome or tour card or
 -- Daylight UI's own guide). Daylight UI's raid buffs remind you only in dungeons and raids unless
 -- its player picked the open world too: then the question says so.

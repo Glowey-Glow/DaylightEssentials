@@ -775,6 +775,14 @@ local function ApplyReplace()
 	ListenCombat()
 end
 
+-- Put Everything Back (EssentialsGuide.lua): Turn Off Daylight UI's Combat Text off, so Daylight
+-- UI's combat text comes back and the game's switches as they were saved (ApplyReplace; in a group
+-- with In a Group: the Game's Numbers on, once you leave it).
+function P.Taken() return sctOff ~= nil or (G("enabled") == true and G("replace") ~= false) end
+function P.Revert()
+	if G("replace") ~= false then pcall(ns.DUI.Set, ns.DUI, ns.ADDON, KEY .. ".replace", false) end
+end
+
 -- ---------------------------------------------------------------------------------------------
 -- The preview at the top of the options page (DaylightUI's sample strip)
 -- ---------------------------------------------------------------------------------------------

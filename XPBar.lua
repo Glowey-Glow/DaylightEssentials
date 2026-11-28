@@ -819,6 +819,13 @@ local function Replace(showing)
 	end
 end
 
+-- Put Everything Back (EssentialsGuide.lua): Replace Other XP Bars off, so the bar put away comes
+-- back (Replace, through Paint).
+function P.Taken() return override ~= nil or gameHidden end
+function P.Revert()
+	if G("replace") == true then pcall(ns.DUI.Set, ns.DUI, ns.ADDON, KEY .. ".replace", false) end
+end
+
 -- The finished quests' XP (green) right after the fill and the rested XP (purple) after that,
 -- laid on the bar's track as two strips (Daylight UI's bar draws its own fill and track, so the
 -- strips go over the track, never under the fill). Laid again when the bar changes width.
