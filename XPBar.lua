@@ -1229,6 +1229,12 @@ function P.Login()
 	ns.me.RegisterCommand("xpbar", function(arg)
 		if type(arg) == "string" and arg:lower():find("dock") then DockReport() end
 	end, "xpbar dock: where the docked XP Bar hangs (a diagnostic)")
+	-- (And a plain /xpdock, whatever runs the commands.)
+	local slash = rawget(_G, "SlashCmdList")
+	if type(slash) == "table" and not slash.GLOWEYXPDOCK then
+		_G.SLASH_GLOWEYXPDOCK1 = "/xpdock"
+		slash.GLOWEYXPDOCK = function() DockReport() end
+	end
 	Build()
 	inFight = InCombatLockdown() == true
 	lastXP, lastMax, lastLevel = ReadXP()
