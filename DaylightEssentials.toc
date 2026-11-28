@@ -31,6 +31,7 @@ Libs\GloweyLib\Guide.lua
 Libs\GloweyLib\Items.lua
 Libs\GloweyLib\Settings.lua
 Libs\GloweyLib\Handover.lua
+Libs\GloweyLib\Notices.lua
 EssentialsGuide.lua
 Core.lua
 HealerMana.lua
