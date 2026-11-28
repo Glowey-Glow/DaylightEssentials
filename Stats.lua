@@ -776,8 +776,21 @@ local function TakesMouse(f)
 	ok, on = pcall(f.IsMouseEnabled, f)
 	return ok and on and true or false
 end
+-- (A protected frame can't be hooked in a fight: Frame:HookScript is blocked there and the game says
+-- "Interface action failed because of an AddOn", 2026-11-28. Such a frame waits for the fight's end.)
+local function HookLocked(f)
+	if not (InCombatLockdown and InCombatLockdown()) then return false end
+	if type(f.IsProtected) ~= "function" then return true end
+	local ok, p, explicit = pcall(f.IsProtected, f)
+	if not ok then return true end
+	local secret = rawget(_G, "issecretvalue")
+	if secret and (secret(p) or secret(explicit)) then return true end
+	return p == true or explicit == true
+end
+
 local function HookNear(f, depth)
 	if type(f) ~= "table" or nearHooked[f] or not f.HookScript then return end
+	if HookLocked(f) then return end
 	nearHooked[f] = true
 	if TakesMouse(f) then pcall(f.HookScript, f, "OnEnter", HoverStart) end
 	if depth < 3 and f.GetChildren then
