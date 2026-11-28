@@ -6,9 +6,14 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.15.0
-- **New: Loot Sparkles** (off to start). Quest items keep the game's loot sparkle after a graphics preset turns it off. Herbs, ore veins, quest objects, corpses with loot, corpses to skin and lockboxes glint as you near them, a color per kind, grey while you can't use them yet. **Safe Self-Cast** pauses the interact key in a fight so a spell with no target can't land on what it picked.
-- **Every text in all six languages:** German, Spanish, French, Korean, Russian and Chinese.
+## New in 1.15.1
+- **Buff Manners and Daylight UI's Missing Buffs:** both remind you of your own missing buffs, so you're asked once which should (Daylight UI's Missing Buffs, Buff Manners' Rebuff Me, or both). Change it any time under Buff Manners > My Buffs > Your Own Missing Buffs; whatever it turned off in Daylight UI comes back exactly as it was.
+- **New: Put Everything Back** (Help, on Essentials' first options page) gives back everything Essentials has taken over: Daylight UI's buff reminders, its XP bar, combat text and quest item sparkles, and the game's damage numbers.
+- **XP Bar:** rested XP no longer looks like XP: its colors follow Daylight UI's own XP bar, drawn paler next to a purple accent. Docked under the quest tracker, the box lines up edge to edge with the tracker's box at any UI scale, takes the list's full width with the tracker's box off, drops its own window under a tracker drawn without one, and no longer jumps up over the minimap with a long RestedXP guide (it shrinks to the XP to go and the time to level instead).
+- **Buff Manners:** the prompt goes away as soon as you click its last offer.
+- The Glowey's Plugins settings window (without Daylight UI) has a scroll bar you can drag.
+- **Mastercraft is no longer supported** (it was deemed predatory); if it's installed you're told once per login to remove it.
+- In the AddOns list, Glowey's Essentials now sits under one **Glowey's Addons** heading with the rest of Glowey's addons.
 
 ---
 
@@ -58,6 +63,7 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 - Mages give Arcane Intellect; priests Fortitude (Divine Spirit and Shadow Protection are choices); druids Mark of the Wild (and Thorns for tanks); paladins Kings first or Wisdom or Might by class, never over a blessing of their own; warlocks Unending Breath while swimming.
 - **Thanks:** a /thank and/or a line in say or a whisper ("Thanks for the buff!", "Thank you, Name!", "Much appreciated!" or your own with `/manners line`). For a class with no buffs to give, or a player who already has yours, the prompt still shows who buffed you and offers the thank-you on its own. Only buffs cast on you count, not auras that are there while someone is near (paladin auras, Trueshot Aura).
 - Skips PvP-flagged players while you aren't flagged, and can be quiet in towns, dungeons and raids. Right-click the prompt for **Not Now** or **Never Offer**; `/manners never Name`, `/manners allow Name`, `/manners list`.
+- **With Daylight UI's Missing Buffs:** you're asked once which reminds you of your own missing buffs (Daylight UI's Missing Buffs, Rebuff Me, or both); change it under My Buffs > Your Own Missing Buffs.
 - The idea comes from Manners by fpsacha.
 
 ### Halo
@@ -83,7 +89,7 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 - **Only yours and your pet's:** the game gives addons no combat log on Forever, only each hit on a nameplate without who struck it. Alone, that's yours and your pet's; in a group (new in 1.3.1) the nameplate numbers pause and the game's own damage numbers show instead, which are only yours and your pet's. Off to start: turn it on on its page.
 
 ### XP Bar (new in 1.14.0)
-- **An experience bar with the numbers you level by:** your level and percent on the bar, with the XP from quests ready to turn in (green) and rested XP (purple) right after the fill.
+- **An experience bar with the numbers you level by:** your level and percent on the bar, with the XP from quests ready to turn in and rested XP right after the fill, in Daylight UI's own XP bar colors.
 - **Under it, each on its own switch:** time to level at your rate, XP per hour, XP per kill over the last hour, kills to level, the quests ready to turn in (their XP and where the bar goes when you do), your whole quest log's XP, rested XP and this session's totals. Hover it for everything at once, including the time to level after turning in your quests.
 - **Docked under the quest tracker:** as wide as the minimap panel when the tracker hangs under it, following the tracker as it grows and moves, and under RestedXP's guide when that's docked there. Or **Free**, anywhere you move it, with or without its window (Windowless).
 - **Fades with the UI:** out and back with the quest tracker, by the tracker's fade choices (free, with Daylight UI's XP bar's).
@@ -103,6 +109,7 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 - **Move things:** **Move Window** on a part's page (or `/dui unlock`, `/glowey unlock` without Daylight UI) shows samples to place; press it again (or `/dui lock`) when you're done. `/dui test` shows them too.
 - **Settings:** Daylight UI options > **Plugins > Essentials**, one page per part.
 - **Key bindings:** Key Bindings > AddOns > Glowey's Essentials (Buff Manners and Halo).
+- **Put Everything Back:** under Help on Essentials' first options page, gives back everything Essentials has taken over from Daylight UI or the game.
 
 ---
 
