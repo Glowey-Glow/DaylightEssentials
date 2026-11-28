@@ -42,48 +42,15 @@ end
 -- ---------------------------------------------------------------------------------------------
 -- Settings
 -- ---------------------------------------------------------------------------------------------
--- Read once and kept until a setting of ours changes.
+-- Read once and kept until a setting of ours changes (GloweyLib's Settings.lua): a value Daylight UI
+-- (or Host.lua's stand-in) answered, once logged in; else the part's default, walked by the dots of
+-- the path ("combatTimer.hold") in ns.defaults (Options.lua fills it with each part's). Made before
+-- any handler of ours, so its SettingChanged runs first.
+-- ns.Reader(key): a part's own reader, ns.Reader("combatTimer")("hold"); each full key is made once
+-- and kept, so a reader called every frame builds no strings.
 ns.defaults = {}
-local cache, NONE = {}, {}
-
-local function DefaultOf(path)
-	local t = ns.defaults
-	for word in string.gmatch(path, "[^%.]+") do
-		if type(t) ~= "table" then return nil end
-		t = t[word]
-	end
-	return t
-end
-
-function ns.Get(path)
-	local v = cache[path]
-	if v ~= nil then
-		if v == NONE then return nil end
-		return v
-	end
-	local ok, value = pcall(API.GetSetting, ADDON, path)
-	if not ok or value == nil then value = DefaultOf(path) end
-	cache[path] = value == nil and NONE or value
-	return value
-end
-
-function ns.Forget() wipe(cache) end
-
--- A part's own reader: ns.Reader("combatTimer")("hold").
--- Each full key ("combatTimer.hold") is made once and kept, so a reader called every frame
--- builds no strings.
-function ns.Reader(key)
-	local prefix = key .. "."
-	local paths = {}
-	return function(name)
-		local path = paths[name]
-		if not path then
-			path = prefix .. name
-			paths[name] = path
-		end
-		return ns.Get(path)
-	end
-end
+ns.settings = ns.Settings.New(ADDON, ns.defaults)
+ns.Get, ns.Reader, ns.Forget = ns.settings.Get, ns.settings.Reader, ns.settings.Forget
 
 -- ---------------------------------------------------------------------------------------------
 -- Look and small helpers
@@ -168,93 +135,19 @@ function ns.SuspendMover(partKey, suspended)
 	return (pcall(movers.Suspend, "plugin." .. ADDON .. "." .. partKey, suspended and true or false))
 end
 
--- A text's natural width (not cut to its box), or nil while it can't be read: a text holding a
--- secret value has a secret width. Boxes that fit their text keep the last width they measured.
-function ns.TextWidth(fs)
-	if type(fs) ~= "table" then return nil end
-	local ok, w = pcall(fs.GetUnboundedStringWidth, fs)
-	if not ok or not ns.Safe(w) or type(w) ~= "number" then
-		ok, w = pcall(fs.GetStringWidth, fs)
-		if not ok or not ns.Safe(w) or type(w) ~= "number" then return nil end
-	end
-	return w
-end
-
--- Text in UTF-8: names and spells in other languages take two to four bytes a letter, so text is
--- cut and counted by whole letters, never by bytes (half a letter shows as a box, or breaks a
--- macro).
-local CHAR = "[%z\1-\127\194-\244][\128-\191]*"
-
--- The first letter (all its bytes), or "".
-function ns.FirstChar(s)
-	return type(s) == "string" and s:match("^" .. CHAR) or ""
-end
-
--- How many letters (not bytes).
-function ns.CharCount(s)
-	if type(s) ~= "string" then return 0 end
-	local _, n = s:gsub(CHAR, "")
-	return n
-end
-
--- s cut to at most maxBytes bytes, at the end of a whole letter.
-function ns.CutBytes(s, maxBytes)
-	if type(s) ~= "string" or #s <= maxBytes then return s end
-	local out = 0
-	for ch in s:gmatch(CHAR) do
-		if out + #ch > maxBytes then break end
-		out = out + #ch
-	end
-	return s:sub(1, out)
-end
-
--- Capital and small letters beyond A to Z: Latin-1 (À to Þ), Latin Extended-A (Ā to ž) and
--- Cyrillic (Ѐ to Я), all two bytes in UTF-8. string.lower and string.upper only know A to Z.
-local function LowerCode(c)
-	if c >= 0xC0 and c <= 0xDE and c ~= 0xD7 then return c + 0x20 end
-	if c >= 0x100 and c <= 0x17F then
-		if c == 0x130 or c == 0x131 or c == 0x138 or c == 0x149 or c == 0x17F then return c end
-		if c == 0x178 then return 0xFF end
-		-- (Ĺ to ň and Ź to ž put the capital on the odd number; the rest on the even one.)
-		if (c >= 0x139 and c <= 0x148) or (c >= 0x179 and c <= 0x17E) then
-			return c % 2 == 1 and c + 1 or c
-		end
-		return c % 2 == 0 and c + 1 or c
-	end
-	if c >= 0x410 and c <= 0x42F then return c + 0x20 end
-	if c >= 0x400 and c <= 0x40F then return c + 0x50 end
-	return c
-end
-
-local function UpperCode(c)
-	if c >= 0xE0 and c <= 0xFE and c ~= 0xF7 then return c - 0x20 end
-	if c == 0xFF then return 0x178 end
-	if c >= 0x100 and c <= 0x17F then
-		if c == 0x130 or c == 0x131 or c == 0x138 or c == 0x149 or c == 0x17F then return c end
-		if (c >= 0x139 and c <= 0x148) or (c >= 0x179 and c <= 0x17E) then
-			return c % 2 == 0 and c - 1 or c
-		end
-		return c % 2 == 1 and c - 1 or c
-	end
-	if c >= 0x430 and c <= 0x44F then return c - 0x20 end
-	if c >= 0x450 and c <= 0x45F then return c - 0x50 end
-	return c
-end
-
--- A two-byte letter through one of the two above.
-local function Recase(ch, fn)
-	local a, b = ch:byte(1, 2)
-	local c = fn((a - 0xC0) * 64 + (b - 0x80))
-	return string.char(0xC0 + math.floor(c / 64), 0x80 + c % 64)
-end
-local function LowerChar(ch) return Recase(ch, LowerCode) end
-
--- A name in small letters, to compare names whatever their capitals ("Élise" and "élise" match).
--- For A to Z it's string.lower's own answer.
-function ns.Fold(s)
-	if type(s) ~= "string" then return s end
-	return (string.lower(s):gsub("[\194-\223][\128-\191]", LowerChar))
-end
+-- Text (GloweyLib's Text.lua), by whole letters in UTF-8 (names and spells in other languages take
+-- two to four bytes a letter: half a letter shows as a box, or breaks a macro):
+--   ns.TextWidth(fs)       a text's natural width (not cut to its box), or nil while it can't be
+--                          read (a text holding a secret value has a secret width)
+--   ns.FirstChar(s)        the first letter (all its bytes), or ""
+--   ns.CharCount(s)        how many letters (not bytes)
+--   ns.CutBytes(s, max)    s cut to at most max bytes, at the end of a whole letter
+--   ns.Fold(s)             a name in small letters beyond A to Z too, to compare names whatever
+--                          their capitals ("Élise" and "élise" match)
+--   ns.UpperFirst(s)       s with its first letter a capital
+local Text = ns.Text
+ns.TextWidth, ns.FirstChar, ns.CharCount = Text.Width, Text.FirstChar, Text.CharCount
+ns.CutBytes, ns.Fold, ns.UpperFirst = Text.CutBytes, Text.Fold, Text.UpperFirst
 
 -- A table keyed by ns.Fold whose keys may be string.lower's (A to Z only, as kept before 1.2.0):
 -- each such key moves to its folded one (an entry already there wins).
@@ -268,19 +161,6 @@ function ns.FoldKeys(t)
 		if t[to] == nil then t[to] = t[k] end
 		t[k] = nil
 	end
-end
-
--- s with its first letter a capital.
-function ns.UpperFirst(s)
-	if type(s) ~= "string" then return s end
-	local first = ns.FirstChar(s)
-	local rest = s:sub(#first + 1)
-	if #first == 1 then
-		first = string.upper(first)
-	elseif #first == 2 and first:byte(1) <= 223 then
-		first = Recase(first, UpperCode)
-	end
-	return first .. rest
 end
 
 -- Joins DaylightUI's login and /reload fade-in:the frames start unseen and come up with the rest

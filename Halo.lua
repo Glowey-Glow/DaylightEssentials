@@ -186,81 +186,8 @@ P.page = { id = KEY, label = L["Halo"],
 
 local function Say(msg) print("|cff73a0ffHalo|r: " .. msg) end
 
--- ---------------------------------------------------------------------------------------------
--- This character's record in a table kept by "Name-Realm". On 2026-11-20 the game stopped giving
--- realm names on this client (GetRealmName() is ""; Daylight UI 2.1.2 DB.lua:226-238), so every
--- character's key turned into "Name-" and what it had saved looked gone. Now:
---   1. The key this character was given before (owners: GUID -> key) is its key: the GUID stays the
---      same whatever the game says the realm is, so this can't happen again.
---   2. Else the key the game gives now, "Name-Realm" or "Name-"; a key another character holds
---      (two characters share a first name) is left to it, and this one is kept by its GUID.
---   3. A record that is new or empty, with no realm name to go by, takes a copy of what the
---      character had before: the "Name-Realm" record Daylight UI finds for it (DB.ShortKey gives
---      the same key from its own saved characters, DB.lua:181-249), else the only "Name-<realm>"
---      record there is, else the record it shared until now. Two to choose from: none is taken.
--- Nothing is deleted and no record is written over: the old ones stay where they were.
--- nil while the game doesn't know the character yet (the caller then waits, or uses nothing).
--- ---------------------------------------------------------------------------------------------
-local function EmptyRecord(t)
-	for _, v in pairs(t) do
-		if type(v) ~= "table" or not EmptyRecord(v) then return false end
-	end
-	return true
-end
-
-local function CopyRecord(v)
-	if type(v) ~= "table" then return v end
-	local out = {}
-	for k, x in pairs(v) do out[k] = CopyRecord(x) end
-	return out
-end
-
-local function CharKey(records, owners)
-	local guid, name = UnitGUID("player"), UnitName("player")
-	if type(guid) ~= "string" or guid == "" or type(name) ~= "string" or name == "" or name == (UNKNOWNOBJECT or "Unknown") then
-		return nil
-	end
-	local kept = owners[guid]
-	if type(kept) == "string" and type(records[kept]) == "table" then return kept end
-	local realm = GetRealmName()
-	if type(realm) ~= "string" then realm = "" end
-	local bare = name .. "-"
-	local key = bare .. realm
-	local taken = {}
-	for g, k in pairs(owners) do
-		if g ~= guid then taken[k] = true end
-	end
-	local shared
-	if taken[key] then key, shared = guid, key end
-	if type(records[key]) ~= "table" then records[key] = {} end
-	owners[guid] = key
-	if realm ~= "" or not EmptyRecord(records[key]) then return key end
-	-- (What it had before.)
-	local old
-	local D = _G.DaylightUI
-	local short = type(D) == "table" and type(D.DB) == "table" and D.DB.ShortKey
-	if type(short) == "function" then
-		local ok, k = pcall(short)
-		if ok and type(k) == "string" and #k > #bare and k:sub(1, #bare) == bare and type(records[k]) == "table" then old = k end
-	end
-	if not old then
-		local n = 0
-		for k, v in pairs(records) do
-			if type(k) == "string" and type(v) == "table" and #k > #bare and k:sub(1, #bare) == bare and owners[k] == nil
-				and k ~= key then
-				n = n + 1
-				old = k
-			end
-		end
-		if n ~= 1 then old = nil end
-	end
-	old = old or shared
-	if old and old ~= key and type(records[old]) == "table" then
-		for k, v in pairs(records[old]) do records[key][k] = CopyRecord(v) end
-	end
-	return key
-end
-
+-- This character's record in a table kept by "Name-Realm": GloweyLib's Text.CharKey (the GUID-kept
+-- key, now that the game gives no realm name; nil while the game doesn't know the character yet).
 local recordKey       -- this character's key in DaylightEssentialsDB.halo, once known
 local function Record()
 	local db = _G.DaylightEssentialsDB
@@ -271,7 +198,7 @@ local function Record()
 	if type(db.halo) ~= "table" then db.halo = {} end
 	if not recordKey then
 		if type(db.haloOwners) ~= "table" then db.haloOwners = {} end
-		recordKey = CharKey(db.halo, db.haloOwners)
+		recordKey = ns.Text.CharKey(db.halo, db.haloOwners)
 	end
 	local me = recordKey or ((UnitName("player") or "?") .. "-" .. (GetRealmName() or "?"))
 	if type(db.halo[me]) ~= "table" then db.halo[me] = {} end
@@ -339,17 +266,8 @@ local function SpellName(id)
 	return nil
 end
 
-local function ItemName(id)
-	if C_Item and C_Item.GetItemNameByID then
-		local ok, name = pcall(C_Item.GetItemNameByID, id)
-		if ok and type(name) == "string" then return name end
-	end
-	if GetItemInfo then
-		local ok, name = pcall(GetItemInfo, id)
-		if ok and type(name) == "string" then return name end
-	end
-	return nil
-end
+-- (GloweyLib's Items.lua: the game is asked to load it while it hasn't it yet.)
+local function ItemName(id) return ns.Items.Name(id) end
 
 -- ---------------------------------------------------------------------------------------------
 -- Mounts, companion pets and your combat pet's actions.

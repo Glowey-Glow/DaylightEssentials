@@ -15,6 +15,8 @@
 ## LoadSavedVariablesFirst: 1
 
 Libs\GloweyLib\ErrorTag.lua
+Libs\GloweyLib\Locale.lua
+Libs\GloweyLib\Text.lua
 Locales\Locales.lua
 Locales\deDE.lua
 Locales\frFR.lua
@@ -26,6 +28,9 @@ Libs\GloweyLib\Host.lua
 Libs\GloweyLib\Hub.lua
 Libs\GloweyLib\Update.lua
 Libs\GloweyLib\Guide.lua
+Libs\GloweyLib\Items.lua
+Libs\GloweyLib\Settings.lua
+Libs\GloweyLib\Handover.lua
 EssentialsGuide.lua
 Core.lua
 HealerMana.lua
