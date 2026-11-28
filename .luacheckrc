@@ -77,6 +77,7 @@ read_globals = {
 	"MenuUtil",
 	"NUM_PET_ACTION_SLOTS",
 	"PlaySound",
+	"GetPhysicalScreenSize",
 	"RegisterStateDriver",
 	"SOUNDKIT",
 	"SetOverrideBindingClick",

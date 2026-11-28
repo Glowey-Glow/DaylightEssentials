@@ -502,25 +502,36 @@ local DOCK_GAP = 4
 local function Usable(f) return type(f) == "table" and type(f.GetObjectType) == "function" end
 
 -- Daylight UI's tracker (through its API's GetFrame, as Addon Skins' RestedXP dock reads it) as
--- { holder, list }: the list's frame (or its box round it), else the holder when it grows up from
+-- { holder, list, boxed }: the list's frame (or its box round it: boxed, its border drawn inside
+-- the box's own edges, DaylightUI_Quests/Tracker.lua FitBox), else the holder when it grows up from
 -- its bottom; else the game's tracker, its lowest section showing.
 local function Tracker()
 	local get = API.GetFrame
 	if type(get) == "function" then
 		local ok, holder = pcall(get, "questtracker")
 		if ok and Usable(holder) then
-			local list, up
+			local list, up, boxed
 			local kids = { holder:GetChildren() }
 			for _, kid in ipairs(kids) do
 				if kid:IsObjectType("ScrollFrame") then
 					list = kid
 					up = kid:GetPoint(1) == "BOTTOMRIGHT"
+					-- (The box is hung round the list by two corners, TOPLEFT first; the filter buttons
+					-- hang from the list's corner too, by one, and are no box.)
 					for _, box in ipairs(kids) do
-						if box ~= kid and box:IsShown() and select(2, box:GetPoint(1)) == kid then list = box end
+						if box ~= kid and box:IsShown() and box:GetNumPoints() >= 2 then
+							local p, rel = box:GetPoint(1)
+							if p == "TOPLEFT" and rel == kid then
+								list, boxed = box, true
+								break
+							end
+						end
 					end
 					break
 				end
 			end
+			-- (Growing up, the bare list's bottom is the holder's; its box's is under that.)
+			if boxed then return { holder = holder, list = list, boxed = true, own = true } end
 			return { holder = holder, list = (up or not list) and holder or list, own = true }
 		end
 	end
@@ -657,22 +668,33 @@ local boxH = 1
 local FIT_FLOOR = 0.4
 
 -- The minimap's panel (Daylight UI's, border and data texts included: API.GetFrame "infopanel"),
--- left and right edges in screen pixels, when what the box hangs from is under it: then the box is
--- flush with the panel's outer edges, as wide as the minimap you see, not the map picture the
--- tracker's list lines up with. nil otherwise (no panel, the tracker elsewhere, no Daylight UI).
+-- left and right edges in screen pixels, and whether what the box hangs from is under it at all
+-- (below its bottom, its middle within the panel: then over the tracker's top is the minimap).
+-- Returns under, left, right, inside (the anchor within the panel's width too, as a list lined up
+-- with the map picture is). false without the panel (no Daylight UI).
 local function PanelSpan(anchor)
 	local get = API.GetFrame
-	if type(get) ~= "function" then return nil end
+	if type(get) ~= "function" then return false end
 	local ok, panel = pcall(get, "infopanel")
-	if not (ok and Usable(panel) and panel:IsVisible()) then return nil end
+	if not (ok and Usable(panel) and panel:IsVisible()) then return false end
 	local ps, as = panel:GetEffectiveScale(), anchor:GetEffectiveScale()
 	local pl, pr, pb = panel:GetLeft(), panel:GetRight(), panel:GetBottom()
 	local al, ar, at = anchor:GetLeft(), anchor:GetRight(), anchor:GetTop()
-	if not (pl and pr and pb and al and ar and at and pr > pl) then return nil end
+	if not (pl and pr and pb and al and ar and at and pr > pl) then return false end
 	pl, pr, pb, al, ar, at = pl * ps, pr * ps, pb * ps, al * as, ar * as, at * as
 	local mid = (al + ar) / 2
-	if mid < pl or mid > pr or at > pb + 2 then return nil end
-	return pl, pr
+	if mid < pl or mid > pr or at > pb + 2 then return false end
+	return true, pl, pr, al >= pl - 1 and ar <= pr + 1
+end
+
+-- A length in whole screen pixels, in f's units (as Daylight UI's DUI.Pixel.Snap rounds it), so
+-- the gap under the box above is the same at any UI scale.
+local function SnapPx(f, v)
+	local _, h = GetPhysicalScreenSize()
+	local es = f:GetEffectiveScale()
+	if not (type(h) == "number" and h > 0 and es and es > 0) then return v end
+	local unit = 768 / h / es
+	return math.max(1, math.floor(v / unit + 0.5)) * unit
 end
 -- The strip: docked with too little room under the tracker for the whole box, only the bar shows,
 -- its text the XP still to go and the time to level (the hover still has everything). With no room
@@ -696,6 +718,12 @@ local function Strip(d)
 	return math.ceil((ns.TextWidth(barText) or 0) + SLACK) + PAD * 2 + 8
 end
 
+-- Hung under a: its top-left and top-right corners on a's bottom ones (both, so its edges are a's
+-- to the pixel, however its width is worked out), gap under it.
+local function Under(a, padL, padR, gap)
+	return { { "TOPLEFT", a, "BOTTOMLEFT", padL, -gap }, { "TOPRIGHT", a, "BOTTOMRIGHT", padR, -gap } }
+end
+
 -- Returns "full", "strip" or "none" (docked, and no room for either: kept out of sight).
 local function Place(d)
 	local target = DockTarget()
@@ -714,13 +742,23 @@ local function Place(d)
 	local l, r = a:GetLeft(), a:GetRight()
 	local fs = frame:GetEffectiveScale()
 	local across = (l and r and r > l) and (r - l) * a:GetEffectiveScale() / fs or 0
-	-- Under the minimap's panel: its width, and its right edge's distance from the anchor's.
-	local padR = 0
-	local spanL, spanR = PanelSpan(a)
-	if spanL and r then
+	-- Edge to edge with what it hangs from: its outer edges, both of them (a box's border, Daylight
+	-- UI's or ours, is drawn inside its frame's edges, so the frames' edges are the borders'). Under
+	-- the minimap's panel the game's tracker, or Daylight UI's list without its box lined up inside
+	-- the panel (as wide as the map picture), take the panel's edges instead, as their distances from
+	-- the anchor's. Daylight UI's box and RestedXP's guide are already where they show (on the
+	-- minimap's edges when they're under it), so theirs are kept: a box somewhere below the minimap
+	-- is never squeezed to the panel's width.
+	local padL, padR = 0, 0
+	local t = target.tracker
+	local under, spanL, spanR, inside = PanelSpan(a)
+	local bare = not t.boxed and not target.guide and (t.game or inside)
+	if under and bare and l and r then
+		local as = a:GetEffectiveScale()
 		across = (spanR - spanL) / fs
-		padR = (spanR - r * a:GetEffectiveScale()) / fs
+		padL, padR = (spanL - l * as) / fs, (spanR - r * as) / fs
 	end
+	local gap = SnapPx(frame, DOCK_GAP)
 	-- (Another width to fit: what's needed now, not the widest of the old one.)
 	if not lastAcross or math.abs(across - lastAcross) > 0.5 then
 		measuredW, lastAcross = needNow, across
@@ -737,16 +775,16 @@ local function Place(d)
 	local want
 	local mode = "full"
 	if target.at == "top" then
-		want = { { "TOPRIGHT", a, "TOPRIGHT", 0, 0 } }
+		want = { { "TOPLEFT", a, "TOPLEFT", 0, 0 }, { "TOPRIGHT", a, "TOPRIGHT", 0, 0 } }
 	else
 		-- Room under it? (Screen pixels; positions are plain numbers.) The whole box, else the strip.
 		local bottom = a:GetBottom() * a:GetEffectiveScale()
 		local fes = frame:GetEffectiveScale()
 		local ground = (UIParent:GetBottom() or 0) * UIParent:GetEffectiveScale()
 		local stripH = PAD * 2 + (G("barHeight") or 14)
-		if bottom - (boxH * fit + DOCK_GAP) * fes >= ground then
-			want = { { "TOPRIGHT", a, "BOTTOMRIGHT", padR, -DOCK_GAP } }
-		elseif d and bottom - (stripH * fit + DOCK_GAP) * fes >= ground then
+		if bottom - (boxH * fit + gap) * fes >= ground then
+			want = Under(a, padL, padR, gap)
+		elseif d and bottom - (stripH * fit + gap) * fes >= ground then
 			-- (Its text measured too: a longer one than the box's, narrow, is fitted, never cut.)
 			local need = Strip(d)
 			if need > measuredW then
@@ -754,14 +792,15 @@ local function Place(d)
 				fit, w = Fit()
 			end
 			mode = "strip"
-			want = { { "TOPRIGHT", a, "BOTTOMRIGHT", padR, -DOCK_GAP } }
-		elseif spanL then
+			want = Under(a, padL, padR, gap)
+		elseif under then
 			-- (Under the minimap's panel: over the tracker's top is the minimap. Out of sight.)
 			return "none"
 		else
-			-- Over the tracker's top (the holder's, the list's own when it's the game's).
-			local top = target.tracker.holder
-			want = { { "BOTTOMRIGHT", top, "TOPRIGHT", 0, DOCK_GAP } }
+			-- Over the tracker's top: its box's when it has one (the box stands above the list), else
+			-- the holder's (the list's own top when it's the game's).
+			local top = t.boxed and t.list or t.holder
+			want = { { "BOTTOMRIGHT", top, "TOPRIGHT", 0, gap } }
 		end
 	end
 	body:SetScale(fit)
