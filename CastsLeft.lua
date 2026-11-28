@@ -44,6 +44,7 @@ local API = ns.API
 local KEY = "castsLeft"
 local G = ns.Reader(KEY)
 local Safe = ns.Safe
+local FrameNum = ns.FrameNum   -- (a frame's width, level or scale, plain, else the fallback)
 
 local P = ns.Part({ key = KEY, label = L["Casts Left"] })
 
@@ -355,12 +356,15 @@ Sync = function(s)
 	layer:SetAlpha(a)
 	-- (Its strata, level and scale too: a bar's look or a /dui unlock can change them.)
 	local okS, strata = pcall(btn.GetFrameStrata, btn)
-	if okS and strata and layer:GetFrameStrata() ~= strata then layer:SetFrameStrata(strata) end
-	layer:SetFrameLevel(math.min(9000, (btn:GetFrameLevel() or 1) + 520))
-	local bs, us = btn:GetEffectiveScale(), UIParent:GetEffectiveScale()
-	if Safe(bs) and type(bs) == "number" and us and us > 0 then
+	if okS and Safe(strata) and type(strata) == "string" then
+		local okM, mine = pcall(layer.GetFrameStrata, layer)
+		if not (okM and Safe(mine)) or mine ~= strata then layer:SetFrameStrata(strata) end
+	end
+	layer:SetFrameLevel(math.min(9000, FrameNum(btn, "GetFrameLevel", 1) + 520))
+	local bs, us = FrameNum(btn, "GetEffectiveScale"), FrameNum(UIParent, "GetEffectiveScale")
+	if bs and us and us > 0 then
 		local want = bs / us
-		if math.abs((layer:GetScale() or 1) - want) > 0.001 then layer:SetScale(want) end
+		if math.abs(FrameNum(layer, "GetScale", 1) - want) > 0.001 then layer:SetScale(want) end
 	end
 end
 
@@ -400,7 +404,7 @@ local function Spot(owner, host, scale, kind)
 	else
 		layer = CreateFrame("Frame", nil, host)
 		layer:SetAllPoints(host)
-		layer:SetFrameLevel(host:GetFrameLevel() + 1)
+		layer:SetFrameLevel(FrameNum(host, "GetFrameLevel", 1) + 1)
 		s.layer = layer
 	end
 	local fs = layer:CreateFontString(nil, "OVERLAY")
@@ -461,7 +465,7 @@ local function Write(fs, r, prefix)
 		fs:SetAlpha(1)
 		return true
 	end
-	if r.n == nil then return false end
+	if type(r.n) == "nil" then return false end
 	-- (Formatted by the game itself: a secret count is fine here.)
 	local ok
 	if prefix then
@@ -692,12 +696,12 @@ local function Piece(frame, gone)
 	if group and CdmOn() and not s and API and type(API.Attach) == "function" then
 		local ok, holder = pcall(API.Attach, frame)
 		if ok and type(holder) == "table" and holder.CreateFontString then
-			s = Spot(frame, holder, (frame:GetWidth() or 36) / 36, "cdm")
+			s = Spot(frame, holder, FrameNum(frame, "GetWidth", 36) / 36, "cdm")
 		end
 	end
 	if s then
 		-- (The piece's size can change with its group's look.)
-		local scale = (frame:GetWidth() or 36) / 36
+		local scale = FrameNum(frame, "GetWidth", 36) / 36
 		if scale > 0 and math.abs(scale - (s.scale or 1)) > 0.01 then
 			s.scale = scale
 			Font(s.fs, scale)
@@ -729,10 +733,10 @@ local function ScanCdm()
 					if not over then
 						over = CreateFrame("Frame", nil, item)
 						over:SetAllPoints(item)
-						over:SetFrameLevel(item:GetFrameLevel() + 5)
+						over:SetFrameLevel(FrameNum(item, "GetFrameLevel", 1) + 5)
 						overs[item] = over
 					end
-					s = Spot(item, over, (item:GetWidth() or 36) / 36, "cdm")
+					s = Spot(item, over, FrameNum(item, "GetWidth", 36) / 36, "cdm")
 				end
 				if s then s.spell = group and (SpellName(id) or id) or nil end
 			end

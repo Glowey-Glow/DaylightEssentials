@@ -335,7 +335,10 @@ local function Sweep(cd, id, start, duration)
 		local ok, d = pcall(C_Spell.GetSpellCooldownDuration, id)
 		if ok and type(d) ~= "nil" and pcall(cd.SetCooldownFromDurationObject, cd, d, true) then return end
 	end
-	pcall(cd.SetCooldown, cd, start, duration)
+	-- (The old way only with plain times: SetCooldown refuses secret ones from an addon.)
+	if Safe(start) and Safe(duration) and type(start) == "number" and type(duration) == "number" then
+		pcall(cd.SetCooldown, cd, start, duration)
+	end
 end
 
 local function ReadCooldown(id)

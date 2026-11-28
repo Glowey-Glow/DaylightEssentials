@@ -29,6 +29,7 @@ local API = ns.API
 local KEY = "stats"
 local G = ns.Reader(KEY)
 local Safe = ns.Safe
+local Read = ns.FrameRead   -- (a frame's center, edges or scale, only when every value is plain)
 
 local P = ns.Part({ key = KEY, label = L["Secondary Stats"] })
 
@@ -492,7 +493,7 @@ end
 
 -- The box fits its text. Values are measured whenever they can be read; in a fight, when some
 -- can't, the widths measured last stay (a little slack covers a number growing by a digit).
-local lastValueW, lastLineW = 40, 120
+local lastValueW, lastLabelW, lastLineW = 40, 60, 120
 local fullW, fullH = 1, 1   -- the box's whole size on screen, for the slide
 local sizedW, sizedH, sizedScale   -- what Size last set (nil: set it again, e.g. after a style change)
 local placeDirty = true            -- Present places the box (dock, slide) again on its next call
@@ -504,16 +505,18 @@ local function Size(n, oneLine)
 		w = math.ceil(lastLineW + SLACK) + PAD * 2
 		h = ROW_H + PAD * 2
 	else
-		local labelW, valueW, readable = 0, 0, true
+		local labelW, valueW, readable, labelsRead = 0, 0, true, true
 		for i = 1, n do
 			local row = rows[i]
 			if row then   -- none yet when it's first built
-				labelW = math.max(labelW, Measure(row.label) or 0)
+				local lw = Measure(row.label)
+				if lw then labelW = math.max(labelW, lw) else labelsRead = false end
 				local vw = Measure(row.value)
 				if vw then valueW = math.max(valueW, vw) else readable = false end
 			end
 		end
 		if readable then lastValueW = valueW else valueW = math.max(valueW, lastValueW) end
+		if labelsRead then lastLabelW = labelW else labelW = math.max(labelW, lastLabelW) end
 		valueW = math.ceil(valueW + SLACK)
 		for i = 1, n do if rows[i] then rows[i].value:SetWidth(valueW) end end
 		w = math.ceil(labelW) + GAP + valueW + PAD * 2
@@ -620,7 +623,11 @@ local function DockFrame()
 		f = _G.DaylightUIChatPanel
 		if not (type(f) == "table" and f.IsShown and f:IsShown()) then f = nil end
 	end
-	if type(f) == "table" and f.GetCenter and f:GetCenter() then return f end
+	-- (Placed: it has a center. A secret one still says it's placed.)
+	if type(f) == "table" and f.GetCenter then
+		local ok, x = pcall(f.GetCenter, f)
+		if ok and (not Safe(x) or x ~= nil) then return f end
+	end
 	return nil
 end
 
@@ -647,10 +654,11 @@ local function PickCorner(dock)
 		goesDown = corner:find("BOTTOM") ~= nil
 		return
 	end
-	local mx, my = dock:GetCenter()
-	local ux, uy = UIParent:GetCenter()
-	if mx and ux then
-		local ms, us = dock:GetEffectiveScale(), UIParent:GetEffectiveScale()
+	-- (Unreadable now, the way it went last time stands.)
+	local mx, my = Read(dock, "GetCenter")
+	local ux, uy = Read(UIParent, "GetCenter")
+	local ms, us = Read(dock, "GetEffectiveScale"), Read(UIParent, "GetEffectiveScale")
+	if mx and my and ux and uy and ms and us then
 		goesLeft = mx * ms > ux * us
 		goesDown = my * ms > uy * us
 	end
@@ -924,8 +932,10 @@ local function BarsMakeRoom()
 	local panel = _G.DaylightUIInfoPanelBody
 	if frame and frame:IsShown() and suspended and goesLeft and dockNow ~= nil and dockNow == panel
 		and not combatFold and (slideP or 1) > 0 then
-		local ratio = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
-		local out = (frame:GetWidth() + DOCK_GAP - (G("nudgeX") or 0)) * ratio
+		local fs, us, fw = Read(frame, "GetEffectiveScale"), Read(UIParent, "GetEffectiveScale"), Read(frame, "GetWidth")
+		if not (fs and us and fw and us > 0) then return end   -- (unreadable now: the room stays)
+		local ratio = fs / us
+		local out = (fw + DOCK_GAP - (G("nudgeX") or 0)) * ratio
 		local push = math.max(0, math.floor(out + 0.5))
 		if goesDown then bottom = push else top = push end
 	end
@@ -970,17 +980,20 @@ function P.MakeWay()
 	local want, wantX = 0, 0
 	local dock = suspended and G("dock") == "meters" and DockFrame() or nil
 	local threat = _G.DaylightUIThreatMeter
-	local clip = dock and type(threat) == "table" and threat.IsVisible and threat:IsVisible() and threat:GetParent()
-	if clip and clip.GetRect then
+	local shown = dock and type(threat) == "table" and Read(threat, "IsVisible")
+	local clip = shown == true and Read(threat, "GetParent")
+	if type(clip) == "table" and clip.GetRect then
 		-- Everything in screen pixels. The threat window's bottom and outer side (not its clip's,
 		-- which has room for a shadow), and its clip's sides (how far it has slid out). The box's
-		-- spot worked out from the meter, as if it hadn't moved: the same every time.
-		local fs, ds = frame:GetEffectiveScale(), dock:GetEffectiveScale()
-		local cs, ts = clip:GetEffectiveScale(), threat:GetEffectiveScale()
-		local cl, cr = clip:GetLeft(), clip:GetRight()
-		local tl, tr, tb = threat:GetLeft(), threat:GetRight(), threat:GetBottom()
-		local dl, dr, db = dock:GetLeft(), dock:GetRight(), dock:GetBottom()
-		if cl and cr and tl and tr and tb and dl and dr and db and cr > cl then
+		-- spot worked out from the meter, as if it hadn't moved: the same every time. (Any of it
+		-- unreadable now, the box stays where it was.)
+		local fs, ds = Read(frame, "GetEffectiveScale"), Read(dock, "GetEffectiveScale")
+		local cs, ts = Read(clip, "GetEffectiveScale"), Read(threat, "GetEffectiveScale")
+		local cl, cr = Read(clip, "GetLeft"), Read(clip, "GetRight")
+		local tl, tr, tb = Read(threat, "GetLeft"), Read(threat, "GetRight"), Read(threat, "GetBottom")
+		local dl, dr, db = Read(dock, "GetLeft"), Read(dock, "GetRight"), Read(dock, "GetBottom")
+		if not (fs and ds and cs and ts and cl and cr and tl and tr and tb and dl and dr and db) then return end
+		if cr > cl then
 			cl, cr, tl, tr, tb = cl * cs, cr * cs, tl * ts, tr * ts, tb * ts
 			-- What shows of the threat window: inside both its clip and its own edges.
 			local vl, vr = math.max(cl, tl), math.min(cr, tr)
@@ -1027,7 +1040,8 @@ local function Present(on)
 	dockNow = dock
 	Suspend(docked)
 	if docked then
-		local x, y = dock:GetCenter()
+		local x, y = Read(dock, "GetCenter")
+		if not (x and y) then x, y = placedX, placedY end   -- (unreadable now: as it was)
 		if dock ~= placedDock or x ~= placedX or y ~= placedY then placeDirty = true end
 		placedDock, placedX, placedY = dock, x, y
 	elseif placedDock then
@@ -1057,8 +1071,9 @@ local function Present(on)
 		if docked and on then
 			HookNear(dock, 0)
 			HookNear(body, 0)
-			tab:SetFrameStrata(frame:GetFrameStrata())
-			tab:SetFrameLevel(math.max(0, frame:GetFrameLevel()))
+			local strata, level = Read(frame, "GetFrameStrata"), Read(frame, "GetFrameLevel")
+			if type(strata) == "string" then tab:SetFrameStrata(strata) end
+			if type(level) == "number" then tab:SetFrameLevel(math.max(0, level)) end
 			tab:Show()
 		elseif tab then
 			tab:Hide()

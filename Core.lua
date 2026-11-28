@@ -96,6 +96,23 @@ function ns.Safe(v)
 	return not (issecretvalue and issecretvalue(v))
 end
 
+-- A frame's reading (its center, size, level, scale) when it can be read: every value plain, else
+-- nothing. Other addons' frames, and ours anchored to them, can answer with secrets in a fight.
+function ns.FrameRead(frame, method, ...)
+	local fn = type(frame) == "table" and frame[method]
+	if type(fn) ~= "function" then return nil end
+	local ok, a, b, c, d = pcall(fn, frame, ...)
+	if not ok or not ns.Safe(a) or not ns.Safe(b) or not ns.Safe(c) or not ns.Safe(d) then return nil end
+	return a, b, c, d
+end
+
+-- A frame's number (its width, level, scale), or the fallback when it can't be read plainly.
+function ns.FrameNum(frame, method, fallback)
+	local v = ns.FrameRead(frame, method)
+	if type(v) == "number" then return v end
+	return fallback
+end
+
 -- Whether the game keeps your buffs secret now (a fight, some maps): their reads then come back
 -- secret or empty, which says nothing about whether a buff is up.
 function ns.AurasSecret()

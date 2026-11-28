@@ -44,6 +44,25 @@ local API = ns.API
 local KEY = "xpBar"
 local G = ns.Reader(KEY)
 local Safe = ns.Safe
+local Read, FrameNum = ns.FrameRead, ns.FrameNum
+
+-- One edge or scale of a frame: the value when plain, and whether it was secret (other addons'
+-- frames, and ours hung from them, can answer with secrets in a fight; positions then stay put).
+local function Geo(f, method)
+	local fn = type(f) == "table" and f[method]
+	if type(fn) ~= "function" then return nil, false end
+	local ok, v = pcall(fn, f)
+	if not ok then return nil, false end
+	if not Safe(v) then return nil, true end
+	return v, false
+end
+-- Whether a frame is placed (a left edge and the other side given): a secret answer still is.
+local function Placed(f, side)
+	local l, sl = Geo(f, "GetLeft")
+	local o, so = Geo(f, side)
+	if sl or so then return true end
+	return l ~= nil and o ~= nil
+end
 
 local P = ns.Part({ key = KEY, label = L["XP Bar"] })
 
@@ -547,8 +566,8 @@ local function Tracker()
 	if type(f.modules) == "table" and not (f.IsCollapsed and f:IsCollapsed()) then
 		for _, m in ipairs(f.modules) do
 			if Usable(m) and m:IsShown() then
-				local b = m:GetBottom()
-				if b and (not lowB or b < lowB) then low, lowB = m, b end
+				local b = Read(m, "GetBottom")
+				if type(b) == "number" and (not lowB or b < lowB) then low, lowB = m, b end
 			end
 		end
 	end
@@ -586,10 +605,10 @@ local function DockTarget()
 	if not t then return nil end
 	local guide = DockedGuide(t)
 	local anchor = guide or t.list
-	if not (anchor.GetLeft and anchor:GetLeft() and anchor:GetBottom()) then
+	if not Placed(anchor, "GetBottom") then
 		-- (The tracker put away with nothing in it: in its place.)
 		anchor = t.holder
-		if not (anchor.GetLeft and anchor:GetLeft() and anchor:GetTop()) then return nil end
+		if not Placed(anchor, "GetTop") then return nil end
 		return { frame = anchor, at = "top", tracker = t, guide = guide }
 	end
 	return { frame = anchor, at = "under", tracker = t, guide = guide }
@@ -681,10 +700,17 @@ local function PanelSpan(anchor)
 	if type(get) ~= "function" then return false end
 	local ok, panel = pcall(get, "infopanel")
 	if not (ok and Usable(panel) and panel:IsVisible()) then return false end
-	local ps, as = panel:GetEffectiveScale(), anchor:GetEffectiveScale()
-	local pl, pr, pb = panel:GetLeft(), panel:GetRight(), panel:GetBottom()
-	local al, ar, at = anchor:GetLeft(), anchor:GetRight(), anchor:GetTop()
-	if not (pl and pr and pb and al and ar and at and pr > pl) then return false end
+	-- (nil: something here can't be read now, so the box is left where it is.)
+	local ps, as = Read(panel, "GetEffectiveScale"), Read(anchor, "GetEffectiveScale")
+	local pl, pr, pb = Read(panel, "GetLeft"), Read(panel, "GetRight"), Read(panel, "GetBottom")
+	local al, ar, at = Read(anchor, "GetLeft"), Read(anchor, "GetRight"), Read(anchor, "GetTop")
+	if not (ps and as) then return nil end
+	if not (pl and pr and pb and al and ar and at and pr > pl) then
+		local _, s1 = Geo(panel, "GetLeft")
+		local _, s2 = Geo(anchor, "GetLeft")
+		if s1 or s2 then return nil end
+		return false
+	end
 	pl, pr, pb, al, ar, at = pl * ps, pr * ps, pb * ps, al * as, ar * as, at * as
 	local mid = (al + ar) / 2
 	if mid < pl or mid > pr or at > pb + 2 then return false end
@@ -695,7 +721,7 @@ end
 -- the gap under the box above is the same at any UI scale.
 local function SnapPx(f, v)
 	local _, h = GetPhysicalScreenSize()
-	local es = f:GetEffectiveScale()
+	local es = FrameNum(f, "GetEffectiveScale")
 	if not (type(h) == "number" and h > 0 and es and es > 0) then return v end
 	local unit = 768 / h / es
 	return math.max(1, math.floor(v / unit + 0.5)) * unit
@@ -729,6 +755,7 @@ local function Under(a, padL, padR, gap)
 end
 
 -- Returns "full", "strip" or "none" (docked, and no room for either: kept out of sight).
+local lastMode = "full"   -- (what it hangs from unreadable now: left as last placed)
 local function Place(d)
 	local target = DockTarget()
 	local scale = G("scale") or 1
@@ -745,9 +772,12 @@ local function Place(d)
 	WatchTracker()   -- (a guide or box that came since: its size changes followed too)
 	bareDock = not target.guide and not (target.tracker and target.tracker.boxed)
 	local a = target.frame
-	local l, r = a:GetLeft(), a:GetRight()
-	local fs = frame:GetEffectiveScale()
-	local across = (l and r and r > l) and (r - l) * a:GetEffectiveScale() / fs or 0
+	local l, sl = Geo(a, "GetLeft")
+	local r, sr = Geo(a, "GetRight")
+	local as, sa = Geo(a, "GetEffectiveScale")
+	local fs, sf = Geo(frame, "GetEffectiveScale")
+	if sl or sr or sa or sf or not (as and fs and fs > 0) then return lastMode end
+	local across = (l and r and r > l) and (r - l) * as / fs or 0
 	-- Edge to edge with what it hangs from: its outer edges, both of them (a box's border, Daylight
 	-- UI's or ours, is drawn inside its frame's edges, so the frames' edges are the borders'). Under
 	-- the minimap's panel the game's tracker, or Daylight UI's list without its box lined up inside
@@ -758,9 +788,9 @@ local function Place(d)
 	local padL, padR = 0, 0
 	local t = target.tracker
 	local under, spanL, spanR, inside = PanelSpan(a)
+	if under == nil then return lastMode end
 	local bare = not t.boxed and not target.guide and (t.game or inside)
 	if under and bare and l and r then
-		local as = a:GetEffectiveScale()
 		across = (spanR - spanL) / fs
 		padL, padR = (spanL - l * as) / fs, (spanR - r * as) / fs
 	end
@@ -784,9 +814,11 @@ local function Place(d)
 		want = { { "TOPLEFT", a, "TOPLEFT", 0, 0 }, { "TOPRIGHT", a, "TOPRIGHT", 0, 0 } }
 	else
 		-- Room under it? (Screen pixels; positions are plain numbers.) The whole box, else the strip.
-		local bottom = a:GetBottom() * a:GetEffectiveScale()
-		local fes = frame:GetEffectiveScale()
-		local ground = (UIParent:GetBottom() or 0) * UIParent:GetEffectiveScale()
+		local b = Read(a, "GetBottom")
+		if type(b) ~= "number" then return lastMode end
+		local bottom = b * as
+		local fes = fs
+		local ground = FrameNum(UIParent, "GetBottom", 0) * FrameNum(UIParent, "GetEffectiveScale", 1)
 		local stripH = PAD * 2 + (G("barHeight") or 14)
 		if bottom - (boxH * fit + gap) * fes >= ground then
 			want = Under(a, padL, padR, gap)
@@ -801,6 +833,7 @@ local function Place(d)
 			want = Under(a, padL, padR, gap)
 		elseif under then
 			-- (Under the minimap's panel: over the tracker's top is the minimap. Out of sight.)
+			lastMode = "none"
 			return "none"
 		else
 			-- Over the tracker's top: Daylight UI's box or list (the box stands above the list; a list
@@ -816,6 +849,7 @@ local function Place(d)
 		frame:ClearAllPoints()
 		for _, p in ipairs(want) do frame:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
 	end
+	lastMode = mode
 	return mode
 end
 
@@ -876,7 +910,8 @@ end
 -- strips go over the track, never under the fill). Laid again when the bar changes width.
 function LayParts()
 	if not overlay then return end
-	local w = overlay:GetWidth() or 0
+	local w = FrameNum(overlay, "GetWidth")
+	if not w then return end   -- (unreadable now: the strips stay as laid)
 	local p = barParts
 	if w <= 0 or p.max <= 0 then
 		bankTex:Hide()
@@ -972,7 +1007,8 @@ end
 local function ShowTip(self)
 	local d = Data()
 	if not d then return end
-	local right = (self:GetCenter() or 0) * self:GetEffectiveScale() > (UIParent:GetCenter() or 0) * UIParent:GetEffectiveScale()
+	local right = (Read(self, "GetCenter") or 0) * FrameNum(self, "GetEffectiveScale", 1)
+		> (Read(UIParent, "GetCenter") or 0) * FrameNum(UIParent, "GetEffectiveScale", 1)
 	ns.Host.TipLines(self, function(t)
 		t.Line(L["Level %d"]:format(d.level), "TITLE")
 		t.Double(L["This Level"], L["%s / %s (%s%%)"]:format(Big(d.cur), Big(d.max), Pct(d.cur, d.max)))
