@@ -7,12 +7,15 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 ---
 
 ## New in 1.15.1
-- **Buff Manners and Daylight UI's Missing Buffs:** both remind you of your own missing buffs, so you're asked once which should (Daylight UI's Missing Buffs, Buff Manners' Rebuff Me, or both). Change it any time under Buff Manners > My Buffs > Your Own Missing Buffs; whatever it turned off in Daylight UI comes back exactly as it was.
+- **Buff Manners or Daylight UI's Missing Buffs:** both remind you of your own missing buffs, so you're asked once which should (Daylight UI's Missing Buffs, Buff Manners' Rebuff Me, or both). Change it any time under Buff Manners > My Buffs > Your Own Missing Buffs; whatever it turned off in Daylight UI comes back exactly as it was.
 - **New: Put Everything Back** (Help, on Essentials' first options page) gives back everything Essentials has taken over: Daylight UI's buff reminders, its XP bar, combat text and quest item sparkles, and the game's damage numbers.
-- **XP Bar:** rested XP no longer looks like XP: its colors follow Daylight UI's own XP bar, drawn paler next to a purple accent. Docked under the quest tracker, the box lines up edge to edge with the tracker's box at any UI scale, takes the list's full width with the tracker's box off, drops its own window under a tracker drawn without one, and no longer jumps up over the minimap with a long RestedXP guide (it shrinks to the XP to go and the time to level instead).
+- **XP Bar Docking:** under the minimap, it no longer widens when Daylight UI's damage meter slides out. Under the quest tracker, it lines up edge to edge with the tracker's box at any UI scale, takes the list's full width with the box off (no more tiny strip at its corner or sliver at its edge), and no longer jumps over the minimap with a long RestedXP guide (it shrinks to the XP to go and the time to level).
+- **XP Bar Windowless:** under a quest tracker drawn without a background, the XP box drops its window too, so the two match.
+- **XP Bar Colors:** rested XP no longer looks like XP: its colors follow Daylight UI's own XP bar, drawn paler next to a purple accent.
+- **Combat Fixes:** no "Interface action failed" from Halo's editor or Stats in a fight. Healer Mana, Stance / Aura / Form Text, Pet Reminder, Seal Reminder, Loot Sparkles and Nameplate Text keep working, with no errors or false alerts, where the game hides that information.
 - **Buff Manners:** the prompt goes away as soon as you click its last offer.
 - The Glowey's Plugins settings window (without Daylight UI) has a scroll bar you can drag.
-- **Mastercraft is no longer supported** (it was deemed predatory); if it's installed you're told once per login to remove it.
+- **Mastercraft is no longer supported:** it was deemed predatory and should be removed. If it's installed, you're told once per login.
 - In the AddOns list, Glowey's Essentials now sits under one **Glowey's Addons** heading with the rest of Glowey's addons.
 
 ---
