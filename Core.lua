@@ -96,6 +96,24 @@ function ns.Safe(v)
 	return not (issecretvalue and issecretvalue(v))
 end
 
+-- Whether the game keeps your buffs secret now (a fight, some maps): their reads then come back
+-- secret or empty, which says nothing about whether a buff is up.
+function ns.AurasSecret()
+	local S = C_Secrets
+	if not (S and type(S.ShouldAurasBeSecret) == "function") then return false end
+	local ok, yes = pcall(S.ShouldAurasBeSecret)
+	return not ok or not ns.Safe(yes) or yes == true
+end
+
+-- Whether one spell's aura is kept secret now (by ID or name): the by-spell reads come back empty
+-- for it, as if it weren't up.
+function ns.SpellAuraSecret(spell)
+	local S = C_Secrets
+	if not (S and type(S.ShouldSpellAuraBeSecret) == "function") then return ns.AurasSecret() end
+	local ok, yes = pcall(S.ShouldSpellAuraBeSecret, spell)
+	return not ok or not ns.Safe(yes) or yes == true
+end
+
 -- Whether a part shows its samples: frames unlocked (/dui unlock), or test mode with this part
 -- ticked in its box (TestPartShown only says whether it's ticked).
 ns.unlocked = false

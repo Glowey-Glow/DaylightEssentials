@@ -64,12 +64,23 @@ local function Known(list)
 	return false
 end
 
+-- (The game can keep the sacrifice's buff secret in a fight, and the read then finds nothing: the
+-- answer read before the fight stands until the buff can be read again.)
+local sacrificed = false
 local function Sacrificed()
 	if class ~= "WARLOCK" or not (C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID) then return false end
 	for _, id in ipairs(SACRIFICE) do
-		local ok, aura = pcall(C_UnitAuras.GetPlayerAuraBySpellID, id)
-		if ok and aura ~= nil then return true end
+		if ns.SpellAuraSecret(id) then return sacrificed end
 	end
+	for _, id in ipairs(SACRIFICE) do
+		local ok, aura = pcall(C_UnitAuras.GetPlayerAuraBySpellID, id)
+		if not ok or not Safe(aura) then return sacrificed end
+		if aura ~= nil then
+			sacrificed = true
+			return true
+		end
+	end
+	sacrificed = false
 	return false
 end
 

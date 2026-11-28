@@ -28,9 +28,12 @@ end
 -- Paladin auras (first ranks: every rank has the name). They aren't forms on this client, so
 -- they're read from your own buffs.
 local PALADIN_AURAS = { 465, 7294, 19746, 19876, 19888, 19891, 20218, 32223 }
-local auraNames
+-- The game may keep your buffs secret (in a fight, on some maps): the aura read last stands until
+-- they can be read again (it's read again as the fight ends), rather than the text going blank.
+local auraNames, lastAura
 local function PaladinAura()
 	if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return nil end
+	if ns.AurasSecret() then return lastAura end
 	if not auraNames then
 		auraNames = {}
 		for _, id in ipairs(PALADIN_AURAS) do
@@ -40,10 +43,17 @@ local function PaladinAura()
 	end
 	for i = 1, 40 do
 		local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
-		if not ok or not a then return nil end
+		if not ok then return lastAura end
+		if not ns.Safe(a) then return lastAura end
+		if not a then break end
 		local name, from = a.name, a.sourceUnit
-		if ns.Safe(name) and ns.Safe(from) and from == "player" and auraNames[name] then return name end
+		if not (ns.Safe(name) and ns.Safe(from)) then return lastAura end
+		if from == "player" and auraNames[name] then
+			lastAura = name
+			return name
+		end
 	end
+	lastAura = nil
 end
 
 local _, playerClass = UnitClass("player")
@@ -315,6 +325,8 @@ if added then
 	watch:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
 	watch:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
 	watch:RegisterEvent("PLAYER_ENTERING_WORLD")
+	-- (Buffs kept secret in the fight can be read again once it ends.)
+	watch:RegisterEvent("PLAYER_REGEN_ENABLED")
 	-- (A weapon imbue run out, where the client has the event.)
 	pcall(watch.RegisterEvent, watch, "WEAPON_ENCHANT_CHANGED")
 end

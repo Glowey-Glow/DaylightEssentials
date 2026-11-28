@@ -108,27 +108,25 @@ local function KnowsSeal()
 	return false
 end
 
--- Whether your buffs can't be read now (a fight, or the game's restrictions).
-local function AurasSecret()
-	if C_Secrets and C_Secrets.ShouldAurasBeSecret then
-		local ok, secret = pcall(C_Secrets.ShouldAurasBeSecret)
-		if not ok or not Safe(secret) or secret ~= false then return true end
-	end
-	return false
-end
-
 -- Whether a seal is up: true, false, or nil when it can't be told.
 local function SealUp()
 	local find = C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName
-	if find and not AurasSecret() then
+	-- (Your buffs kept secret, or one seal's: the by-name read finds nothing for it, as if no seal
+	-- were up, so Judgement is asked instead.)
+	local hidden = not find or ns.AurasSecret()
+	if not hidden then
 		local names = SealNames()
 		if #names == 0 then return nil end
 		for _, name in ipairs(names) do
+			if ns.SpellAuraSecret(name) then
+				hidden = true
+				break
+			end
 			local ok, aura = pcall(find, "player", name, "HELPFUL")
 			if not ok or not Safe(aura) then return nil end
 			if aura then return true end
 		end
-		return false
+		if not hidden then return false end
 	end
 	-- Buffs hidden: Judgement tells. It needs a seal, so the game marks it not usable without one
 	-- (and "not enough mana" is its own answer, which says nothing about the seal).
