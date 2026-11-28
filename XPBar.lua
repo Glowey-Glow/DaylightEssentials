@@ -1194,7 +1194,41 @@ local function Refresh()
 	Paint()
 end
 
+-- /xpbar dock: what the docked box hangs from and the widths it was fitted to, for a bad draw
+-- that can't be reproduced offline (one chat block; nothing changes).
+local function DockReport()
+	local function say(...) print("|cff73a0ffXP Bar|r", ...) end
+	local target = DockTarget()
+	if not target then say("not docked (free, or no tracker found)") return end
+	local function desc(f)
+		if not Usable(f) then return tostring(f) end
+		local name = f.GetName and f:GetName() or nil
+		local l, r, t, b = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
+		return ("%s %s shown=%s alpha=%.2f l=%s r=%s t=%s b=%s scale=%.3f pts=%d"):format(
+			tostring(name or "(unnamed)"), f:GetObjectType(), tostring(f:IsShown()), f:GetEffectiveAlpha() or -1,
+			tostring(l and math.floor(l + 0.5)), tostring(r and math.floor(r + 0.5)),
+			tostring(t and math.floor(t + 0.5)), tostring(b and math.floor(b + 0.5)),
+			f:GetEffectiveScale() or 0, f:GetNumPoints() or 0)
+	end
+	local t = target.tracker
+	say(("at=%s guide=%s boxed=%s game=%s own=%s"):format(tostring(target.at), tostring(target.guide ~= nil),
+		tostring(t.boxed), tostring(t.game), tostring(t.own)))
+	say("anchor: " .. desc(target.frame))
+	say("list: " .. desc(t.list))
+	say("holder: " .. desc(t.holder))
+	if target.guide then say("guide: " .. desc(target.guide)) end
+	local under, spanL, spanR, inside = PanelSpan(target.frame)
+	say(("panel under=%s span=%s..%s inside=%s"):format(tostring(under), tostring(spanL), tostring(spanR), tostring(inside)))
+	say(("measuredW=%s needNow=%s lastAcross=%s boxH=%s"):format(tostring(measuredW), tostring(needNow),
+		tostring(lastAcross), tostring(boxH)))
+	if frame then say("box: " .. desc(frame)) end
+	if body then say("body: " .. desc(body) .. (" bodyScale=%.3f"):format(body:GetScale() or 0)) end
+end
+
 function P.Login()
+	ns.me.RegisterCommand("xpbar", function(arg)
+		if type(arg) == "string" and arg:lower():find("dock") then DockReport() end
+	end, "xpbar dock: where the docked XP Bar hangs (a diagnostic)")
 	Build()
 	inFight = InCombatLockdown() == true
 	lastXP, lastMax, lastLevel = ReadXP()
