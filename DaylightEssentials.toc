@@ -6,6 +6,7 @@
 ## Author: Glowey
 ## X-License: All Rights Reserved
 ## X-Curse-Project-ID: 1802092
+## X-Glowey-Prefix: DaylightEssent
 ## Version: @project-version@
 ## OptionalDeps: DaylightUI
 ## SavedVariables: DaylightEssentialsDB, DaylightEssentialsSettings
@@ -13,7 +14,7 @@
 # Glowey's Plugins window as it loads.)
 ## LoadSavedVariablesFirst: 1
 
-ErrorTag.lua
+Libs\GloweyLib\ErrorTag.lua
 Locales\Locales.lua
 Locales\deDE.lua
 Locales\frFR.lua
@@ -21,10 +22,10 @@ Locales\esES.lua
 Locales\ruRU.lua
 Locales\koKR.lua
 Locales\zhCN.lua
-Host.lua
-Hub.lua
-Update.lua
-Guide.lua
+Libs\GloweyLib\Host.lua
+Libs\GloweyLib\Hub.lua
+Libs\GloweyLib\Update.lua
+Libs\GloweyLib\Guide.lua
 EssentialsGuide.lua
 Core.lua
 HealerMana.lua
