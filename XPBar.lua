@@ -674,7 +674,28 @@ local function PanelSpan(anchor)
 	if mid < pl or mid > pr or at > pb + 2 then return nil end
 	return pl, pr
 end
-local function Place()
+-- The strip: docked with too little room under the tracker for the whole box, only the bar shows,
+-- its text the XP still to go and the time to level (the hover still has everything). With no room
+-- even for that under the minimap's panel, the box waits out of sight until there is: over the
+-- tracker's top it would sit on the minimap (a long RestedXP guide under the tracker).
+local lastString   -- the bar's text last set (Paint sets it again only when it changes)
+local function StripString(d)
+	local left = Big(d.max - d.cur)
+	if d.rate and d.rate > 0 then
+		return L["%s XP to Level  ·  %s"]:format(left, Clock((d.max - d.cur) / d.rate * HOUR))
+	end
+	return L["%s XP to Level"]:format(left)
+end
+local function Strip(d)
+	for i = 1, #rows do rows[i]:Hide() end
+	barText:SetText(StripString(d))
+	barText:Show()
+	lastString = nil
+	boxH = PAD * 2 + (G("barHeight") or 14)
+end
+
+-- Returns "full", "strip" or "none" (docked, and no room for either: kept out of sight).
+local function Place(d)
 	local target = DockTarget()
 	local scale = G("scale") or 1
 	FollowFade(target ~= nil)
@@ -683,7 +704,7 @@ local function Place()
 		local w = math.max(G("width") or 240, measuredW)
 		body:SetSize(w, boxH)
 		frame:SetSize(w * scale, boxH * scale)
-		return
+		return "full"
 	end
 	Suspend(true)
 	WatchTracker()   -- (a guide or box that came since: its size changes followed too)
@@ -707,29 +728,39 @@ local function Place()
 		if measuredW * fit > across then fit = math.max(scale * FIT_FLOOR, across / measuredW) end
 		w = across / fit
 	end
-	body:SetScale(fit)
-	body:SetSize(w, boxH)
-	frame:SetSize(w * fit, boxH * fit)
 	local want
+	local mode = "full"
 	if target.at == "top" then
 		want = { { "TOPRIGHT", a, "TOPRIGHT", 0, 0 } }
 	else
-		-- Room under it? (Screen pixels; positions are plain numbers.)
+		-- Room under it? (Screen pixels; positions are plain numbers.) The whole box, else the strip.
 		local bottom = a:GetBottom() * a:GetEffectiveScale()
-		local need = (boxH * fit + DOCK_GAP) * frame:GetEffectiveScale()
+		local fes = frame:GetEffectiveScale()
 		local ground = (UIParent:GetBottom() or 0) * UIParent:GetEffectiveScale()
-		if bottom - need >= ground then
+		local stripH = PAD * 2 + (G("barHeight") or 14)
+		if bottom - (boxH * fit + DOCK_GAP) * fes >= ground then
 			want = { { "TOPRIGHT", a, "BOTTOMRIGHT", padR, -DOCK_GAP } }
+		elseif d and bottom - (stripH * fit + DOCK_GAP) * fes >= ground then
+			Strip(d)
+			mode = "strip"
+			want = { { "TOPRIGHT", a, "BOTTOMRIGHT", padR, -DOCK_GAP } }
+		elseif spanL then
+			-- (Under the minimap's panel: over the tracker's top is the minimap. Out of sight.)
+			return "none"
 		else
 			-- Over the tracker's top (the holder's, the list's own when it's the game's).
 			local top = target.tracker.holder
 			want = { { "BOTTOMRIGHT", top, "TOPRIGHT", 0, DOCK_GAP } }
 		end
 	end
+	body:SetScale(fit)
+	body:SetSize(w, boxH)
+	frame:SetSize(w * fit, boxH * fit)
 	if not Anchored(frame, want) then
 		frame:ClearAllPoints()
 		for _, p in ipairs(want) do frame:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
 	end
+	return mode
 end
 
 -- Whether the box shows now (outside unlock and test mode).
@@ -802,7 +833,6 @@ function LayParts()
 	restTex:SetShown(x2 - x1 >= 0.5)
 end
 
-local lastString
 Paint = function()
 	if not frame then return end
 	local on = G("enabled") == true
@@ -849,7 +879,10 @@ Paint = function()
 	boxH = PAD * 2 + barH + (nLines > 0 and (BAR_GAP + nLines * ROW_H) or 0)
 	body:SetScale(G("scale") or 1)
 	shell:SetShown(G("windowless") ~= true)
-	Place()
+	if Place(d) == "none" then
+		frame:Hide()
+		return
+	end
 	ns.SkinWindow(shell, nil, KEY)
 	frame:Show()
 end

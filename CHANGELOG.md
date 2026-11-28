@@ -1,6 +1,7 @@
 # Glowey's Essentials
 
 ## 1.15.1
+- XP Bar: docked under the quest tracker, with a long RestedXP guide below it, the box no longer jumps up over the minimap. When the whole box can't fit, it shrinks to the bar with the XP still to go and the time to level (hover for the rest); with no room even for that, it waits out of sight until there is.
 - Buff Manners: the prompt's box goes away as soon as you click its last offer, instead of staying up empty for a moment under the pointer.
 - Buff Manners and Daylight UI's Missing Buffs: both remind you when your own buffs are missing, so you're asked once which should (Daylight UI's Missing Buffs, or Buff Manners' Rebuff Me). Change it any time under Buff Manners, My Buffs, Your Own Missing Buffs; what one choice turns off comes back when you pick again.
 - The Glowey's plugins settings window (without Daylight UI): its scroll bar can be dragged, or its track clicked; the mouse wheel still scrolls it.
