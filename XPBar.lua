@@ -695,6 +695,33 @@ local FIT_FLOOR = 0.4
 -- (below its bottom, its middle within the panel: then over the tracker's top is the minimap).
 -- Returns under, left, right, inside (the anchor within the panel's width too, as a list lined up
 -- with the map picture is). false without the panel (no Daylight UI).
+-- Daylight UI's damage meter slides out of the minimap's panel to one side, and the panel's border
+-- takes it in: the box under it widened with the meter (a player's report). Only the minimap's part
+-- counts: on the meter's side, the panel's edge is put back the minimap's own border width (the
+-- panel's edge on the other side to the minimap's) from the minimap. pl, pr: the panel's edges in
+-- screen pixels; returned as they are when the meter is off, inside the map's width, or unreadable.
+local function WithoutMeter(get, pl, pr)
+	local okM, meter = pcall(get, "meter")
+	local okN, map = pcall(get, "minimap")
+	if not (okM and okN and Usable(meter) and Usable(map)) then return pl, pr end
+	local shown = Read(meter, "IsVisible")
+	if shown ~= true then return pl, pr end
+	local ms, ns2 = Read(meter, "GetEffectiveScale"), Read(map, "GetEffectiveScale")
+	local ml, mr = Read(meter, "GetLeft"), Read(meter, "GetRight")
+	local nl2, nr = Read(map, "GetLeft"), Read(map, "GetRight")
+	if not (ms and ns2 and ml and mr and nl2 and nr) then return pl, pr end
+	ml, mr, nl2, nr = ml * ms, mr * ms, nl2 * ns2, nr * ns2
+	if mr <= nl2 + 1 and ml < nl2 - 1 then
+		-- (The meter out on the left: the left edge as far from the map as the right one is.)
+		local border = math.max(0, pr - nr)
+		return math.max(pl, nl2 - border), pr
+	elseif ml >= nr - 1 and mr > nr + 1 then
+		local border = math.max(0, nl2 - pl)
+		return pl, math.min(pr, nr + border)
+	end
+	return pl, pr
+end
+
 local function PanelSpan(anchor)
 	local get = API.GetFrame
 	if type(get) ~= "function" then return false end
@@ -712,6 +739,7 @@ local function PanelSpan(anchor)
 		return false
 	end
 	pl, pr, pb, al, ar, at = pl * ps, pr * ps, pb * ps, al * as, ar * as, at * as
+	pl, pr = WithoutMeter(get, pl, pr)
 	local mid = (al + ar) / 2
 	if mid < pl or mid > pr or at > pb + 2 then return false end
 	return true, pl, pr, al >= pl - 1 and ar <= pr + 1
@@ -1069,6 +1097,9 @@ WatchTracker = function()
 	if type(API.GetFrame) == "function" then
 		local ok, panel = pcall(API.GetFrame, "infopanel")
 		if ok then Watch(panel) end
+		-- (The meter sliding out or back: the panel's part under the map is the box's width.)
+		local okM, meter = pcall(API.GetFrame, "meter")
+		if okM then Watch(meter) end
 	end
 end
 
