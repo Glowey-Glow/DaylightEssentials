@@ -75,7 +75,8 @@ P.defaults = {
 	selfBy = "both",
 	selfAsked = false,    -- the one-time question was answered (or closed)
 	selfTopUpWas = false, -- Rebuff Me was on when "daylight" turned it off (put back on leaving it)
-	duiGave = "",         -- Daylight UI's settings we turned off for "manners", comma separated
+	duiGave = "",         -- Daylight UI's settings we turned off for "manners" and what each was:
+	                      -- "path=t" (on), "path=n" (unset: its default), comma separated
 }
 
 local MAX_ROWS = 6   -- the most rows (secure buttons) the prompt can list
@@ -88,7 +89,14 @@ local function SelfOff() return not (G("enabled") and G("selfTopUp")) end
 -- Rebuff Me offers: its raid buffs section (Core.lua:124-139, reminder.raid.on.*) and, for a
 -- paladin, its class buffs' blessing (ReminderData.lua CLASS_BUFFS, reminder.self.picks.blessing).
 -- The player picks which reminds them (asked once, then Your Own Missing Buffs on this page).
--- Whatever this turns off is remembered and put back when the pick changes.
+-- Those are Daylight UI profile settings: "manners" turns them off for every character on the
+-- profile, and a raid buff's switch also stops Daylight UI's reminders about group members missing
+-- it (Reminder.lua raidEntries, raid.others), which Buff Manners offers itself.
+-- What "manners" turns off is remembered with the value it had (duiGave; unset = its default) and
+-- put back exactly so when the pick leaves "manners", or Buff Manners or Rebuff Me is turned off;
+-- it comes back on with them. Put back only once Daylight UI took the write (DaylightUI:Set says
+-- false while its Buffs module is off, and without Daylight UI there's nothing to write to): until
+-- then it stays on the list, and every login tries again (SyncDui, which is safe to run any time).
 -- ---------------------------------------------------------------------------------------------
 local DUI_OVERLAP = {
 	PRIEST = { "raid.on.fortitude", "raid.on.spirit" },
@@ -105,9 +113,11 @@ local function DuiGet(path)
 	if ok then return v end
 	return nil
 end
+-- True once Daylight UI took the value (nil: back to its default).
 local function DuiSet(path, v)
-	if ns.standalone or not ns.DUI then return end
-	pcall(ns.DUI.Set, ns.DUI, "Buffs", DUI_BASE .. path, v)
+	if ns.standalone or not (ns.DUI and ns.DUI.Set) then return false end
+	local ok, wrote = pcall(ns.DUI.Set, ns.DUI, "Buffs", DUI_BASE .. path, v)
+	return ok and wrote ~= false
 end
 -- Whether this Daylight UI has Missing Buffs, with its Buffs module and the row on.
 local function DuiMissing()
@@ -116,32 +126,86 @@ local function DuiMissing()
 	if not (ok and on) then return false end
 	return type(DuiGet("raid")) == "table" and DuiGet("enabled") ~= false
 end
--- Whether it reminds you now of a buff Rebuff Me offers (unset = its default, on).
+-- Where each reminds you: Daylight UI's section by its "where" (a place set to false is left out;
+-- raid buffs default to dungeons and raids only), Rebuff Me everywhere but dungeons and raids
+-- while Mute in Dungeons and Raids is on.
+local PLACES = { "open_world", "dungeon", "raid" }
+-- Whether Daylight UI reminds you now of a buff Rebuff Me offers somewhere Rebuff Me does too
+-- (unset = its default, on), and whether that's only in dungeons and raids.
 local function Overlap()
 	if not DuiMissing() then return false end
+	local both, outside = false, false
 	for _, path in ipairs(DUI_OVERLAP[MyClass()] or {}) do
-		if DuiGet(path) ~= false then return true end
+		if DuiGet(path) ~= false then
+			local where = DuiGet(path:match("^(%a+)%.") .. ".where")
+			if type(where) ~= "table" then where = {} end
+			for _, place in ipairs(PLACES) do
+				local mine = place == "open_world" or not G("quietInstances")
+				if mine and where[place] ~= false then
+					both = true
+					if place == "open_world" then outside = true end
+				end
+			end
+		end
 	end
-	return false
+	return both, both and not outside
 end
 local function SetMine(key, v) pcall(ns.DUI.Set, ns.DUI, ns.ADDON, KEY .. "." .. key, v) end
-local function ApplySelfBy(by)
-	local gave = {}
-	for path in string.gmatch(G("duiGave") or "", "[^,]+") do gave[#gave + 1] = path end
-	if by == "manners" then
-		local mine = {}
-		for _, path in ipairs(gave) do mine[path] = true end
-		for _, path in ipairs(DUI_OVERLAP[MyClass()] or {}) do
-			if not mine[path] and DuiMissing() and DuiGet(path) ~= false then
-				DuiSet(path, false)
-				gave[#gave + 1] = path
+
+-- duiGave, read and written: { { path, was }, ... } (was: true, or nil for unset).
+local function ReadGave()
+	local list = {}
+	for entry in string.gmatch(G("duiGave") or "", "[^,]+") do
+		local path, was = entry:match("^([^=]+)=(%a)$")
+		-- (An entry with no value, from before the values were kept: back to the default.)
+		path = path or entry
+		list[#list + 1] = { path = path, was = was == "t" or nil }
+	end
+	return list
+end
+local function WriteGave(list)
+	local out = {}
+	for _, e in ipairs(list) do out[#out + 1] = e.path .. "=" .. (e.was == true and "t" or "n") end
+	local text = table.concat(out, ",")
+	if text ~= (G("duiGave") or "") then SetMine("duiGave", text) end
+end
+
+-- Daylight UI's reminders as the pick wants them now: off for "manners" while Buff Manners and
+-- Rebuff Me are on, else given back. Runs at login and on every change of these; writes nothing
+-- when nothing changes.
+local function Sync()
+	local list = ReadGave()
+	if G("selfBy") == "manners" and G("enabled") and G("selfTopUp") then
+		local have = {}
+		for _, e in ipairs(list) do have[e.path] = true end
+		if DuiMissing() then
+			for _, path in ipairs(DUI_OVERLAP[MyClass()] or {}) do
+				local was = DuiGet(path)
+				if not have[path] and was ~= false and DuiSet(path, false) then
+					list[#list + 1] = { path = path, was = was == true or nil }
+				end
 			end
 		end
 	else
-		for _, path in ipairs(gave) do DuiSet(path, true) end
-		gave = {}
+		local keep = {}
+		for _, e in ipairs(list) do
+			if not DuiSet(e.path, e.was) then keep[#keep + 1] = e end
+		end
+		list = keep
 	end
-	SetMine("duiGave", table.concat(gave, ","))
+	WriteGave(list)
+end
+-- (Its own writes come back as setting changes: not run again inside itself.)
+local syncing = false
+local function SyncDui()
+	if syncing then return end
+	syncing = true
+	local ok, err = pcall(Sync)
+	syncing = false
+	if not ok then geterrorhandler()(err) end
+end
+
+local function ApplySelfBy(by)
 	if by == "daylight" then
 		if G("selfTopUp") then
 			SetMine("selfTopUpWas", true)
@@ -151,6 +215,7 @@ local function ApplySelfBy(by)
 		SetMine("selfTopUpWas", false)
 		SetMine("selfTopUp", true)
 	end
+	SyncDui()
 end
 -- (Rebuff Me switched back on by hand after "daylight": both remind you again.)
 local function SelfTopUpChanged()
@@ -158,10 +223,13 @@ local function SelfTopUpChanged()
 		SetMine("selfTopUpWas", false)
 		SetMine("selfBy", "both")
 	end
+	SyncDui()
 end
 local function SelfByHidden() return not DuiMissing() and G("selfBy") == "both" end
 
--- The question, once, a while after login (out of a fight, not over a welcome or tour card).
+-- The question, once, a while after login (out of a fight, not over a welcome or tour card or
+-- Daylight UI's own guide). Daylight UI's raid buffs remind you only in dungeons and raids unless
+-- its player picked the open world too: then the question says so.
 local askTries = 0
 local function AskSelfBy()
 	if G("selfAsked") or G("selfBy") ~= "both" or not (G("enabled") and G("selfTopUp")) or not Overlap() then return end
@@ -176,8 +244,10 @@ local function AskSelfBy()
 		SetMine("selfAsked", true)
 		SetMine("selfBy", by)
 	end
+	local _, instancesOnly = Overlap()
 	local shown = guide.Note(L["Buff Manners"],
-		L["Daylight UI's Missing Buffs and Buff Manners' Rebuff Me both remind you when your own buffs are missing. Which should remind you? You can change this later under Buff Manners, Your Own Missing Buffs."],
+		instancesOnly and L["In dungeons and raids, Daylight UI's Missing Buffs and Buff Manners' Rebuff Me both remind you when your own buffs are missing. Which should remind you? Picking Rebuff Me turns Daylight UI's reminders of these buffs off for your whole Daylight UI profile (your other characters on it too), and for raid buffs also its reminders about group members missing them: Buff Manners offers those itself. You can change this later under Buff Manners, Your Own Missing Buffs."]
+			or L["Daylight UI's Missing Buffs and Buff Manners' Rebuff Me both remind you when your own buffs are missing. Which should remind you? Picking Rebuff Me turns Daylight UI's reminders of these buffs off for your whole Daylight UI profile (your other characters on it too), and for raid buffs also its reminders about group members missing them: Buff Manners offers those itself. You can change this later under Buff Manners, Your Own Missing Buffs."],
 		{ L["Daylight UI's Missing Buffs"], function() Pick("daylight") end },
 		{ L["Buff Manners' Rebuff Me"], function() Pick("manners") end },
 		function() SetMine("selfAsked", true) end)
@@ -278,7 +348,7 @@ P.page = { id = KEY, label = L["Buff Manners"],
 			{ type = "dropdown", key = KEY .. ".selfBy", label = L["Your Own Missing Buffs"],
 			  values = { daylight = "Daylight UI", manners = L["Buff Manners"], both = L["Both"] },
 			  order = { "daylight", "manners", "both" },
-			  desc = L["Who reminds you of your own buffs. Daylight UI's Missing Buffs: Rebuff Me is turned off. Buff Manners' Rebuff Me: Daylight UI stops reminding you of these buffs. Both: each as you set it. What one turns off comes back when you pick again."],
+			  desc = L["Who reminds you of your own buffs. Daylight UI's Missing Buffs: Rebuff Me is turned off. Buff Manners' Rebuff Me: Daylight UI's reminders of these buffs are turned off for your whole Daylight UI profile (your other characters on it too), and for raid buffs so are its reminders about group members missing them (Buff Manners offers those itself). Both: each as you set it. What one turns off comes back when you pick again, or when Buff Manners or Rebuff Me is turned off."],
 			  hidden = SelfByHidden },
 			-- Other languages: the spell and the class in the game's own words.
 			{ type = "toggle", key = KEY .. ".priestSpirit", label = ns.GameTagged("Divine Spirit (Priests)", 14752, "PRIEST") },
@@ -1518,12 +1588,15 @@ function P.Login()
 	Build()
 	Listen(G("enabled"))
 	LookSoon(1)
+	-- (The pick as it stands: what's still to give back, or to turn off on this character's class.)
+	SyncDui()
 	C_Timer.After(12, AskSelfBy)
 end
 
 function P.Setting(path)
-	if path == KEY .. ".selfBy" then ApplySelfBy(G("selfBy")) end
-	if path == KEY .. ".selfTopUp" then SelfTopUpChanged() end
+	if path == KEY .. ".selfBy" then ApplySelfBy(G("selfBy"))
+	elseif path == KEY .. ".selfTopUp" then SelfTopUpChanged()
+	elseif path == KEY .. ".enabled" or path == "" then SyncDui() end
 	if not frame then return end
 	-- (Rows Grow: laid again, and the box and its buttons with them.)
 	if laidUp ~= nil and laidUp ~= Up() then
