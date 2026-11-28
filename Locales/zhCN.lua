@@ -797,3 +797,8 @@ L["The number turns the warning color at this many casts left, and red at 0. 0: 
 L["Up"] = "向上"
 L["Warn At (Casts)"] = "警告阈值（次数）"
 L["Where the rows after the top one go: under it, or over it. The top row, the one its key gives, stays where you put the prompt."] = "第一行之后的行往哪里排：在它下方或上方。第一行（按键施放的那一行）留在你放置提示的位置。"
+L["Daylight UI's Missing Buffs"] = "Daylight UI 缺失的增益"
+L["Buff Manners' Rebuff Me"] = "增益礼仪的续上我的增益"
+L["Your Own Missing Buffs"] = "你自己缺失的增益"
+L["Daylight UI's Missing Buffs and Buff Manners' Rebuff Me both remind you when your own buffs are missing. Which should remind you? You can change this later under Buff Manners, Your Own Missing Buffs."] = "Daylight UI 的缺失的增益和增益礼仪的续上我的增益都会在你缺少自己的增益时提醒你。由哪个来提醒？以后可以在增益礼仪的“你自己缺失的增益”中更改。"
+L["Who reminds you of your own buffs. Daylight UI's Missing Buffs: Rebuff Me is turned off. Buff Manners' Rebuff Me: Daylight UI stops reminding you of these buffs. Both: each as you set it. What one turns off comes back when you pick again."] = "由谁提醒你自己的增益。Daylight UI 缺失的增益：关闭续上我的增益。增益礼仪的续上我的增益：Daylight UI 不再提醒这些增益。两者：各按你的设置。一方关掉的内容在你重新选择时会恢复。"

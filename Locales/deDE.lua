@@ -797,3 +797,8 @@ L["The number turns the warning color at this many casts left, and red at 0. 0: 
 L["Up"] = "Nach oben"
 L["Warn At (Casts)"] = "Warnen ab (Zauber)"
 L["Where the rows after the top one go: under it, or over it. The top row, the one its key gives, stays where you put the prompt."] = "Wohin die Zeilen nach der obersten gehen: darunter oder darüber. Die oberste Zeile, die ihre Taste vergibt, bleibt, wo Ihr das Angebot hingesetzt habt."
+L["Daylight UI's Missing Buffs"] = "Daylight UIs Fehlende Buffs"
+L["Buff Manners' Rebuff Me"] = "Buff-Manieren: Mich neu buffen"
+L["Your Own Missing Buffs"] = "Eure eigenen fehlenden Buffs"
+L["Daylight UI's Missing Buffs and Buff Manners' Rebuff Me both remind you when your own buffs are missing. Which should remind you? You can change this later under Buff Manners, Your Own Missing Buffs."] = "Daylight UIs Fehlende Buffs und Buff-Manieren: Mich neu buffen erinnern Euch beide, wenn Euch eigene Buffs fehlen. Welches soll Euch erinnern? Ihr könnt das später unter Buff-Manieren, Eure eigenen fehlenden Buffs ändern."
+L["Who reminds you of your own buffs. Daylight UI's Missing Buffs: Rebuff Me is turned off. Buff Manners' Rebuff Me: Daylight UI stops reminding you of these buffs. Both: each as you set it. What one turns off comes back when you pick again."] = "Wer Euch an Eure eigenen Buffs erinnert. Daylight UIs Fehlende Buffs: Mich neu buffen wird ausgeschaltet. Buff-Manieren: Mich neu buffen: Daylight UI erinnert Euch nicht mehr an diese Buffs. Beides: jedes, wie Ihr es eingestellt habt. Was eine Wahl ausschaltet, kommt zurück, wenn Ihr neu wählt."

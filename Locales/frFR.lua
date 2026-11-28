@@ -797,3 +797,8 @@ L["The number turns the warning color at this many casts left, and red at 0. 0: 
 L["Up"] = "Vers le haut"
 L["Warn At (Casts)"] = "Alerter dès (incantations)"
 L["Where the rows after the top one go: under it, or over it. The top row, the one its key gives, stays where you put the prompt."] = "Où vont les lignes après celle du haut : dessous ou dessus. La ligne du haut, celle que donne sa touche, reste là où vous avez placé l'offre."
+L["Daylight UI's Missing Buffs"] = "Améliorations manquantes de Daylight UI"
+L["Buff Manners' Rebuff Me"] = "Me renouveler (Politesse des buffs)"
+L["Your Own Missing Buffs"] = "Vos améliorations manquantes"
+L["Daylight UI's Missing Buffs and Buff Manners' Rebuff Me both remind you when your own buffs are missing. Which should remind you? You can change this later under Buff Manners, Your Own Missing Buffs."] = "Les Améliorations manquantes de Daylight UI et Me renouveler de Politesse des buffs vous préviennent toutes deux quand il vous manque vos propres améliorations. Laquelle doit vous prévenir ? Vous pourrez changer ce choix dans Politesse des buffs, Vos améliorations manquantes."
+L["Who reminds you of your own buffs. Daylight UI's Missing Buffs: Rebuff Me is turned off. Buff Manners' Rebuff Me: Daylight UI stops reminding you of these buffs. Both: each as you set it. What one turns off comes back when you pick again."] = "Qui vous rappelle vos propres améliorations. Améliorations manquantes de Daylight UI : Me renouveler est désactivé. Me renouveler (Politesse des buffs) : Daylight UI ne vous rappelle plus ces améliorations. Les deux : chacune comme vous l'avez réglée. Ce qu'un choix désactive revient quand vous choisissez de nouveau."

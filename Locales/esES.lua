@@ -797,3 +797,8 @@ L["The number turns the warning color at this many casts left, and red at 0. 0: 
 L["Up"] = "Arriba"
 L["Warn At (Casts)"] = "Avisar a los (lanzamientos)"
 L["Where the rows after the top one go: under it, or over it. The top row, the one its key gives, stays where you put the prompt."] = "Dónde van las filas tras la primera: debajo o encima. La fila de arriba, la que da su tecla, se queda donde pusiste la oferta."
+L["Daylight UI's Missing Buffs"] = "Beneficios que faltan de Daylight UI"
+L["Buff Manners' Rebuff Me"] = "Renovar los míos de Cortesía"
+L["Your Own Missing Buffs"] = "Tus beneficios que faltan"
+L["Daylight UI's Missing Buffs and Buff Manners' Rebuff Me both remind you when your own buffs are missing. Which should remind you? You can change this later under Buff Manners, Your Own Missing Buffs."] = "Beneficios que faltan de Daylight UI y Renovar los míos de Cortesía de beneficios te avisan cuando te faltan tus propios beneficios. ¿Cuál debe avisarte? Puedes cambiarlo luego en Cortesía de beneficios, Tus beneficios que faltan."
+L["Who reminds you of your own buffs. Daylight UI's Missing Buffs: Rebuff Me is turned off. Buff Manners' Rebuff Me: Daylight UI stops reminding you of these buffs. Both: each as you set it. What one turns off comes back when you pick again."] = "Quién te recuerda tus propios beneficios. Beneficios que faltan de Daylight UI: se desactiva Renovar los míos. Renovar los míos de Cortesía: Daylight UI deja de recordarte estos beneficios. Ambos: cada uno como lo tengas. Lo que una opción desactiva vuelve al elegir de nuevo."

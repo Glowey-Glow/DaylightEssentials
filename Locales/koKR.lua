@@ -797,3 +797,8 @@ L["The number turns the warning color at this many casts left, and red at 0. 0: 
 L["Up"] = "위로"
 L["Warn At (Casts)"] = "경고 기준 (시전 횟수)"
 L["Where the rows after the top one go: under it, or over it. The top row, the one its key gives, stays where you put the prompt."] = "맨 위 줄 다음 줄이 놓일 곳: 아래 또는 위. 키로 주는 맨 위 줄은 제안 창을 둔 곳에 그대로 있습니다."
+L["Daylight UI's Missing Buffs"] = "Daylight UI 없는 강화 효과"
+L["Buff Manners' Rebuff Me"] = "강화 예절 내 강화 효과 갱신"
+L["Your Own Missing Buffs"] = "내 없는 강화 효과"
+L["Daylight UI's Missing Buffs and Buff Manners' Rebuff Me both remind you when your own buffs are missing. Which should remind you? You can change this later under Buff Manners, Your Own Missing Buffs."] = "Daylight UI의 없는 강화 효과와 강화 예절의 내 강화 효과 갱신이 둘 다 내 강화 효과가 없을 때 알려 줍니다. 어느 쪽이 알려 줄까요? 나중에 강화 예절의 내 없는 강화 효과에서 바꿀 수 있습니다."
+L["Who reminds you of your own buffs. Daylight UI's Missing Buffs: Rebuff Me is turned off. Buff Manners' Rebuff Me: Daylight UI stops reminding you of these buffs. Both: each as you set it. What one turns off comes back when you pick again."] = "내 강화 효과를 알려 줄 쪽. Daylight UI 없는 강화 효과: 내 강화 효과 갱신이 꺼집니다. 강화 예절 내 강화 효과 갱신: Daylight UI가 이 강화 효과를 더 이상 알려 주지 않습니다. 둘 다: 각각 설정한 대로. 한쪽이 끈 것은 다시 고르면 돌아옵니다."

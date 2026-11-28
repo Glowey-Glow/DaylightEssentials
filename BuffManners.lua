@@ -15,9 +15,8 @@
 -- Nothing is ever cast by itself: the game only lets an addon cast from a click or a key press, so
 -- the prompt is a secure button (SecureActionButtonTemplate) whose macro is set out of a fight
 -- only. In a fight the prompt is hidden (a state driver hides its secure part), and comes back
--- after it. (Daylight UI's buff reminder shows missing group buffs only on a ready check and on
--- entering a dungeon, for a few seconds: a buff that wears off or is lost to a death later in the
--- run was never offered. The row here stays until the buff is back.)
+-- after it. (Daylight UI 2.4.2's Missing Buffs also shows your own missing buffs above you: the
+-- player picks which reminds them, Your Own Missing Buffs below; asked once after login.)
 --
 -- Who buffed you: the game names the caster of each new buff on you (its sourceUnit) when that
 -- player is one of your units (group, target, mouseover, a nameplate). Friendly nameplates help it
@@ -71,12 +70,119 @@ P.defaults = {
 	busyCount = 10,
 	selfTopUp = true,
 	selfMinutes = 3,
+	-- Your own missing buffs with Daylight UI's Missing Buffs (2.4.2) there too: "both" (not picked
+	-- yet), "daylight" (Rebuff Me off), "manners" (Daylight UI's reminders of these buffs off).
+	selfBy = "both",
+	selfAsked = false,    -- the one-time question was answered (or closed)
+	selfTopUpWas = false, -- Rebuff Me was on when "daylight" turned it off (put back on leaving it)
+	duiGave = "",         -- Daylight UI's settings we turned off for "manners", comma separated
 }
 
 local MAX_ROWS = 6   -- the most rows (secure buttons) the prompt can list
 
 local function BusyOff() return not (G("enabled") and G("busyHide")) end
 local function SelfOff() return not (G("enabled") and G("selfTopUp")) end
+
+-- ---------------------------------------------------------------------------------------------
+-- Daylight UI's Missing Buffs (DaylightUI_Buffs, 2.4.2) reminds you of the same buffs on you that
+-- Rebuff Me offers: its raid buffs section (Core.lua:124-139, reminder.raid.on.*) and, for a
+-- paladin, its class buffs' blessing (ReminderData.lua CLASS_BUFFS, reminder.self.picks.blessing).
+-- The player picks which reminds them (asked once, then Your Own Missing Buffs on this page).
+-- Whatever this turns off is remembered and put back when the pick changes.
+-- ---------------------------------------------------------------------------------------------
+local DUI_OVERLAP = {
+	PRIEST = { "raid.on.fortitude", "raid.on.spirit" },
+	MAGE = { "raid.on.intellect" },
+	DRUID = { "raid.on.wild" },
+	PALADIN = { "self.picks.blessing" },
+}
+local DUI_BASE = "settings.reminder."
+local function MyClass() local _, c = UnitClass("player") return c end
+local function DuiGet(path)
+	local api = ns.API
+	if ns.standalone or not (api and api.GetSetting) then return nil end
+	local ok, v = pcall(api.GetSetting, "Buffs", DUI_BASE .. path)
+	if ok then return v end
+	return nil
+end
+local function DuiSet(path, v)
+	if ns.standalone or not ns.DUI then return end
+	pcall(ns.DUI.Set, ns.DUI, "Buffs", DUI_BASE .. path, v)
+end
+-- Whether this Daylight UI has Missing Buffs, with its Buffs module and the row on.
+local function DuiMissing()
+	if ns.standalone or not ns.API then return false end
+	local ok, on = pcall(ns.API.IsModuleEnabled, "Buffs")
+	if not (ok and on) then return false end
+	return type(DuiGet("raid")) == "table" and DuiGet("enabled") ~= false
+end
+-- Whether it reminds you now of a buff Rebuff Me offers (unset = its default, on).
+local function Overlap()
+	if not DuiMissing() then return false end
+	for _, path in ipairs(DUI_OVERLAP[MyClass()] or {}) do
+		if DuiGet(path) ~= false then return true end
+	end
+	return false
+end
+local function SetMine(key, v) pcall(ns.DUI.Set, ns.DUI, ns.ADDON, KEY .. "." .. key, v) end
+local function ApplySelfBy(by)
+	local gave = {}
+	for path in string.gmatch(G("duiGave") or "", "[^,]+") do gave[#gave + 1] = path end
+	if by == "manners" then
+		local mine = {}
+		for _, path in ipairs(gave) do mine[path] = true end
+		for _, path in ipairs(DUI_OVERLAP[MyClass()] or {}) do
+			if not mine[path] and DuiMissing() and DuiGet(path) ~= false then
+				DuiSet(path, false)
+				gave[#gave + 1] = path
+			end
+		end
+	else
+		for _, path in ipairs(gave) do DuiSet(path, true) end
+		gave = {}
+	end
+	SetMine("duiGave", table.concat(gave, ","))
+	if by == "daylight" then
+		if G("selfTopUp") then
+			SetMine("selfTopUpWas", true)
+			SetMine("selfTopUp", false)
+		end
+	elseif G("selfTopUpWas") then
+		SetMine("selfTopUpWas", false)
+		SetMine("selfTopUp", true)
+	end
+end
+-- (Rebuff Me switched back on by hand after "daylight": both remind you again.)
+local function SelfTopUpChanged()
+	if G("selfTopUp") and G("selfBy") == "daylight" then
+		SetMine("selfTopUpWas", false)
+		SetMine("selfBy", "both")
+	end
+end
+local function SelfByHidden() return not DuiMissing() and G("selfBy") == "both" end
+
+-- The question, once, a while after login (out of a fight, not over a welcome or tour card).
+local askTries = 0
+local function AskSelfBy()
+	if G("selfAsked") or G("selfBy") ~= "both" or not (G("enabled") and G("selfTopUp")) or not Overlap() then return end
+	local guide = ns.Guide
+	if not (guide and guide.Note) then return end
+	local function Later()
+		askTries = askTries + 1
+		if askTries < 6 then C_Timer.After(20, AskSelfBy) end
+	end
+	if InCombatLockdown() then Later() return end
+	local function Pick(by)
+		SetMine("selfAsked", true)
+		SetMine("selfBy", by)
+	end
+	local shown = guide.Note(L["Buff Manners"],
+		L["Daylight UI's Missing Buffs and Buff Manners' Rebuff Me both remind you when your own buffs are missing. Which should remind you? You can change this later under Buff Manners, Your Own Missing Buffs."],
+		{ L["Daylight UI's Missing Buffs"], function() Pick("daylight") end },
+		{ L["Buff Manners' Rebuff Me"], function() Pick("manners") end },
+		function() SetMine("selfAsked", true) end)
+	if not shown then Later() end
+end
 
 local class   -- the player's class token, read at login
 
@@ -169,6 +275,11 @@ P.page = { id = KEY, label = L["Buff Manners"],
 			  desc = L["When a buff you can cast is missing on you or running out, the prompt offers it on a row of its own: click it, or its key when it's on top, to cast it on yourself."] },
 			{ type = "slider", key = KEY .. ".selfMinutes", label = L["Minutes Left to Rebuff Me"], min = 1, max = 10, step = 1,
 			  desc = L["In minutes. Never earlier than halfway through the buff."], disabled = SelfOff },
+			{ type = "dropdown", key = KEY .. ".selfBy", label = L["Your Own Missing Buffs"],
+			  values = { daylight = "Daylight UI", manners = L["Buff Manners"], both = L["Both"] },
+			  order = { "daylight", "manners", "both" },
+			  desc = L["Who reminds you of your own buffs. Daylight UI's Missing Buffs: Rebuff Me is turned off. Buff Manners' Rebuff Me: Daylight UI stops reminding you of these buffs. Both: each as you set it. What one turns off comes back when you pick again."],
+			  hidden = SelfByHidden },
 			-- Other languages: the spell and the class in the game's own words.
 			{ type = "toggle", key = KEY .. ".priestSpirit", label = ns.GameTagged("Divine Spirit (Priests)", 14752, "PRIEST") },
 			{ type = "toggle", key = KEY .. ".priestShadow", label = ns.GameTagged("Shadow Protection (Priests)", 976, "PRIEST") },
@@ -1005,6 +1116,10 @@ local function Hold(list, limit)
 			end
 		end
 	end
+	-- (A blank row holds a place only for the rows past it: blanks at the end hold nothing, and a
+	-- list of blanks alone is no list. Kept, the box stayed up empty under the pointer after its
+	-- one offer was clicked, until the pointer moved off it.)
+	while out[#out] and out[#out].blank do out[#out] = nil end
 	return out
 end
 
@@ -1320,9 +1435,15 @@ local function Build()
 				if not down then Menu(self, o) end
 				return
 			end
-			if o and o.guid and not o.blank then
+			-- (The template acts on the press or on the release, as the game's "cast on key down"
+			-- says: the other of the two only looks again, later, as before.)
+			local acted = (_G.GetCVarBool and _G.GetCVarBool("ActionButtonUseKeyDown")) == (down and true or false)
+			if o and o.guid and not o.blank and acted then
 				tried[o.guid] = GetTime()
 				buffedBy[o.guid] = nil
+				-- (Given: the prompt goes at once, on the next frame, not 0.4 s later.)
+				C_Timer.After(0, Look)
+				return
 			end
 			LookSoon(0.4)
 		end)
@@ -1397,9 +1518,12 @@ function P.Login()
 	Build()
 	Listen(G("enabled"))
 	LookSoon(1)
+	C_Timer.After(12, AskSelfBy)
 end
 
-function P.Setting()
+function P.Setting(path)
+	if path == KEY .. ".selfBy" then ApplySelfBy(G("selfBy")) end
+	if path == KEY .. ".selfTopUp" then SelfTopUpChanged() end
 	if not frame then return end
 	-- (Rows Grow: laid again, and the box and its buttons with them.)
 	if laidUp ~= nil and laidUp ~= Up() then

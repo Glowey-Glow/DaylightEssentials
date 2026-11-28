@@ -798,3 +798,8 @@ L["The number turns the warning color at this many casts left, and red at 0. 0: 
 L["Up"] = "Вверх"
 L["Warn At (Casts)"] = "Предупреждать от (применений)"
 L["Where the rows after the top one go: under it, or over it. The top row, the one its key gives, stays where you put the prompt."] = "Куда идут ряды после верхнего: под него или над ним. Верхний ряд, тот, что даёт его клавиша, остаётся там, где вы поставили подсказку."
+L["Daylight UI's Missing Buffs"] = "Недостающие эффекты Daylight UI"
+L["Buff Manners' Rebuff Me"] = "Обновлять мои (Бафф-этикет)"
+L["Your Own Missing Buffs"] = "Ваши недостающие баффы"
+L["Daylight UI's Missing Buffs and Buff Manners' Rebuff Me both remind you when your own buffs are missing. Which should remind you? You can change this later under Buff Manners, Your Own Missing Buffs."] = "Недостающие эффекты Daylight UI и «Обновлять мои» из Бафф-этикета оба напоминают, когда на вас нет ваших баффов. Что должно напоминать? Это можно изменить позже: Бафф-этикет, «Ваши недостающие баффы»."
+L["Who reminds you of your own buffs. Daylight UI's Missing Buffs: Rebuff Me is turned off. Buff Manners' Rebuff Me: Daylight UI stops reminding you of these buffs. Both: each as you set it. What one turns off comes back when you pick again."] = "Кто напоминает о ваших баффах. Недостающие эффекты Daylight UI: «Обновлять мои» выключается. «Обновлять мои» (Бафф-этикет): Daylight UI больше не напоминает об этих баффах. Оба: каждый как настроен. Выключенное одним выбором вернётся при новом выборе."
