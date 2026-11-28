@@ -237,7 +237,7 @@ local function Prune(now)
 	for i = #gains, keep + 1, -1 do gains[i] = nil end
 end
 
-local Paint, PaintSoon, LayParts, WatchTracker
+local Paint, PaintSoon, LayParts, WatchTracker, Recolor
 
 local function Record(xp, kind, count)
 	local s = Store()
@@ -908,6 +908,7 @@ Paint = function()
 	xpBar:SetValue(d.cur)
 	barParts.cur, barParts.max, barParts.ahead = d.cur, d.max, ahead
 	barParts.rested = d.rested > 0 and math.min(d.max, ahead + d.rested) or ahead
+	Recolor()
 	LayParts()
 	local str = BarString(d)
 	barText:SetShown(str ~= nil)
@@ -1134,11 +1135,46 @@ end
 
 -- The strips' colors: the finished quests' in the look's "good" green, rested in purple. (The fill
 -- is Daylight UI's own, in its accent.)
-local function Recolor()
+-- The finished quests' and rested strips in Daylight UI's own XP bar colors (Info Panel > XP bar:
+-- xp.bankedColor, xp.restedColor), else its defaults. The rested strip must never read as XP: with
+-- a fill of nearly its color (a purple accent and the purple rested default) it's lightened and
+-- dimmed, so the bar shows XP, then the quests ahead, then a paler rested part.
+local function DuiColor(path, fallback)
+	local get = API and API.GetSetting
+	if type(get) == "function" then
+		local ok, c = pcall(get, "InfoPanel", path)
+		if ok and type(c) == "table" and type(c[1]) == "number" and type(c[2]) == "number" and type(c[3]) == "number" then
+			return c
+		end
+	end
+	return fallback
+end
+local function FillColor()
+	local tex = xpBar and xpBar.GetStatusBarTexture and xpBar:GetStatusBarTexture()
+	if not tex or not tex.GetVertexColor then return nil end
+	local ok, r, g, b = pcall(tex.GetVertexColor, tex)
+	-- (A gradient fill keeps its vertex white: then the bar wears the accent, ask for that.)
+	if ok and type(r) == "number" and type(g) == "number" and type(b) == "number" and r + g + b < 2.9 then
+		return r, g, b
+	end
+	local accent = API and API.Accent
+	if type(accent) == "function" then
+		local okA, ar, ag, ab = pcall(accent)
+		if okA and type(ar) == "number" and type(ag) == "number" and type(ab) == "number" then return ar, ag, ab end
+	end
+	return nil
+end
+Recolor = function()
 	if not bankTex then return end
-	local good = ns.Colors().GOOD or { 0.42, 0.86, 0.45 }
+	local good = DuiColor("xp.bankedColor", ns.Colors().GOOD or { 0.42, 0.86, 0.45 })
 	bankTex:SetColorTexture(good[1], good[2], good[3], 0.85)
-	restTex:SetColorTexture(RESTED[1], RESTED[2], RESTED[3], 0.7)
+	local rc = DuiColor("xp.restedColor", RESTED)
+	local r, g, b, a = rc[1], rc[2], rc[3], 0.7
+	local fr, fg, fb = FillColor()
+	if fr and math.abs(fr - r) + math.abs(fg - g) + math.abs(fb - b) < 0.7 then
+		r, g, b, a = r + (1 - r) * 0.45, g + (1 - g) * 0.45, b + (1 - b) * 0.45, 0.45
+	end
+	restTex:SetColorTexture(r, g, b, a)
 end
 
 local function Refresh()
