@@ -686,12 +686,14 @@ local function StripString(d)
 	end
 	return L["%s XP to Level"]:format(left)
 end
+-- Returns the width (body units) the strip's text needs, measured as Paint measures the bar's.
 local function Strip(d)
 	for i = 1, #rows do rows[i]:Hide() end
 	barText:SetText(StripString(d))
 	barText:Show()
 	lastString = nil
 	boxH = PAD * 2 + (G("barHeight") or 14)
+	return math.ceil((ns.TextWidth(barText) or 0) + SLACK) + PAD * 2 + 8
 end
 
 -- Returns "full", "strip" or "none" (docked, and no room for either: kept out of sight).
@@ -723,11 +725,15 @@ local function Place(d)
 	if not lastAcross or math.abs(across - lastAcross) > 0.5 then
 		measuredW, lastAcross = needNow, across
 	end
-	local fit, w = scale, measuredW
-	if across > 0 then
-		if measuredW * fit > across then fit = math.max(scale * FIT_FLOOR, across / measuredW) end
-		w = across / fit
+	local function Fit()
+		local f, width = scale, measuredW
+		if across > 0 then
+			if measuredW * f > across then f = math.max(scale * FIT_FLOOR, across / measuredW) end
+			width = across / f
+		end
+		return f, width
 	end
+	local fit, w = Fit()
 	local want
 	local mode = "full"
 	if target.at == "top" then
@@ -741,7 +747,12 @@ local function Place(d)
 		if bottom - (boxH * fit + DOCK_GAP) * fes >= ground then
 			want = { { "TOPRIGHT", a, "BOTTOMRIGHT", padR, -DOCK_GAP } }
 		elseif d and bottom - (stripH * fit + DOCK_GAP) * fes >= ground then
-			Strip(d)
+			-- (Its text measured too: a longer one than the box's, narrow, is fitted, never cut.)
+			local need = Strip(d)
+			if need > measuredW then
+				measuredW = need
+				fit, w = Fit()
+			end
 			mode = "strip"
 			want = { { "TOPRIGHT", a, "BOTTOMRIGHT", padR, -DOCK_GAP } }
 		elseif spanL then
