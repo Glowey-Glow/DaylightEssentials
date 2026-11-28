@@ -14,6 +14,7 @@
 - The Glowey's plugins settings window (without Daylight UI): its scroll bar can be dragged, or its track clicked; the mouse wheel still scrolls it.
 - Translations: old lines no text uses any more are removed from the six language files.
 - AddOns list: Glowey's Essentials sits under one "Glowey's Addons" heading with the rest of Glowey's addons.
+- Healer Mana: on maps where the game keeps "which unit is which" secret, building the list no longer stops with an error; your own row is found by your raid spot instead.
 
 ## 1.15.0
 - New: Loot Sparkles (off to start). Quest items keep the game's loot sparkle after a graphics preset turns it off, with your outline left as it is or turned off too. Herbs, ore veins, quest objects, corpses with loot, corpses to skin and lockboxes get glints as you near them, in a color per kind, grey while you can't use them yet, and only for your own gathering professions if you like. Safe Self-Cast pauses the interact key in a fight, or near other units too, so a spell with no target can't land on what it picked. Every game setting it changes is put back when it's off.

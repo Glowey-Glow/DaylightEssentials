@@ -100,6 +100,7 @@ read_globals = {
 	"UnitIsInMyGuild",
 	"UnitIsPVP",
 	"UnitIsPlayer",
+	"UnitInRaid",
 	"UnitIsUnit",
 	"UnitIsVisible",
 	"UnitLevel",

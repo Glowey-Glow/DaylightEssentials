@@ -108,6 +108,24 @@ local function GroupUnits()
 	return units
 end
 
+-- Whether a group unit is you. The game may keep "is this unit that one" secret (some maps), so
+-- it's never tested bare: "player" is you, party1..4 never are, and in a raid your own raidN is
+-- asked for (UnitIsUnit, else your raid index), each read only when it isn't secret; while both
+-- are, the raidN last read stands (the raid order only changes with the group).
+local myRaidUnit
+local function IsMe(unit)
+	if unit == "player" then return true end
+	if not IsInRaid() then return false end
+	local ok, me = pcall(UnitIsUnit, unit, "player")
+	if ok and Safe(me) then
+		if me then myRaidUnit = unit end
+		return me == true
+	end
+	local okI, idx = pcall(UnitInRaid, "player")
+	if okI and Safe(idx) and type(idx) == "number" then myRaidUnit = "raid" .. idx end
+	return myRaidUnit ~= nil and unit == myRaidUnit
+end
+
 -- The healers to list, as units (reused).
 local healers = {}
 local function FindHealers()
@@ -128,7 +146,7 @@ local function FindHealers()
 	local byClass = not any and G("allClasses") ~= false
 	for _, unit in ipairs(units) do
 		if #healers >= max then break end
-		if UnitExists(unit) and (withSelf or not UnitIsUnit(unit, "player")) then
+		if UnitExists(unit) and (withSelf or not IsMe(unit)) then
 			local healer
 			if any then
 				healer = RoleOf(unit) == "HEALER"
@@ -533,7 +551,7 @@ local function Rebuild()
 		local row = Row(i)
 		rowOf[unit] = row
 		-- Your own row in a raid: the game may speak of you as "player" rather than "raidN".
-		if UnitIsUnit(unit, "player") then rowOf.player = row end
+		if IsMe(unit) then rowOf.player = row end
 		FillRow(row, unit)
 		ListenRow(row, unit)
 		row:Show()
