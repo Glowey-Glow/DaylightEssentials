@@ -700,6 +700,20 @@ local FIT_FLOOR = 0.4
 -- counts: on the meter's side, the panel's edge is put back the minimap's own border width (the
 -- panel's edge on the other side to the minimap's) from the minimap. pl, pr: the panel's edges in
 -- screen pixels; returned as they are when the meter is off, inside the map's width, or unreadable.
+-- Daylight UI's own word for the minimap's box (its padding and border, not the meter): the edges
+-- its tracker lines up with (DaylightUI_InfoPanel Tracker.MapSpan, DUI.MinimapSpan), in screen
+-- pixels. nil without it (an older Daylight UI): the edges are worked out instead.
+local function MapBox()
+	local D = rawget(_G, "DaylightUI")
+	local f = type(D) == "table" and rawget(D, "MinimapSpan")
+	if type(f) ~= "function" then return nil end
+	local ok, l, r = pcall(f)
+	local us = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()
+	if not (ok and type(l) == "number" and type(r) == "number" and type(us) == "number" and r > l) then return nil end
+	if issecretvalue and (issecretvalue(l) or issecretvalue(r) or issecretvalue(us)) then return nil end
+	return l * us, r * us
+end
+
 local function WithoutMeter(get, pl, pr)
 	local okM, meter = pcall(get, "meter")
 	local okN, map = pcall(get, "minimap")
@@ -711,11 +725,15 @@ local function WithoutMeter(get, pl, pr)
 	local nl2, nr = Read(map, "GetLeft"), Read(map, "GetRight")
 	if not (ms and ns2 and ml and mr and nl2 and nr) then return pl, pr end
 	ml, mr, nl2, nr = ml * ms, mr * ms, nl2 * ns2, nr * ns2
+	local bl, br = MapBox()
 	if mr <= nl2 + 1 and ml < nl2 - 1 then
-		-- (The meter out on the left: the left edge as far from the map as the right one is.)
+		-- (The meter out on the left: the minimap box's left edge, else as far from the map as the
+		-- right one is.)
+		if bl then return math.max(pl, bl), pr end
 		local border = math.max(0, pr - nr)
 		return math.max(pl, nl2 - border), pr
 	elseif ml >= nr - 1 and mr > nr + 1 then
+		if br then return pl, math.min(pr, br) end
 		local border = math.max(0, nl2 - pl)
 		return pl, math.min(pr, nr + border)
 	end
