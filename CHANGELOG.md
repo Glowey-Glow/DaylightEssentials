@@ -1,6 +1,7 @@
 # Glowey's Essentials
 
 ## 1.15.1
+- Halo: no "Interface action failed because of an AddOn" when its editor or action picker opens or changes during a fight; on a controller the cursor finds them as soon as the fight ends.
 - Stats: no "Interface action failed because of an AddOn" when it docks beside a window that first comes during a fight.
 - XP Bar: docked under the minimap, it no longer widens when Daylight UI's damage meter slides out of the minimap's panel; it keeps to the minimap's part.
 - XP Bar: docked under a quest tracker drawn without a background (Daylight UI's with its box off, or the game's own), the box drops its window too so the two match; under the tracker's box or RestedXP's guide it keeps its window (Windowless still works as before).
