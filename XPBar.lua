@@ -521,8 +521,10 @@ local function Tracker()
 					-- hang from the list's corner too, by one, and are no box.)
 					for _, box in ipairs(kids) do
 						if box ~= kid and box:IsShown() and box:GetNumPoints() >= 2 then
-							local p, rel = box:GetPoint(1)
-							if p == "TOPLEFT" and rel == kid then
+							-- (Its top-left on the list's top-left: Daylight UI's thin scroll bar hangs by two
+							-- corners too, but its top-left on the list's top-right, 4 px wide, unseen.)
+							local p, rel, rp = box:GetPoint(1)
+							if p == "TOPLEFT" and rel == kid and rp == "TOPLEFT" then
 								list, boxed = box, true
 								break
 							end
