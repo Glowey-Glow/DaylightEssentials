@@ -4,6 +4,10 @@
 -- Essentials), and the buff goes out; your own target comes back to you. Right-click it for "Not
 -- now" and "Never offer". Optionally a /thank or a short line for players who buffed you, which
 -- is also offered on its own when you have nothing they're missing. Move it with /dui unlock.
+-- Only a buff that lasts 30 minutes or more counts as someone buffing you (THANK_MIN), unless the
+-- player's buff lists say otherwise: Always Thank (any length) and Never Thank, kept by name for
+-- every character in DaylightEssentialsDB.mannersSpells, set on the page, by right-click or with
+-- /manners thank|nothank|unlist Buff.
 -- (The idea is from Manners by fpsacha, MIT licensed; this is written from scratch.)
 --
 -- The prompt lists up to "Players Listed" people (rows), each row its own secure button; the key
@@ -81,6 +85,8 @@ P.defaults = {
 }
 
 local MAX_ROWS = 6   -- the most rows (secure buttons) the prompt can list
+local THANK_MIN = 30 * 60   -- the shortest buff (seconds) that counts as someone buffing you
+local NO_PICK = "none"      -- the Buff dropdown with nothing picked
 
 local function BusyOff() return not (G("enabled") and G("busyHide")) end
 local function SelfOff() return not (G("enabled") and G("selfTopUp")) end
@@ -342,6 +348,47 @@ local function BlessingItems()
 	return items
 end
 
+-- Buffs to Thank For: the group buffs a player can be given, one switch each (a buff's ranks and
+-- its group version count as one). On to start for the ones that last 30 minutes or more. Each
+-- switch, once changed, is kept in DaylightEssentialsDB.mannersSpells under "id:<first id>"; a buff
+-- not listed here goes by its length (THANK_MIN) and the Always / Never lists.
+local FAMILIES = {
+	{ ids = { 1243, 21562 }, en = "Power Word: Fortitude", long = true },
+	{ ids = { 14752, 27681 }, en = "Divine Spirit", long = true },
+	{ ids = { 976, 27683 }, en = "Shadow Protection" },
+	{ ids = { 6346 }, en = "Fear Ward" },
+	{ ids = { 10060 }, en = "Power Infusion" },
+	{ ids = { 1459, 23028 }, en = "Arcane Intellect", long = true },
+	{ ids = { 1008 }, en = "Amplify Magic" },
+	{ ids = { 604 }, en = "Dampen Magic" },
+	{ ids = { 1126, 21849 }, en = "Mark of the Wild", long = true },
+	{ ids = { 467 }, en = "Thorns" },
+	{ ids = { 29166 }, en = "Innervate" },
+	{ ids = { 20217, 25898 }, en = "Blessing of Kings" },
+	{ ids = { 19742, 25894 }, en = "Blessing of Wisdom" },
+	{ ids = { 19740, 25782 }, en = "Blessing of Might" },
+	{ ids = { 1038, 25895 }, en = "Blessing of Salvation" },
+	{ ids = { 19977, 25890 }, en = "Blessing of Light" },
+	{ ids = { 20911, 25899 }, en = "Blessing of Sanctuary" },
+	{ ids = { 5697 }, en = "Unending Breath" },
+	{ ids = { 131 }, en = "Water Breathing" },
+	{ ids = { 546 }, en = "Water Walking" },
+}
+
+local function FamilyItems()
+	local items = {}
+	for i, f in ipairs(FAMILIES) do
+		items[#items + 1] = { type = "toggle", label = GameSpellName(f.ids[1], f.en),
+			default = function() return f.long == true end,
+			get = function() return P.FamilyOn(i) end,
+			set = function(v)
+				P.FamilySet(i, v)
+				return true
+			end }
+	end
+	return items
+end
+
 -- The lines of thanks ({name} = their name). "custom" is typed with /manners line.
 local LINES = {
 	thanks = L["Thanks for the buff!"],
@@ -412,10 +459,33 @@ P.page = { id = KEY, label = L["Buff Manners"],
 			{ type = "dropdown", key = KEY .. ".line", label = L["What to Say"],
 			  values = { thanks = L["Thanks!"], name = L["Thank you, Name"], appreciated = L["Appreciated"], custom = L["Custom"] },
 			  desc = L["Thanks!: \"Thanks for the buff!\" Thank you, Name: \"Thank you, Glowey!\" Appreciated: \"Much appreciated!\" Custom: your own, typed with /manners line Your words ({name} for their name). Used when How to Thank is Say or Whisper."] },
+			{ type = "text", label = L["Only a buff that lasts 30 minutes or more earns a thank-you (Fortitude, Arcane Intellect, Mark of the Wild). Pick a buff below to always thank for it, even a short one, or to never thank for it."] },
+			{ type = "dropdown", label = L["Buff"],
+			  desc = L["Buffs players gave you this session, buffs on you now, and the ones on your lists."],
+			  default = function() return NO_PICK end,
+			  get = function() return P.picked or NO_PICK end,
+			  set = function(v)
+				P.picked = (type(v) == "string" and v ~= NO_PICK) and v or nil
+				return true
+			  end,
+			  shownAs = function(v) return P.SpellShown(v) end,
+			  choices = function() return P.SpellChoices() end },
+			{ type = "button", label = L["Always Thank"],
+			  desc = L["Thanks whoever gives you this buff, however long it lasts."],
+			  func = function() P.ListPicked("always") end },
+			{ type = "button", label = L["Never Thank"],
+			  desc = L["No thank-you for this buff, however long it lasts."],
+			  func = function() P.ListPicked("never") end },
+			{ type = "button", label = L["Take Off the Lists"],
+			  func = function() P.ListPicked(nil) end },
+			{ type = "text", label = function() return P.SpellListText() end },
 			{ type = "button", label = L["Clear Block List"],
 			  desc = L["Everyone you chose Never Offer for is offered again."],
 			  func = function() P.ClearNever() end },
 		} },
+		{ label = L["Buffs to Thank For"],
+		  desc = L["Switch a buff off to never thank for it, or on to always thank for it, whatever its length. Shared by all your characters."],
+		  items = FamilyItems() },
 	} }
 
 -- Blessing by Class: on the page for a paladin only (the class is known as the addon loads; a
@@ -703,6 +773,107 @@ local function FullName(unit)
 	return nil
 end
 
+-- ---------------------------------------------------------------------------------------------
+-- The buff lists: Always Thank and Never Thank (DaylightEssentialsDB.mannersSpells, shared by all
+-- your characters): ns.Fold(name) -> { name, id, mode = "always" | "never" }. Kept by name, as a
+-- buff's ranks share it; the id (when known) also matches one whose name came in another language.
+-- ---------------------------------------------------------------------------------------------
+
+local function SpellsDB()
+	NeverDB()   -- (makes sure DaylightEssentialsDB is there)
+	local db = _G.DaylightEssentialsDB
+	if type(db.mannersSpells) ~= "table" then db.mannersSpells = {} end
+	return db.mannersSpells
+end
+
+-- The Buffs to Thank For entry a buff belongs to (by any rank's id, or its name in the game's
+-- language), or nil. The names are read once the game has them all.
+local famById, famByName
+local function FamilyOf(name, id)
+	if not famById then
+		famById = {}
+		for _, f in ipairs(FAMILIES) do
+			f.key = "id:" .. f.ids[1]
+			for _, i in ipairs(f.ids) do famById[i] = f end
+		end
+	end
+	if type(id) == "number" and famById[id] then return famById[id] end
+	if type(name) ~= "string" then return nil end
+	if not famByName then
+		local t, all = {}, true
+		for _, f in ipairs(FAMILIES) do
+			for _, i in ipairs(f.ids) do
+				local n = SpellName(i)
+				if n then t[ns.Fold(n)] = f else all = false end
+			end
+		end
+		if all then famByName = t end
+		return t[ns.Fold(name)]
+	end
+	return famByName[ns.Fold(name)]
+end
+
+function P.FamilyOn(i)
+	local f = FAMILIES[i]
+	FamilyOf()
+	local e = SpellsDB()[f.key]
+	if type(e) == "table" then return e.mode == "always" end
+	return f.long == true
+end
+
+-- (Set back to how it starts: the entry goes, so a reset of the page leaves nothing behind.)
+function P.FamilySet(i, on)
+	local f = FAMILIES[i]
+	FamilyOf()
+	local list = SpellsDB()
+	if (on and true or false) == (f.long == true) then
+		list[f.key] = nil
+	else
+		list[f.key] = { name = SpellName(f.ids[1]) or f.en, id = f.ids[1], mode = on and "always" or "never" }
+	end
+	if not on then P.DropThanks(f.key, f) end
+	if P.Wake then P.Wake() end
+end
+
+-- "always", "never", or nil for a buff on neither list.
+local function SpellRule(name, id)
+	local list = SpellsDB()
+	local fam = FamilyOf(name, id)
+	if fam then
+		local e = list[fam.key]
+		if type(e) == "table" then return e.mode end
+		return fam.long and "always" or "never"
+	end
+	if type(name) == "string" then
+		local e = list[ns.Fold(name)]
+		if type(e) == "table" then return e.mode end
+	end
+	if type(id) == "number" then
+		for _, e in pairs(list) do
+			if type(e) == "table" and e.id == id then return e.mode end
+		end
+	end
+	return nil
+end
+
+-- The buffs other players put on you this session (for the page's Buff list): key -> { name, id, at }.
+local recent, RECENT_MAX = {}, 40
+local function Saw(name, id)
+	local key = ns.Fold(name)
+	local e = recent[key]
+	if e then
+		e.at, e.id = GetTime(), e.id or id
+		return
+	end
+	local n, oldest, oldKey = 0, nil, nil
+	for k, v in pairs(recent) do
+		n = n + 1
+		if not oldest or v.at < oldest then oldest, oldKey = v.at, k end
+	end
+	if n >= RECENT_MAX and oldKey then recent[oldKey] = nil end
+	recent[key] = { name = name, id = id, at = GetTime() }
+end
+
 local function Candidate(unit)
 	if not Read(UnitExists, unit) or not Read(UnitIsPlayer, unit) then return nil end
 	if Read(UnitIsUnit, unit, "player") then return nil end
@@ -745,18 +916,26 @@ local function NoteBuffs(updateInfo)
 	for _, data in ipairs(added) do
 		if Safe(data) and type(data) == "table" then
 			local src, helpful, duration = data.sourceUnit, data.isHelpful, data.duration
-			-- Only a buff someone cast on you, which runs out: not an aura that's there while they're
-			-- near (a paladin's auras, Trueshot Aura), which has no duration. (A duration the game
-			-- hides is passed over too.)
-			local timed = Safe(duration) and type(duration) == "number" and duration > 0
-			if timed and Safe(src) and Safe(helpful) and helpful and type(src) == "string"
+			local spell, spellId = data.name, data.spellId
+			if not Safe(spell) or type(spell) ~= "string" or spell == "" then spell = nil end
+			if not Safe(spellId) or type(spellId) ~= "number" then spellId = nil end
+			if Safe(src) and Safe(helpful) and helpful and type(src) == "string"
 				and src ~= "player" and src ~= "pet" and src ~= "vehicle" then
 				local guid = Read(UnitGUID, src)
 				local name = FullName(src)
 				if Read(UnitIsPlayer, src) and not Read(UnitIsUnit, src, "player") and type(guid) == "string" and name then
-					local icon = data.icon
-					buffedBy[guid] = { name = name, short = Read(UnitName, src) or name, class = UnitClassOf(src),
-						icon = Safe(icon) and icon or nil, at = GetTime() }
+					if spell then Saw(spell, spellId) end
+					-- Only a long buff someone cast on you (THANK_MIN or more): not a short one, nor an
+					-- aura that's there while they're near (a paladin's auras, Trueshot Aura), which has
+					-- no duration. (A duration the game hides is passed over too.) The buff lists come
+					-- first: Always Thank whatever its length, Never Thank however long.
+					local rule = (spell or spellId) and SpellRule(spell, spellId) or nil
+					local long = Safe(duration) and type(duration) == "number" and duration >= THANK_MIN
+					if rule == "always" or (rule ~= "never" and long) then
+						local icon = data.icon
+						buffedBy[guid] = { name = name, short = Read(UnitName, src) or name, class = UnitClassOf(src),
+							icon = Safe(icon) and icon or nil, at = GetTime(), spell = spell, spellId = spellId }
+					end
 				end
 			end
 		end
@@ -1075,7 +1254,8 @@ local function Try(unit, reason, seen, thanksFor)
 	end
 	return { guid = guid, unit = unit, name = name, short = Read(UnitName, unit) or name, class = UnitClassOf(unit),
 		spell = spell, reason = thanks and "buffed" or reason, thanks = thanks and true or nil,
-		icon = thanks and thanks.icon or nil }
+		icon = thanks and thanks.icon or nil, thankSpell = thanks and thanks.spell or nil,
+		thankSpellId = thanks and thanks.spellId or nil }
 end
 
 -- The units that could be someone who buffed you: group, target, focus, mouseover, nameplates.
@@ -1366,7 +1546,162 @@ local function Menu(owner, o)
 			Never(o.name, true)
 			Say(L["%s won't be offered again (/manners allow %s to undo)."]:format(o.short or o.name, o.name))
 		end)
+		-- (A thank-you: its buff can go on Never Thank from here.)
+		if o.thanks and o.thankSpell then
+			root:CreateButton(L["Never Thank for %s"]:format(o.thankSpell), function()
+				P.ListSpell(o.thankSpell, o.thankSpellId, "never")
+			end)
+		end
 	end)
+end
+
+-- A buff on the lists (mode "always" or "never"), or off them (mode nil). Who buffed you with a
+-- buff now on Never Thank is let go at once.
+-- Who buffed you with this buff (a list key, or a Buffs to Thank For entry) is let go.
+function P.DropThanks(key, fam)
+	for guid, e in pairs(buffedBy) do
+		local hit
+		if fam then
+			hit = FamilyOf(e.spell, e.spellId) == fam
+		else
+			hit = (e.spell and ns.Fold(e.spell) == key)
+		end
+		if hit then buffedBy[guid] = nil end
+	end
+end
+
+function P.ListSpell(name, id, mode)
+	if type(name) ~= "string" or name == "" then return end
+	-- (A buff under Buffs to Thank For: its switch, not a list entry of its own.)
+	local fam = FamilyOf(name, id)
+	if fam then
+		local i
+		for k, f in ipairs(FAMILIES) do if f == fam then i = k end end
+		local on = mode == "always" or (mode == nil and fam.long == true)
+		P.FamilySet(i, on)
+		Say((on and L["you'll always thank players for %s."] or L["you'll never thank players for %s."]):format(name))
+		if ns.Host and ns.Host.RefreshOptions then ns.Host.RefreshOptions() end
+		LookSoon()
+		return
+	end
+	local list, key = SpellsDB(), ns.Fold(name)
+	local had = list[key]
+	if mode then
+		list[key] = { name = name, id = id or (type(had) == "table" and had.id) or nil, mode = mode }
+		Say((mode == "always" and L["you'll always thank players for %s."] or L["you'll never thank players for %s."]):format(name))
+	elseif had then
+		list[key] = nil
+		Say(L["%s is off your buff lists."]:format(type(had) == "table" and had.name or name))
+	else
+		Say(L["%s isn't on your buff lists."]:format(name))
+	end
+	if mode == "never" then P.DropThanks(key) end
+	if ns.Host and ns.Host.RefreshOptions then ns.Host.RefreshOptions() end
+	LookSoon()
+end
+
+-- A typed buff: its name, a link to it or its spell ID. Its name and id (either may be unknown).
+local function ResolveSpell(text)
+	text = type(text) == "string" and text:match("^%s*(.-)%s*$") or ""
+	if text == "" then return nil end
+	local id = tonumber(text:match("|Hspell:(%d+)") or text:match("^#?(%d+)$") or "")
+	if id then return SpellName(id), id end
+	local name = text:match("%[(.-)%]") or text
+	-- (Named as on the lists or as seen this session: that spelling, whatever letters were typed.)
+	local key = ns.Fold(name)
+	local e = SpellsDB()[key] or recent[key]
+	if type(e) == "table" and type(e.name) == "string" then return e.name, e.id end
+	if C_Spell and C_Spell.GetSpellInfo then
+		local ok, info = pcall(C_Spell.GetSpellInfo, name)
+		if ok and Safe(info) and type(info) == "table" then
+			local n, i = info.name, info.spellID
+			if Safe(n) and type(n) == "string" and n ~= "" then name = n end
+			if Safe(i) and type(i) == "number" then id = i end
+		end
+	end
+	return name, id
+end
+
+-- A long name made to fit the dropdown's box (its list shows names in full): every word but the
+-- last cut to its first letter, "Blessing of Sanctuary" -> "B. o. Sanctuary", whole letters only.
+local function Short(name)
+	if type(name) ~= "string" or ns.CharCount(name) <= 16 then return name end
+	local words = {}
+	for w in string.gmatch(name, "%S+") do words[#words + 1] = w end
+	if #words < 2 then return name end
+	for i = 1, #words - 1 do words[i] = ns.FirstChar(words[i]) .. "." end
+	return table.concat(words, " ")
+end
+
+-- The page's Buff list: this session's buffs from others, the buffs on you now (out of a fight,
+-- read as the game allows) and the ones on your lists, each with its list in the name.
+local choiceOf = {}   -- the last list's key -> { name, id, mode }
+function P.SpellChoices()
+	wipe(choiceOf)
+	-- (A buff under Buffs to Thank For is one choice, whichever rank or name it came by.)
+	local function Put(name, id)
+		local fam = FamilyOf(name, id)
+		local key = fam and fam.key or ns.Fold(name)
+		if not choiceOf[key] then choiceOf[key] = { name = name, id = id } end
+	end
+	for _, e in pairs(recent) do Put(e.name, e.id) end
+	if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex and not InCombatLockdown() then
+		for i = 1, 40 do
+			local ok, data = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
+			if not ok or not Safe(data) or type(data) ~= "table" then break end
+			local n, id, src = data.name, data.spellId, data.sourceUnit
+			if Safe(n) and type(n) == "string" and n ~= "" and Safe(src) and src ~= "player" then
+				Put(n, Safe(id) and type(id) == "number" and id or nil)
+			end
+		end
+	end
+	for key, e in pairs(SpellsDB()) do
+		if type(e) == "table" and type(e.name) == "string" then choiceOf[key] = { name = e.name, id = e.id, mode = e.mode } end
+	end
+	local values, keys = { [NO_PICK] = L["None"] }, {}
+	for key, c in pairs(choiceOf) do
+		local mode = c.mode
+		values[key] = mode == "always" and L["%s (Always)"]:format(c.name)
+			or mode == "never" and L["%s (Never)"]:format(c.name) or c.name
+		keys[#keys + 1] = key
+	end
+	table.sort(keys, function(a, b) return choiceOf[a].name < choiceOf[b].name end)
+	table.insert(keys, 1, NO_PICK)
+	-- (A pick no longer listed: dropped.)
+	if P.picked and not choiceOf[P.picked] then P.picked = nil end
+	return values, keys
+end
+
+function P.SpellShown(key)
+	if key == NO_PICK or not key then return L["None"] end
+	local c = choiceOf[key] or SpellsDB()[key] or recent[key]
+	return type(c) == "table" and Short(c.name) or key
+end
+
+function P.ListPicked(mode)
+	local c = P.picked and (choiceOf[P.picked] or SpellsDB()[P.picked] or recent[P.picked])
+	if type(c) ~= "table" or type(c.name) ~= "string" then
+		Say(L["pick a buff under Thanks first."])
+		return
+	end
+	P.ListSpell(c.name, c.id, mode)
+end
+
+-- The lists, as one line under the buttons.
+function P.SpellListText()
+	local always, never = {}, {}
+	for _, e in pairs(SpellsDB()) do
+		if type(e) == "table" and type(e.name) == "string" then
+			if e.mode == "always" then always[#always + 1] = e.name elseif e.mode == "never" then never[#never + 1] = e.name end
+		end
+	end
+	if #always == 0 and #never == 0 then return L["No buffs on your lists yet."] end
+	table.sort(always)
+	table.sort(never)
+	local out = {}
+	if #always > 0 then out[#out + 1] = L["Always thank for: %s."]:format(table.concat(always, L[", "])) end
+	if #never > 0 then out[#out + 1] = L["Never thank for: %s."]:format(table.concat(never, L[", "])) end
+	return table.concat(out, " ")
 end
 
 local function Command(rest)
@@ -1386,6 +1721,15 @@ local function Command(rest)
 		for _, n in pairs(NeverDB()) do names[#names + 1] = n end
 		table.sort(names)
 		Say(#names == 0 and L["your Never list is empty."] or L["Never offer: %s"]:format(table.concat(names, L[", "])))
+	elseif word == "thank" or word == "nothank" or word == "unlist" then
+		local name, id = ResolveSpell(arg)
+		if not name then
+			Say(L["/manners thank Buff, /manners nothank Buff, /manners unlist Buff (its name, a link or its spell ID)."])
+		else
+			P.ListSpell(name, id, word == "thank" and "always" or word == "nothank" and "never" or nil)
+		end
+	elseif word == "spells" then
+		Say(P.SpellListText())
 	elseif word == "line" then
 		-- One line, no links or slash commands in it.
 		local text = arg:gsub("[\r\n|]", ""):gsub("^/+", "")
@@ -1398,7 +1742,7 @@ local function Command(rest)
 			Say(L["your line is now: %s (pick Custom under Thanks to use it)."]:format(text))
 		end
 	else
-		Say(L["/manners never Name, /manners allow Name, /manners list, /manners line Your words."])
+		Say(L["/manners never Name, /manners allow Name, /manners list, /manners line Your words, /manners thank|nothank|unlist Buff, /manners spells."])
 	end
 end
 

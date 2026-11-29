@@ -6,17 +6,12 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.15.1
-- **Buff Manners or Daylight UI's Missing Buffs:** both remind you of your own missing buffs, so you're asked once which should (Daylight UI's Missing Buffs, Buff Manners' Rebuff Me, or both). Change it any time under Buff Manners > My Buffs > Your Own Missing Buffs; whatever it turned off in Daylight UI comes back exactly as it was.
-- **New: Put Everything Back** (Help, on Essentials' first options page) gives back everything Essentials has taken over: Daylight UI's buff reminders, its XP bar, combat text and quest item sparkles, and the game's damage numbers.
-- **XP Bar Docking:** under the minimap, it no longer widens when Daylight UI's damage meter slides out. Under the quest tracker, it lines up edge to edge with the tracker's box at any UI scale, takes the list's full width with the box off (no more tiny strip at its corner or sliver at its edge), and no longer jumps over the minimap with a long RestedXP guide (it shrinks to the XP to go and the time to level).
-- **XP Bar Windowless:** under a quest tracker drawn without a background, the XP box drops its window too, so the two match.
-- **XP Bar Colors:** rested XP no longer looks like XP: its colors follow Daylight UI's own XP bar, drawn paler next to a purple accent.
-- **Combat Fixes:** no "Interface action failed" from Halo's editor or Stats in a fight. Healer Mana, Stance / Aura / Form Text, Pet Reminder, Seal Reminder, Loot Sparkles and Nameplate Text keep working, with no errors or false alerts, where the game hides that information.
-- **Buff Manners:** the prompt goes away as soon as you click its last offer.
-- The Glowey's Plugins settings window (without Daylight UI) has a scroll bar you can drag.
-- **Mastercraft is no longer supported:** it was deemed predatory and should be removed. If it's installed, you're told once per login.
-- In the AddOns list, Glowey's Essentials now sits under one **Glowey's Addons** heading with the rest of Glowey's addons.
+## New in 1.15.2
+- **Buff Manners Thanks:** only a buff that lasts 30 minutes or more (Fortitude, Arcane Intellect, Mark of the Wild) brings up a thank-you.
+- **New: Buffs to Thank For:** a switch for each group buff under Buff Manners; switch one off to ignore it, or on to thank for it whatever its length. Shared by all your characters.
+- **New: Buff Lists:** pick any buff you've been given and Always Thank, Never Thank or take it off the lists, or right-click a thank-you for Never Thank. /manners thank, nothank, unlist and spells work too.
+- **Cursor Cooldowns:** Ready at the Cursor's new Stay Up While Cooling Down (on to start) keeps an ability in the line after you cast it, grayed, with its time left, until it's ready again. The countdown numbers fit the icon size, and a taunt's or dispel's icon stays up until the spell is off cooldown.
+- **XP Bar:** docked under the quest tracker, it goes under OpenXP's guide card or Polestar's guide window when Addon Skins docks one there, as it does under RestedXP's guide.
 
 ---
 
@@ -39,7 +34,7 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 
 ### Cursor Cooldowns
 - Your taunt and dispel cooldowns as small icons beside the mouse pointer while they cool down, with the game's own sweep and countdown.
-- **Ready at the Cursor (new):** pick up to six abilities, and their icons show in a line beside the pointer while each is ready to cast (off cooldown and usable now). Choose the side (top left through left, 8 spots) and the icon size (24 px to start). Picks are kept per class. **New in 1.4.0:** an icon glows for a moment as it becomes ready.
+- **Ready at the Cursor (new):** pick up to six abilities, and their icons show in a line beside the pointer while each is ready to cast (off cooldown and usable now). Choose the side (top left through left, 8 spots) and the icon size (24 px to start). Picks are kept per class. **New in 1.4.0:** an icon glows for a moment as it becomes ready. With Stay Up While Cooling Down (on to start), an ability you cast stays in the line, grayed, with its time left, until it's ready again.
 
 ### Enemy Nearby (new)
 - A small list of enemy players seen near you lately: level and name in class color, newest at the top. Names fade while unseen and leave after a minute (your choice).
@@ -64,7 +59,7 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 - One prompt offering the buff you can give to whoever needs it most: **a player who just buffed you**, then your target, your group (checked again at a ready check), then players right beside you (friends and guildmates first).
 - **Click it or press its key** (Key Bindings > AddOns > Glowey's Essentials) and the buff goes out; your own target comes back to you. Nothing is ever cast by itself, and it hides in a fight.
 - Mages give Arcane Intellect; priests Fortitude (Divine Spirit and Shadow Protection are choices); druids Mark of the Wild (and Thorns for tanks); paladins Kings first or Wisdom or Might by class, never over a blessing of their own; warlocks Unending Breath while swimming.
-- **Thanks:** a /thank and/or a line in say or a whisper ("Thanks for the buff!", "Thank you, Name!", "Much appreciated!" or your own with `/manners line`). For a class with no buffs to give, or a player who already has yours, the prompt still shows who buffed you and offers the thank-you on its own. Only buffs cast on you count, not auras that are there while someone is near (paladin auras, Trueshot Aura).
+- **Thanks:** a /thank and/or a line in say or a whisper ("Thanks for the buff!", "Thank you, Name!", "Much appreciated!" or your own with `/manners line`). For a class with no buffs to give, or a player who already has yours, the prompt still shows who buffed you and offers the thank-you on its own. Only buffs cast on you that last 30 minutes or more count, not shorter ones or auras that are there while someone is near (paladin auras, Trueshot Aura). Buffs to Thank For has a switch for each group buff to always or never thank for it, and the Buff list (or /manners thank, nothank) does the same for any other.
 - Skips PvP-flagged players while you aren't flagged, and can be quiet in towns, dungeons and raids. Right-click the prompt for **Not Now** or **Never Offer**; `/manners never Name`, `/manners allow Name`, `/manners list`.
 - **With Daylight UI's Missing Buffs:** you're asked once which reminds you of your own missing buffs (Daylight UI's Missing Buffs, Rebuff Me, or both); change it under My Buffs > Your Own Missing Buffs.
 - The idea comes from Manners by fpsacha.

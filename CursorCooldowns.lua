@@ -17,6 +17,8 @@
 -- runs away from it: to the left for the three left-hand spots, to the right for the right-hand
 -- ones, centered above or below for Top and Bottom. Kept by spell id and followed by its name in
 -- the game's language, so a new rank still counts and a change of language keeps the picks.
+-- With Stay Up While Cooling Down (readyCooldown, on to start) a pick that goes on cooldown stays
+-- in the line, grayed, with the game's sweep and countdown, and lights up again as it comes ready.
 --
 -- The cooldown is read the way the game allows in a fight: a time it keeps secret goes to the
 -- cooldown sweep untouched (the game draws it), and the global cooldown is told apart by the
@@ -47,6 +49,7 @@ P.defaults = {
 	readyAnchor = "TOP",
 	readySize = 24,
 	readyGlow = true,
+	readyCooldown = true,
 }
 
 -- ---------------------------------------------------------------------------------------------
@@ -200,6 +203,8 @@ P.page = { id = KEY, label = L["Cursor Cooldowns"],
 			  order = { "TOPLEFT", "TOP", "TOPRIGHT", "RIGHT", "BOTTOMRIGHT", "BOTTOM", "BOTTOMLEFT", "LEFT" },
 			  desc = L["The line runs away from the pointer: leftward on the left side, rightward on the right, centered for Top and Bottom. Bottom Right sits under the cooldown icons."] },
 			{ type = "slider", key = KEY .. ".readySize", label = L["Icon Size"], min = 16, max = 48, step = 1, unit = "px", disabled = ReadyOff },
+			{ type = "toggle", key = KEY .. ".readyCooldown", label = L["Stay Up While Cooling Down"], disabled = ReadyOff,
+			  desc = L["An ability on cooldown stays in the line, grayed, with its time left, instead of leaving it."] },
 			{ type = "toggle", key = KEY .. ".readyGlow", label = L["Glow When Ready"], disabled = ReadyOff,
 			  desc = L["Daylight UI's glow runs round an icon for a moment as it comes ready."] },
 		  } },
@@ -256,6 +261,7 @@ local function Texture(id)
 end
 
 local Layout   -- below
+local LookSoon -- below
 
 local function Icon(id)
 	local icon = icons[id]
@@ -270,14 +276,39 @@ local function Icon(id)
 	icon.cd = CreateFrame("Cooldown", nil, icon, "CooldownFrameTemplate")
 	icon.cd:SetAllPoints(icon.art)
 	icon.cd:SetDrawEdge(false)
+	if icon.cd.SetDrawBling then icon.cd:SetDrawBling(false) end
 	if icon.cd.SetHideCountdownNumbers then icon.cd:SetHideCountdownNumbers(false) end
+	-- The sweep ran out: looked at again, not hidden outright. The game can hand over the global
+	-- second first (the spell's own cooldown not in yet as it's cast), and that one ends at once;
+	-- the icon goes only when the spell itself is off cooldown (Refresh, by the game's flags), and
+	-- a spell still cooling gets its own sweep drawn again.
 	icon.cd:SetScript("OnCooldownDone", function()
-		icon:Hide()
-		Layout()
+		local now = GetTime()
+		if icon.doneAt and now - icon.doneAt < 0.5 then return end
+		icon.doneAt = now
+		icon.swept, icon.sweptA, icon.sweptB = nil, nil, nil
+		if LookSoon then LookSoon(true) end
 	end)
 	icon:Hide()
 	icons[id] = icon
 	return icon
+end
+
+-- The countdown's numbers fitted to the icon: the client's own countdown font is sized for a
+-- 36 px action button and spilled past a small icon by the pointer. Its font string is the game's
+-- (Cooldown:GetCountdownFontString), set again only when the icon size changes; digits only, so
+-- the plain font has every letter. Centered on the icon, outlined to read over the sweep.
+local function FitNumbers(icon, size)
+	if icon.numbersAt == size then return end
+	local fs = icon.cd.GetCountdownFontString and icon.cd:GetCountdownFontString()
+	if type(fs) ~= "table" or not fs.SetFont then return end
+	icon.numbersAt = size
+	local px = math.max(8, math.floor(size * 0.5 + 0.5))
+	local ok, set = pcall(fs.SetFont, fs, ns.API.Font(), px, "OUTLINE")
+	if not (ok and set) then pcall(fs.SetFontObject, fs, "NumberFontNormalSmall") end
+	pcall(fs.SetTextColor, fs, 1, 1, 1)
+	fs:ClearAllPoints()
+	fs:SetPoint("CENTER", icon.cd, "CENTER", 1, 0)
 end
 
 -- The follow: the holder sits just below-right of the pointer (moved only when the pointer has).
@@ -301,6 +332,7 @@ Layout = function()
 	end
 	for i, icon in ipairs(shownList) do
 		icon:SetSize(size, size)
+		FitNumbers(icon, size)
 		icon:ClearAllPoints()
 		icon:SetPoint("TOPLEFT", holder, "TOPLEFT", (i - 1) * (size + 3), 0)
 	end
@@ -317,27 +349,42 @@ Layout = function()
 end
 
 -- Whether a cooldown is a real one (not the global cooldown), from what the game gives. Its
--- isActive and isOnGCD flags are never secret (isOnGCD is true on the global cooldown alone, and
--- not there on a real one); the times can be, so they're only read when the flags aren't given.
-local function Cooling(start, duration, info)
-	if info and type(info.isActive) == "boolean" then
-		return info.isActive and info.isOnGCD ~= true
+-- isActive and isOnGCD flags are never secret; the times can be.
+-- Plain times come first: a cooldown longer than the global one is the spell's own. Only when the
+-- game keeps them secret (a fight) do the flags decide, and isOnGCD can be trusted only while the
+-- game is sending SPELL_UPDATE_COOLDOWN (SpellSharedDocumentation.lua:30): read any other time
+-- (a frame later, as a sweep ends, as a fight starts) it can still say "global cooldown" for a
+-- spell on its own cooldown, which took the icon down just after the cast. So outside that event
+-- (trusted false) an icon already up stays up while the cooldown is active (isActive, never
+-- secret, is always good); only the event takes it down for the global second.
+local function Cooling(start, duration, info, trusted, shown)
+	if Safe(start) and Safe(duration) and type(start) == "number" and type(duration) == "number" then
+		return start > 0 and duration > GCD
 	end
-	if Safe(start) and Safe(duration) then
-		return type(start) == "number" and type(duration) == "number" and start > 0 and duration > GCD
+	if info and type(info.isActive) == "boolean" then
+		if not info.isActive then return false end
+		if not trusted and shown then return true end
+		return info.isOnGCD ~= true
 	end
 	return false
 end
 
--- The sweep and countdown, drawn by the game from the cooldown as it is (secret or not).
+-- The sweep and countdown, drawn by the game from the cooldown as it is (secret or not). (Not
+-- ignoreGCD: as the spell is cast that can come back empty, and an empty one clears the sweep.
+-- A global second drawn first ends at once and is drawn again as the spell's own, OnCooldownDone.)
+-- The cooldown frame (CooldownFrameTemplate) starts hidden, and setting it from a duration object doesn't show it:
+-- shown here, as Halo does, or neither the sweep nor the numbers ever appear.
 local function Sweep(cd, id, start, duration)
 	if C_Spell and C_Spell.GetSpellCooldownDuration and cd.SetCooldownFromDurationObject then
 		local ok, d = pcall(C_Spell.GetSpellCooldownDuration, id)
-		if ok and type(d) ~= "nil" and pcall(cd.SetCooldownFromDurationObject, cd, d, true) then return end
+		if ok and type(d) ~= "nil" and pcall(cd.SetCooldownFromDurationObject, cd, d, true) then
+			cd:Show()
+			return
+		end
 	end
 	-- (The old way only with plain times: SetCooldown refuses secret ones from an addon.)
 	if Safe(start) and Safe(duration) and type(start) == "number" and type(duration) == "number" then
-		pcall(cd.SetCooldown, cd, start, duration)
+		if pcall(cd.SetCooldown, cd, start, duration) then cd:Show() end
 	end
 end
 
@@ -354,14 +401,15 @@ local function ReadCooldown(id)
 	return nil
 end
 
-local function Refresh()
+-- trusted: called from SPELL_UPDATE_COOLDOWN itself (see Cooling).
+local function Refresh(trusted)
 	if not holder then return end
 	local allowed = G("enabled") and (not G("onlyCombat") or inFight)
 	local changed = false
 	for _, id in ipairs(tracked) do
 		local icon = Icon(id)
 		local start, duration, info = ReadCooldown(id)
-		local on = allowed and (info ~= nil or type(start) ~= "nil") and Cooling(start, duration, info)
+		local on = allowed and (info ~= nil or type(start) ~= "nil") and Cooling(start, duration, info, trusted, icon:IsShown())
 		if on then
 			-- Which cooldown this is: its start and length when readable, else the game's flags
 			-- (never secret). Drawn again only when that changes or the icon comes up. (Kept as the
@@ -469,6 +517,20 @@ local function ReadyIcon(slot)
 	icon.art:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -2, 2)
 	icon.art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	ns.Host.Skin(icon, { noBevel = true, borderPx = 2, bgAlpha = 0.85 })   -- (dressed again on a look change)
+	-- (Stay Up While Cooling Down: the sweep and countdown, as on the cooldown icons. Its end only
+	-- asks for a look: the line decides by the game's flags whether it's still cooling.)
+	icon.cd = CreateFrame("Cooldown", nil, icon, "CooldownFrameTemplate")
+	icon.cd:SetAllPoints(icon.art)
+	icon.cd:SetDrawEdge(false)
+	if icon.cd.SetDrawBling then icon.cd:SetDrawBling(false) end
+	if icon.cd.SetHideCountdownNumbers then icon.cd:SetHideCountdownNumbers(false) end
+	icon.cd:SetScript("OnCooldownDone", function()
+		local now = GetTime()
+		if icon.doneAt and now - icon.doneAt < 0.5 then return end
+		icon.doneAt = now
+		icon.swept, icon.sweptA, icon.sweptB = nil, nil, nil
+		if LookSoon then LookSoon(false) end
+	end)
 	icon:Hide()
 	readyIcons[slot] = icon
 	return icon
@@ -491,6 +553,7 @@ local function ReadyLayout()
 	readyHolder:SetSize(n * size + (n - 1) * gap, size)
 	for i, icon in ipairs(readyShown) do
 		icon:SetSize(size, size)
+		FitNumbers(icon, size)
 		icon:ClearAllPoints()
 		local step = (i - 1) * (size + gap)
 		if run < 0 then
@@ -514,10 +577,42 @@ local function Usable(id)
 	return can
 end
 
-local function Ready(id)
+-- Each slot's last answer to "on its own cooldown?" (Cooling's shown: kept between the event's
+-- trusted reads, see Cooling).
+local readyCooling = {}
+
+-- A slot's state now: "ready" (off its own cooldown and usable), "cool" (on its own cooldown), or
+-- nil (neither: not enough power, a reactive ability not allowed yet). Plus the cooldown's reads.
+local function ReadyState(slot, id, trusted)
 	local start, duration, info = ReadCooldown(id)
-	if (info ~= nil or type(start) ~= "nil") and Cooling(start, duration, info) then return false end
-	return Usable(id)
+	local cooling = (info ~= nil or type(start) ~= "nil") and Cooling(start, duration, info, trusted, readyCooling[slot] == true) or false
+	readyCooling[slot] = cooling
+	if cooling then return "cool", start, duration, info end
+	if Usable(id) then return "ready" end
+	return nil
+end
+
+-- The sweep on a cooling ready icon, drawn again only when the cooldown changes (as Refresh does).
+local function ReadySweep(icon, id, start, duration, info)
+	local keyed, a, b = false, nil, nil
+	if Safe(start) and Safe(duration) then
+		keyed, a, b = true, start, duration
+	elseif info and Safe(info.isActive) and Safe(info.isOnGCD) then
+		keyed, a, b = true, info.isActive, info.isOnGCD
+	end
+	if icon.state ~= "cool" or not keyed or not icon.swept or a ~= icon.sweptA or b ~= icon.sweptB then
+		icon.swept, icon.sweptA, icon.sweptB = keyed, a, b
+		Sweep(icon.cd, id, start, duration)
+	end
+end
+
+local function ReadyCoolOff(icon)
+	if icon.swept ~= nil or icon.cd:IsShown() then
+		icon.swept, icon.sweptA, icon.sweptB = nil, nil, nil
+		icon.cd:Clear()
+		icon.cd:Hide()
+	end
+	icon.art:SetDesaturated(false)
 end
 
 -- Which spell each slot follows, from the picks and what you know now.
@@ -563,25 +658,45 @@ local function ReadyFlash(icon)
 	end)
 end
 
-function RefreshReady(retrack)
+-- trusted: called from SPELL_UPDATE_COOLDOWN itself (see Cooling).
+function RefreshReady(retrack, trusted)
 	if not readyHolder then return end
 	if retrack then ReadyTrack() end
 	local allowed = G("enabled") and G("ready") and (not G("readyOnlyCombat") or inFight)
 		and not UnitIsDeadOrGhost("player")
+	local keepCooling = G("readyCooldown") ~= false
 	local changed = false
 	for slot = 1, READY_SLOTS do
 		local id = readyIds[slot]
-		local on = allowed and id ~= nil and Ready(id)
 		local icon = readyIcons[slot]
-		if on and not icon:IsShown() then
-			icon:Show()
-			ReadyFlash(icon)
-			changed = true
-		elseif not on and icon and icon:IsShown() then
+		local state, start, duration, info
+		if allowed and id ~= nil then state, start, duration, info = ReadyState(slot, id, trusted) else readyCooling[slot] = nil end
+		if state == "cool" and not keepCooling then state = nil end
+		if state then
+			if state == "ready" then
+				ReadyCoolOff(icon)
+				-- (Lit as it comes ready: from hidden, or from cooling down in the line.)
+				if icon.state ~= "ready" then ReadyFlash(icon) end
+			else
+				icon.flash = (icon.flash or 0) + 1
+				ns.Glow(icon, false)
+				icon.art:SetDesaturated(true)
+				ReadySweep(icon, id, start, duration, info)
+			end
+			icon.state = state
+			if not icon:IsShown() then
+				icon:Show()
+				changed = true
+			end
+		elseif icon and icon:IsShown() then
 			icon.flash = (icon.flash or 0) + 1
 			ns.Glow(icon, false)
+			ReadyCoolOff(icon)
+			icon.state = nil
 			icon:Hide()
 			changed = true
+		elseif icon then
+			icon.state = nil
 		end
 	end
 	if changed or retrack then ReadyLayout() end
@@ -613,7 +728,7 @@ local function LookNow()
 	if cool then Refresh() end
 	if cool or ready then RefreshReady() end
 end
-local function LookSoon(cool)
+LookSoon = function(cool)
 	if cool then coolDirty = true else readyDirty = true end
 	if not lookQueued then
 		lookQueued = true
@@ -623,7 +738,10 @@ end
 
 local function OnEvent(_, event)
 	if event == "SPELL_UPDATE_COOLDOWN" then
-		LookSoon(true)
+		-- (Read now, inside the event: the only time isOnGCD is right. A handful of spells, cheap
+		-- even in a burst; the ready line still waits for the next frame.)
+		Refresh(true)
+		RefreshReady(false, true)
 	elseif event == "UNIT_POWER_FREQUENT" then
 		if not powerQueued then
 			powerQueued = true

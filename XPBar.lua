@@ -575,26 +575,39 @@ local function Tracker()
 	return { holder = f, list = low or f, game = true }
 end
 
--- RestedXP's guide, when it hangs off the tracker (Addon Skins docks it under or in its place):
--- the box goes under it instead. Read from its public AceAddon and windows only.
-local function DockedGuide(t)
+-- RestedXP's guide window (from its public AceAddon), or nil.
+local function RXPGuide()
 	local ace = _G.LibStub and _G.LibStub("AceAddon-3.0", true)
 	local okA, rxp = pcall(function() return ace and ace:GetAddon("RXPGuides", true) end)
 	if not (okA and type(rxp) == "table") then return nil end
-	local f
 	local v2 = rxp.v2
 	if type(v2) == "table" and type(v2.IsEnabled) == "function" and v2:IsEnabled()
 		and type(v2.GetGuideWindowAnchorFrame) == "function" then
 		local ok, w = pcall(v2.GetGuideWindowAnchorFrame, v2)
-		if ok then f = w end
-	else
-		f = rxp.RXPFrame or _G.RXPFrame
+		return ok and w or nil
 	end
-	if not (Usable(f) and f:IsShown() and f:GetNumPoints() > 0) then return nil end
+	return rxp.RXPFrame or _G.RXPFrame
+end
+
+-- Whether a guide window hangs off the tracker (its first point on the holder, the list, or a
+-- frame inside the holder: the list's view).
+local function OnTracker(f, t)
+	if not (Usable(f) and f:IsShown() and f:GetNumPoints() > 0) then return false end
 	local rel = select(2, f:GetPoint(1))
-	if rel == t.holder or rel == t.list then return f end
-	-- (Its rel may be a frame inside the holder: the list's view.)
-	if Usable(rel) and rel.GetParent and rel:GetParent() == t.holder then return f end
+	if rel == t.holder or rel == t.list then return true end
+	return Usable(rel) and rel.GetParent and rel:GetParent() == t.holder or false
+end
+
+-- RestedXP's guide, OpenXP's guide card (its global OpenXPCard) or Polestar's guide window
+-- (PolestarGuideFrame), when it hangs off the tracker (Addon Skins docks one of them under it or
+-- in its place, one at a time): the box goes under it instead.
+local function DockedGuide(t)
+	local rxp = RXPGuide()
+	if OnTracker(rxp, t) then return rxp end
+	for _, name in ipairs({ "OpenXPCard", "PolestarGuideFrame" }) do
+		local f = _G[name]
+		if OnTracker(f, t) then return f end
+	end
 	return nil
 end
 
@@ -796,6 +809,30 @@ end
 
 -- Hung under a: its top-left and top-right corners on a's bottom ones (both, so its edges are a's
 -- to the pixel, however its width is worked out), gap under it.
+-- How far a docked guide's own shown parts reach under its bottom edge, in screen pixels: a
+-- layout's card joined under it (Polestar_Skins' Atlas: the Journey), or Polestar's class heads-up
+-- card placed below it. A part beside it counts for nothing.
+local function GuideBelow(a)
+	local fs = Read(a, "GetEffectiveScale")
+	local bottom, l, r = Read(a, "GetBottom"), Read(a, "GetLeft"), Read(a, "GetRight")
+	if not (type(fs) == "number" and type(bottom) == "number" and type(l) == "number" and type(r) == "number") then return 0 end
+	bottom, l, r = bottom * fs, l * fs, r * fs
+	local lo = bottom
+	local function take(c)
+		if not (Usable(c) and c:IsVisible()) then return end
+		local cs, ct, cb = Read(c, "GetEffectiveScale"), Read(c, "GetTop"), Read(c, "GetBottom")
+		local cl, cr = Read(c, "GetLeft"), Read(c, "GetRight")
+		if not (type(cs) == "number" and type(ct) == "number" and type(cb) == "number" and type(cl) == "number"
+			and type(cr) == "number") or ct - cb < 2 then return end
+		local mid = (cl + cr) / 2 * cs
+		if mid < l or mid > r then return end
+		lo = math.min(lo, cb * cs)
+	end
+	for i = 1, select("#", a:GetChildren()) do take((select(i, a:GetChildren()))) end
+	take(_G.PolestarClassToast)
+	return bottom - lo
+end
+
 local function Under(a, padL, padR, gap)
 	return { { "TOPLEFT", a, "BOTTOMLEFT", padL, -gap }, { "TOPRIGHT", a, "BOTTOMRIGHT", padR, -gap } }
 end
@@ -841,6 +878,8 @@ local function Place(d)
 		padL, padR = (spanL - l * as) / fs, (spanR - r * as) / fs
 	end
 	local gap = SnapPx(frame, DOCK_GAP)
+	-- (Under a guide: under what it has joined below it too, the Journey card or a heads-up card.)
+	if target.guide then gap = gap + GuideBelow(a) / fs end
 	-- (Another width to fit: what's needed now, not the widest of the old one.)
 	if not lastAcross or math.abs(across - lastAcross) > 0.5 then
 		measuredW, lastAcross = needNow, across
@@ -1097,6 +1136,7 @@ end
 -- show, hide and size say when to place the box again. The game's tracker also redraws itself
 -- through its Update, which moves its sections without resizing the frame.
 local gameHooked = false
+local guideHooked = setmetatable({}, { __mode = "k" })
 WatchTracker = function()
 	if G("dock") == "free" or not G("enabled") then return end
 	local t = Tracker()
@@ -1111,6 +1151,18 @@ WatchTracker = function()
 		hooksecurefunc(t.holder, "Update", PaintSoon)
 	end
 	Watch(DockedGuide(t))
+	-- OpenXP's card and Polestar's window, docked or not: Addon Skins docking one (or letting it
+	-- go) moves and scales it, which needn't change its size, so its spot and scale say when to
+	-- place the box again. (Polestar's window is made after login: hooked once it's there.)
+	for _, name in ipairs({ "OpenXPCard", "PolestarGuideFrame" }) do
+		local f = _G[name]
+		if Usable(f) and not guideHooked[f] then
+			guideHooked[f] = true
+			Watch(f)
+			hooksecurefunc(f, "SetPoint", PaintSoon)
+			hooksecurefunc(f, "SetScale", PaintSoon)
+		end
+	end
 	-- (The minimap's panel resized: the box takes its new width.)
 	if type(API.GetFrame) == "function" then
 		local ok, panel = pcall(API.GetFrame, "infopanel")

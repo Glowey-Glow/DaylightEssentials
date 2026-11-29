@@ -1,5 +1,13 @@
 # Glowey's Essentials
 
+## 1.15.2
+- XP Bar: docked under the quest tracker, it goes under OpenXP's guide card or Polestar's guide window when Addon Skins docks one there, as it does under RestedXP's guide; under Polestar's, below the card a layout joins under the window too (Atlas's Journey).
+- Buff Manners: only a buff that lasts 30 minutes or more (Fortitude, Arcane Intellect, Mark of the Wild) counts as someone buffing you, so short buffs no longer bring up a thank-you.
+- Buff Manners: new buff lists under Thanks. Pick a buff (one players gave you this session, one on you now, or one already listed), then Always Thank (any length, even a short one), Never Thank (however long) or Take Off the Lists. The lists are shared by all your characters. A thank-you row's right-click menu has Never Thank for that buff, and /manners thank, nothank and unlist take a buff's name, link or spell ID (/manners spells shows the lists).
+- Buff Manners: new Buffs to Thank For section with a switch for each group buff (Fortitude, Divine Spirit, Shadow Protection, Arcane Intellect, Mark of the Wild, Thorns, each Blessing, and more; a buff's ranks and group version count as one). On to start for the ones that last 30 minutes or more; switch one off to ignore it, or on to thank for it whatever its length.
+- Cursor Cooldowns, Ready at the Cursor: new Stay Up While Cooling Down (on to start). An ability you picked no longer leaves the line when you cast it: it stays, grayed, with the game's sweep and its time left, and lights up again as it comes ready.
+- Cursor Cooldowns: the countdown numbers on the icons by the pointer are sized to fit the icon (they follow Icon Size) and centered on it, and a taunt's or dispel's icon stays up until the spell is off cooldown (the game's "global cooldown" flag is now read only while the game is sending its cooldown update, the one time it's right).
+
 ## 1.15.1
 - Halo: no "Interface action failed because of an AddOn" when its editor or action picker opens or changes during a fight; on a controller the cursor finds them as soon as the fight ends.
 - Stats: no "Interface action failed because of an AddOn" when it docks beside a window that first comes during a fight.
