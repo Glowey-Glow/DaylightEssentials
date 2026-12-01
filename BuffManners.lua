@@ -349,9 +349,11 @@ local function BlessingItems()
 end
 
 -- Buffs to Thank For: the group buffs a player can be given, one switch each (a buff's ranks and
--- its group version count as one). On to start for the ones that last 30 minutes or more. Each
--- switch, once changed, is kept in DaylightEssentialsDB.mannersSpells under "id:<first id>"; a buff
--- not listed here goes by its length (THANK_MIN) and the Always / Never lists.
+-- its group version count as one). On to start for the ones known to last 30 minutes or more on
+-- Forever (`long`); the others start off and, until changed, go by the length the game gives (an
+-- unchanged switch is never a Never Thank). Each switch, once changed, is kept in
+-- DaylightEssentialsDB.mannersSpells under "id:<first id>"; a buff not listed here goes by its
+-- length (THANK_MIN) and the Always / Never lists.
 local FAMILIES = {
 	{ ids = { 1243, 21562 }, en = "Power Word: Fortitude", long = true },
 	{ ids = { 14752, 27681 }, en = "Divine Spirit", long = true },
@@ -364,9 +366,12 @@ local FAMILIES = {
 	{ ids = { 1126, 21849 }, en = "Mark of the Wild", long = true },
 	{ ids = { 467 }, en = "Thorns" },
 	{ ids = { 29166 }, en = "Innervate" },
-	{ ids = { 20217, 25898 }, en = "Blessing of Kings" },
-	{ ids = { 19742, 25894 }, en = "Blessing of Wisdom" },
-	{ ids = { 19740, 25782 }, en = "Blessing of Might" },
+	-- (On Forever Kings, Wisdom and Might and their greater ones last an hour: Daylight UI's spell
+	-- data, DaylightUI_ActionBars CdmSpells.lua. Salvation, Light and Sanctuary have no length
+	-- there: they go by the length the game gives, as long as their switch isn't changed.)
+	{ ids = { 20217, 25898 }, en = "Blessing of Kings", long = true },
+	{ ids = { 19742, 25894 }, en = "Blessing of Wisdom", long = true },
+	{ ids = { 19740, 25782 }, en = "Blessing of Might", long = true },
 	{ ids = { 1038, 25895 }, en = "Blessing of Salvation" },
 	{ ids = { 19977, 25890 }, en = "Blessing of Light" },
 	{ ids = { 20911, 25899 }, en = "Blessing of Sanctuary" },
@@ -800,11 +805,14 @@ local function FamilyOf(name, id)
 	if type(id) == "number" and famById[id] then return famById[id] end
 	if type(name) ~= "string" then return nil end
 	if not famByName then
+		-- (Kept once every buff known to be long is named: a spell this game doesn't have, such as a
+		-- blessing Forever left out, never gets a name, and waiting for it rebuilt this list on
+		-- every buff you were given.)
 		local t, all = {}, true
 		for _, f in ipairs(FAMILIES) do
 			for _, i in ipairs(f.ids) do
 				local n = SpellName(i)
-				if n then t[ns.Fold(n)] = f else all = false end
+				if n then t[ns.Fold(n)] = f elseif f.long then all = false end
 			end
 		end
 		if all then famByName = t end
@@ -821,17 +829,28 @@ function P.FamilyOn(i)
 	return f.long == true
 end
 
--- (Set back to how it starts: the entry goes, so a reset of the page leaves nothing behind.)
-function P.FamilySet(i, on)
+-- The switch (on/off), or from the lists `how`: "always", "never" or "clear" (back to how it
+-- starts). A long buff starts on (nothing kept); any other starts by its length (nothing kept), so
+-- switching one off that was never changed changes nothing, and off after on is Never Thank.
+function P.FamilySet(i, on, how)
 	local f = FAMILIES[i]
 	FamilyOf()
 	local list = SpellsDB()
-	if (on and true or false) == (f.long == true) then
-		list[f.key] = nil
+	local want
+	if how == "clear" then
+		want = nil
+	elseif how then
+		want = how
+	elseif on then
+		want = "always"
+	elseif not f.long and type(list[f.key]) ~= "table" then
+		return
 	else
-		list[f.key] = { name = SpellName(f.ids[1]) or f.en, id = f.ids[1], mode = on and "always" or "never" }
+		want = "never"
 	end
-	if not on then P.DropThanks(f.key, f) end
+	if want == "always" and f.long then want = nil end
+	list[f.key] = want and { name = SpellName(f.ids[1]) or f.en, id = f.ids[1], mode = want } or nil
+	if want == "never" then P.DropThanks(f.key, f) end
 	if P.Wake then P.Wake() end
 end
 
@@ -842,7 +861,11 @@ local function SpellRule(name, id)
 	if fam then
 		local e = list[fam.key]
 		if type(e) == "table" then return e.mode end
-		return fam.long and "always" or "never"
+		-- A switch never changed: a buff known to be long is thanked for (even when the game hides
+		-- its length); any other goes by its length like a buff not listed, never by a guess that
+		-- it's short (Forever's blessings last an hour, not retail's or Classic's few minutes).
+		if fam.long then return "always" end
+		return nil
 	end
 	if type(name) == "string" then
 		local e = list[ns.Fold(name)]
@@ -1577,9 +1600,9 @@ function P.ListSpell(name, id, mode)
 	if fam then
 		local i
 		for k, f in ipairs(FAMILIES) do if f == fam then i = k end end
-		local on = mode == "always" or (mode == nil and fam.long == true)
-		P.FamilySet(i, on)
-		Say((on and L["you'll always thank players for %s."] or L["you'll never thank players for %s."]):format(name))
+		P.FamilySet(i, mode == "always", mode or "clear")
+		Say((mode == "always" and L["you'll always thank players for %s."] or mode == "never" and L["you'll never thank players for %s."]
+			or L["%s is off your buff lists."]):format(name))
 		if ns.Host and ns.Host.RefreshOptions then ns.Host.RefreshOptions() end
 		LookSoon()
 		return

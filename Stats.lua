@@ -221,7 +221,7 @@ P.defaults = {
 	dock = "minimap",
 	corner = "auto",
 	meterCorner = "BOTTOMLEFT",
-	chatFade = false,
+	dockFade = true,
 	nudgeX = 0,
 	nudgeY = 0,
 	windowless = false,
@@ -280,9 +280,10 @@ P.page = { id = KEY, label = L["Secondary Stats"],
 			  desc = L["A bottom corner only: the threat meter slides out of the top. When it grows down past the stats, they step down under it, or out beside it when there's no room below."],
 			  values = { BOTTOMLEFT = L["Bottom-Left"], BOTTOMRIGHT = L["Bottom-Right"] },
 			  order = { "BOTTOMLEFT", "BOTTOMRIGHT" } },
-			{ type = "toggle", key = KEY .. ".chatFade", label = L["Fade with the Chat"], disabled = Off,
-			  hidden = DockIsNot("chat"),
-			  desc = L["The stats fade out and back in along with Daylight UI's chat window."] },
+			-- (Daylight UI's fade only: without Daylight UI, Host.lua, there is none to follow.)
+			{ type = "toggle", key = KEY .. ".dockFade", label = L["Fade With Its Dock"], disabled = Free,
+			  hidden = function(get) return ns.standalone == true or get(KEY .. ".dock") == "free" end,
+			  desc = L["Docked, the stats fade out and back in exactly as the frame they're docked to does, by that frame's own fade choices (out of a fight, mouseover, a target). Off: always shown in full."] },
 			{ type = "dropdown", key = KEY .. ".corner", label = L["Corner"], disabled = Free, hidden = DockIs("meters"),
 			  desc = L["Auto: the corner facing the middle of the screen."],
 			  values = { auto = L["Auto"], BOTTOMLEFT = L["Bottom-Left"],
@@ -606,22 +607,18 @@ local function Shut() return combatFold or Folded() end
 
 -- The frame it docks to, or nil (free, or that frame isn't there). For the minimap that's
 -- DaylightUI's panel round it (its border and the data texts under the map), else the map itself.
+-- Daylight UI's frames by their API names (ns.DuiFrame: nil without Daylight UI or with that part off).
+local function Up(f) return type(f) == "table" and f.IsShown and f:IsShown() and f or nil end
 local function DockFrame()
 	local to = G("dock") or "minimap"
 	local f
 	if to == "minimap" or to == "player" or to == "target" then   -- (the last two: retired choices)
-		f = _G.DaylightUIInfoPanelBody
-		if not (type(f) == "table" and f.IsShown and f:IsShown()) then f = _G.Minimap end
+		f = Up(ns.DuiFrame("infopanel")) or _G.Minimap
 	elseif to == "meters" then
 		-- The meter's own window while it's detached; in the minimap's panel, that panel.
-		f = _G.DaylightUIDamageMeter
-		if not (type(f) == "table" and f.IsShown and f:IsShown()) then
-			f = _G.DaylightUIInfoPanelBody
-			if not (type(f) == "table" and f.IsShown and f:IsShown()) then f = nil end
-		end
+		f = Up(ns.DuiFrame("meter")) or Up(ns.DuiFrame("infopanel"))
 	elseif to == "chat" then
-		f = _G.DaylightUIChatPanel
-		if not (type(f) == "table" and f.IsShown and f:IsShown()) then f = nil end
+		f = Up(ns.DuiFrame("chat"))
 	end
 	-- (Placed: it has a center. A secret one still says it's placed.)
 	if type(f) == "table" and f.GetCenter then
@@ -869,64 +866,63 @@ _G["BINDING_NAME_CLICK DaylightEssentialsStatsFold:LeftButton"] = L["Secondary S
 
 -- Docked by the minimap on the panel's left side, the box sits where DaylightUI's bars start, just
 -- left of the panel: its buffs at the top corner, its debuffs at the bottom one. Those bars hang off
--- two anchors of DaylightUI's (DaylightUIBuffsAnchor, DaylightUIDebuffsAnchor), so the one at the
--- box's corner slides left by however far the box is out, and back as it folds away, the way
--- DaylightUI slides its buffs aside for the threat meter. A bar the player moved doesn't hang off
--- its anchor and stays put. Those anchors aren't in DaylightUI's API: if a version doesn't have
--- them, nothing happens. DaylightUI places them again now and then (login, icon size): a hook on
--- their SetPoint takes its new spot as the base and puts the shift back on. Out of combat only (the
+-- two anchors that Daylight UI's Buffs module places in its own function, BL.PlaceAnchor
+-- (DaylightUI_Buffs\Bar.lua: login, entering the world, the icon size or nudge, a bar's scale). A
+-- hook on that function (me.Hook, API.md "Daylight UI's internals": its module's ns) adds the shift
+-- right after Daylight UI has placed them, so the one at the box's corner sits left by however far
+-- the box is out; to slide it as the box slides or folds, that function is asked to place them
+-- again. A bar the player moved doesn't hang off its anchor and stays put. Nothing of it is in
+-- Daylight UI's promised API: with a version without it, nothing happens. Out of combat only (the
 -- bars' aura containers are locked in a fight): a shift wanted in one waits for it to end.
-local BAR_ANCHORS = { top = "DaylightUIBuffsAnchor", bottom = "DaylightUIDebuffsAnchor" }
 local barWant = { top = 0, bottom = 0 }   -- px each bar should be out of the way now
-local barBase, barPush = {}, {}           -- [anchor] = DaylightUI's own point; px shifted now
-local barSetting, barWaiter = false, nil
+local barWaiter, barBL = nil, nil         -- barBL: the Buffs module's ns once hooked, false: can't
+local BAR_FIELDS = { top = "ANCHOR", bottom = "DEBUFF_ANCHOR" }   -- (BL's names for the anchors)
 local ApplyBars
 
-local function BarSideOf(a)
-	for side, name in pairs(BAR_ANCHORS) do
-		if _G[name] == a then return side end
+-- After Daylight UI placed its anchors: the one at the box's corner moved over (out of a fight).
+local function ShiftAnchors()
+	local BL = barBL
+	if not BL then return end
+	if InCombatLockdown() then
+		if barWant.top ~= 0 or barWant.bottom ~= 0 then ApplyBars() end   -- (waits for the fight's end)
+		return
 	end
-	return nil
+	for side, field in pairs(BAR_FIELDS) do
+		local name = rawget(BL, field)
+		local a = type(name) == "string" and _G[name]
+		local push = barWant[side]
+		if push ~= 0 and type(a) == "table" and a.GetPoint and a:GetNumPoints() >= 1 then
+			local p, rel, rp, x, y = a:GetPoint(1)
+			a:ClearAllPoints()
+			a:SetPoint(p, rel, rp, (x or 0) - push, y or 0)
+		end
+	end
 end
 
-local function KeepBase(a)
-	if a:GetNumPoints() < 1 then return false end
-	local p, rel, rp, x, y = a:GetPoint(1)
-	barBase[a] = { p, rel, rp, x or 0, y or 0 }
-	barPush[a] = 0
-	return true
-end
-
-local function Hook(a)
-	if barBase[a] ~= nil then return true end
-	if not KeepBase(a) then return false end
-	hooksecurefunc(a, "SetPoint", function(self)
-		if barSetting then return end
-		KeepBase(self)
-		local side = BarSideOf(self)
-		if side and barWant[side] ~= 0 then C_Timer.After(0, ApplyBars) end
-	end)
-	return true
+-- The Buffs module's ns, its PlaceAnchor hooked (once), or nil.
+local function BuffsNs()
+	if barBL ~= nil then return barBL or nil end
+	if ns.standalone or type(ns.me.Hook) ~= "function" then
+		barBL = false
+		return nil
+	end
+	-- (The module off: asked again next time, in case it's turned on.)
+	local okE, on = pcall(API.IsModuleEnabled, "Buffs")
+	if not (okE and on == true) then return nil end
+	barBL = false
+	local okM, mod = pcall(ns.DUI.GetModule, ns.DUI, "Buffs")
+	local BL = okM and type(mod) == "table" and type(mod.ns) == "table" and mod.ns or nil
+	if not (BL and type(rawget(BL, "PlaceAnchor")) == "function") then return nil end
+	local ok, h = pcall(ns.me.Hook, BL, "PlaceAnchor", ShiftAnchors)
+	if not (ok and h) then return nil end
+	barBL = BL
+	return BL
 end
 
 ApplyBars = function()
-	local waiting = false
-	for side, name in pairs(BAR_ANCHORS) do
-		local a = _G[name]
-		if type(a) == "table" and a.GetPoint and Hook(a) and barWant[side] ~= barPush[a] then
-			if InCombatLockdown() then
-				waiting = true
-			else
-				local b = barBase[a]
-				barSetting = true
-				a:ClearAllPoints()
-				a:SetPoint(b[1], b[2], b[3], b[4] - barWant[side], b[5])
-				barSetting = false
-				barPush[a] = barWant[side]
-			end
-		end
-	end
-	if waiting then
+	local BL = BuffsNs()
+	if not BL then return end
+	if InCombatLockdown() then
 		if not barWaiter then
 			barWaiter = CreateFrame("Frame")
 			barWaiter:SetScript("OnEvent", function(self)
@@ -935,14 +931,17 @@ ApplyBars = function()
 			end)
 		end
 		barWaiter:RegisterEvent("PLAYER_REGEN_ENABLED")
+		return
 	end
+	-- (Daylight UI places them from its settings, then the hook shifts them.)
+	pcall(BL.PlaceAnchor)
 end
 
 -- How far the box reaches out of the panel's left edge now (its slide included), in the anchors'
 -- units, for the bar at its corner; nothing for the other bar, or when it isn't there.
 local function BarsMakeRoom()
 	local top, bottom = 0, 0
-	local panel = _G.DaylightUIInfoPanelBody
+	local panel = ns.DuiFrame("infopanel")
 	if frame and frame:IsShown() and suspended and goesLeft and dockNow ~= nil and dockNow == panel
 		and not combatFold and (slideP or 1) > 0 then
 		local fs, us, fw = Read(frame, "GetEffectiveScale"), Read(UIParent, "GetEffectiveScale"), Read(frame, "GetWidth")
@@ -992,8 +991,8 @@ local THREAT_GAP = 2
 function P.MakeWay()
 	local want, wantX = 0, 0
 	local dock = suspended and G("dock") == "meters" and DockFrame() or nil
-	local threat = _G.DaylightUIThreatMeter
-	local shown = dock and type(threat) == "table" and Read(threat, "IsVisible")
+	local threat = dock and ns.DuiFrame("threat")
+	local shown = threat and Read(threat, "IsVisible")
 	local clip = shown == true and Read(threat, "GetParent")
 	if type(clip) == "table" and clip.GetRect then
 		-- Everything in screen pixels. The threat window's bottom and outer side (not its clip's,
@@ -1042,6 +1041,49 @@ function P.MakeWay()
 	end
 end
 
+-- Fading with its dock ("Fade With Its Dock"): docked to one of Daylight UI's frames (the minimap's
+-- panel, the detached damage meter, the chat), the box joins Daylight UI's fade (me.RegisterFade)
+-- and the engine holds it, each step it takes, no brighter than that frame is seen now (its cap:
+-- the frame's alpha times its parents' up to, not with, UIParent, whose own alpha the box has too).
+-- So whatever fades that frame, by whatever rule (its fade
+-- choices, the mouse on it, a target, a float's wake, the chat's idle and fight hiding, which are
+-- the chat's own and not in its fade choices), the box fades with it, and comes back with it; the
+-- mouse on the box itself brings the box back too. Registered when it starts following and when it
+-- stops (the same key replaces the old one): free, with the switch off, by the game's own minimap
+-- (no panel to follow) or without Daylight UI, the box is left out (an empty list) and stays at full.
+-- (Checked against Daylight UI 2.5.4's own fade engine, InfoPanel and Chat: Tools/tests.)
+local fadeList = {}
+local fadeOn = nil   -- following now; false: left out
+local function DockSeen()
+	local a, f = 1, dockNow
+	if not f then return nil end
+	while type(f) == "table" and f ~= UIParent and f.GetAlpha do
+		local ok, v = pcall(f.GetAlpha, f)
+		if not (ok and Safe(v) and type(v) == "number") then return nil end   -- (unreadable: no cap)
+		a = a * v
+		f = f:GetParent()
+	end
+	return a
+end
+local function Follows()
+	local dock = dockNow
+	if not (suspended and dock and G("dockFade") ~= false) then return false end
+	return dock == ns.DuiFrame("infopanel") or dock == ns.DuiFrame("meter") or dock == ns.DuiFrame("chat")
+end
+local function FollowFade()
+	if ns.standalone or not frame or type(ns.me.RegisterFade) ~= "function" then return end
+	local on = Follows()
+	if fadeOn == on then return end
+	local was = fadeOn
+	fadeOn = on
+	-- (Never registered and nothing to follow: nothing to do.)
+	if not on and was == nil then return end
+	fadeList[1] = on and frame or nil
+	pcall(ns.me.RegisterFade, { key = KEY, frames = function() return fadeList end, cap = DockSeen })
+	-- (Left out, the engine paints it no more: back to full.)
+	if not on then frame:SetAlpha(1) end
+end
+
 -- Shows or hides the box (and its tab), docked or free.
 -- Placed again (PlaceDocked, ApplySlide, or the free spot) only when something changed: the
 -- settings or style (Refresh, P.Style), the box's size (Size), or the frame it docks to (another
@@ -1052,6 +1094,7 @@ local function Present(on)
 	local docked = dock ~= nil
 	dockNow = dock
 	Suspend(docked)
+	FollowFade()
 	if docked then
 		local x, y = Read(dock, "GetCenter")
 		if not (x and y) then x, y = placedX, placedY end   -- (unreadable now: as it was)
@@ -1170,13 +1213,6 @@ local function Thicken(fs)
 		want = (flags:gsub("OUTLINE", "THICKOUTLINE"))
 	else
 		want = flags == "" and "OUTLINE" or (flags .. ",OUTLINE")
-		-- DaylightUI 1.9.5 draws outlined text with the game's slug renderer: the same here. (Only
-		-- 1.9.5 has Style.Slug: 1.9.6 and the versions before it use the plain outline.)
-		local Style = ns.DUI and ns.DUI.Style
-		if type(Style) == "table" and type(Style.Slug) == "function" then
-			local ok, slug = pcall(Style.Slug, want)
-			if ok and type(slug) == "string" and slug ~= "" then want = slug end
-		end
 	end
 	local fam = type(size) == "number" and ThickFamily(fs, font, size, want)
 	if not fam then
@@ -1394,33 +1430,18 @@ local function OnEvent(_, event)
 	end
 end
 
--- The watch is on by the meters or by the chat with its fade; turned off, the stats are back to
--- full (no chat fade) and in their own spot (no threat meter to make way for).
--- Nothing runs on a clock: DaylightUI's threat window is followed by its own show, hide, size and
--- spot (it slides out by growing its clip, a size change every frame of the slide), and the chat's
--- fade by the alpha DaylightUI sets on the chat panel and its holder (hooks, once each).
+-- The watch is on by the meters; turned off, the stats are back in their own spot (no threat meter
+-- to make way for). Nothing runs on a clock: DaylightUI's threat window is followed by its own
+-- show, hide, size and spot (it slides out by growing its clip, a size change every frame of the
+-- slide), and its clip's spot by Daylight UI's own layout of it (a hook on its ThreatMeter.Layout,
+-- through me.Hook), hooked once. (The fade with the frame it's docked to is FollowFade's, above.)
 local watchOn = false
 local lookQueued = false
-
--- As see-through as the chat window is now (docked to the chat with "Fade with the Chat").
-local function FollowChat()
-	if not (watchOn and frame and frame:IsShown()) then return end
-	local a = 1
-	if G("chatFade") and G("dock") == "chat" then
-		local chat = _G.DaylightUIChatPanel
-		if type(chat) == "table" and chat.GetEffectiveAlpha then
-			local ok, v = pcall(chat.GetEffectiveAlpha, chat)
-			if ok and Safe(v) and type(v) == "number" then a = v end
-		end
-	end
-	if math.abs(frame:GetAlpha() - a) > 0.01 then frame:SetAlpha(a) end
-end
 
 local function LookNow()
 	lookQueued = false
 	if not (watchOn and frame and frame:IsShown()) then return end
 	P.MakeWay()
-	FollowChat()
 end
 -- (Once on the next frame, however many hooks fired in this one.)
 local function LookSoon()
@@ -1429,11 +1450,11 @@ local function LookSoon()
 	C_Timer.After(0, LookNow)
 end
 
-local threatHooked, chatHooked = false, {}
+local threatHooked = false
 local hookTries = 0
 local function HookWatch()
-	local win = _G.DaylightUIThreatMeter
-	if not threatHooked and type(win) == "table" and win.HookScript and win.GetParent then
+	local win = ns.DuiFrame("threat")
+	if not threatHooked and win and win.HookScript and win.GetParent then
 		threatHooked = true
 		local clip = win:GetParent()
 		for _, f in ipairs({ win, clip }) do
@@ -1443,18 +1464,12 @@ local function HookWatch()
 				f:HookScript("OnSizeChanged", LookSoon)
 			end
 		end
-		if type(clip) == "table" and clip.SetPoint then
-			hooksecurefunc(clip, "SetPoint", LookSoon)
-			hooksecurefunc(clip, "SetParent", LookSoon)
-		end
-	end
-	local chat = _G.DaylightUIChatPanel
-	if type(chat) == "table" and chat.GetParent then
-		for _, f in ipairs({ chat, chat:GetParent() }) do
-			if type(f) == "table" and f.SetAlpha and not chatHooked[f] then
-				chatHooked[f] = true
-				hooksecurefunc(f, "SetAlpha", FollowChat)
-			end
+		-- (Its clip re-anchored or moved to another parent: only ever in Daylight UI's
+		-- ThreatMeter.Layout, DaylightUI_InfoPanel\ThreatMeter.lua.)
+		local okM, mod = pcall(ns.DUI.GetModule, ns.DUI, "InfoPanel")
+		local TM = okM and type(mod) == "table" and type(mod.ns) == "table" and rawget(mod.ns, "ThreatMeter")
+		if type(TM) == "table" and type(rawget(TM, "Layout")) == "function" and type(ns.me.Hook) == "function" then
+			pcall(ns.me.Hook, TM, "Layout", LookSoon)
 		end
 	end
 	-- DaylightUI's panel module builds its threat window when it's enabled: a few looks a second
@@ -1468,7 +1483,7 @@ end
 local function Watching()
 	if not frame then return end
 	local to = G("dock")
-	local on = G("enabled") == true and (to == "meters" or (to == "chat" and G("chatFade") == true))
+	local on = G("enabled") == true and to == "meters"
 	if on then
 		watchOn = true
 		HookWatch()
@@ -1476,7 +1491,6 @@ local function Watching()
 	elseif watchOn then
 		watchOn = false
 		P.MakeWay()
-		frame:SetAlpha(1)
 	end
 end
 
@@ -1503,10 +1517,9 @@ local function Build()
 	frame:SetFrameStrata("MEDIUM")
 	frame:SetClampedToScreen(true)
 	frame:Hide()
-	-- Docked to the chat with "Fade with the Chat": as see-through as the chat window is now.
-	-- Docked to the damage meters: making way for the threat meter (MakeWay). Both followed by
-	-- hooks on DaylightUI's frames, only for those two (Watching), so nothing runs otherwise.
-	-- (Shown again, the box looks once: it may have missed changes while hidden.)
+	-- Docked to the damage meters: making way for the threat meter (MakeWay), followed by hooks on
+	-- DaylightUI's frames only then (Watching), so nothing runs otherwise. (Shown again, the box
+	-- looks once: it may have missed changes while hidden; and takes its dock's alpha again.)
 	frame:HookScript("OnShow", LookSoon)
 	body = CreateFrame("Frame", nil, frame)
 	body:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
@@ -1575,14 +1588,27 @@ function P.Login()
 		end
 		pcall(ns.me.Hook, convo, "Open", Follow)
 	end
-	-- The meter detached or put back, the chat or the panel shown or hidden: docked again.
-	for _, name in ipairs({ "DaylightUIDamageMeter", "DaylightUIChatPanel", "DaylightUIInfoPanelBody" }) do
-		local f = _G[name]
-		if type(f) == "table" and f.HookScript then
+	-- The meter detached or put back, the chat or the panel shown or hidden: docked again. (Daylight
+	-- UI's frames by their API names; their own OnShow and OnHide.)
+	for _, name in ipairs({ "meter", "chat", "infopanel" }) do
+		local f = ns.DuiFrame(name)
+		if f and f.HookScript then
 			f:HookScript("OnShow", function() C_Timer.After(0, Refresh) end)
 			f:HookScript("OnHide", function() C_Timer.After(0, Refresh) end)
 		end
 	end
+	-- A frame put on its spot by its mover (a move, a profile): placed again, once however many came
+	-- (the corner it opens toward may change).
+	local placedSoon = false
+	ns.me.On("FramePlaced", function()
+		if placedSoon then return end
+		placedSoon = true
+		C_Timer.After(0, function()
+			placedSoon = false
+			placeDirty = true
+			Refresh()
+		end)
+	end)
 	Refresh()
 end
 

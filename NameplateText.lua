@@ -434,22 +434,11 @@ local function ReadLook()
 	if PlaceSelfSpots then PlaceSelfSpots() end
 end
 
--- The outline flags, as DaylightUI's own combat text draws them. Only DaylightUI 1.9.5 has
--- Style.Slug ("OUTLINE, SLUG", the game's slug renderer); 1.9.6 took it out again (it drew every
--- outline much heavier) and, like the versions before 1.9.5, uses the plain outline.
-local function Outline()
-	local Style = ns.DUI and ns.DUI.Style
-	if type(Style) == "table" and type(Style.Slug) == "function" then
-		local ok, flags = pcall(Style.Slug, "OUTLINE")
-		if ok and type(flags) == "string" and flags ~= "" then return flags end
-	end
-	return "OUTLINE"
-end
-
+-- The outline flags, as DaylightUI's own combat text draws them: the plain outline.
 local function Font(fs, size)
 	size = math.max(6, math.floor(size + 0.5))
 	if fs.daylightFile ~= look.file or fs.daylightSize ~= size then
-		local flags = Outline()
+		local flags = "OUTLINE"
 		if not fs:SetFont(look.file, size, flags) then fs:SetFont(API.Font(), size, flags) end
 		fs.daylightFile, fs.daylightSize = look.file, size
 	end

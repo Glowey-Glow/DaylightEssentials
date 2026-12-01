@@ -48,8 +48,8 @@ local TICK = 0.1
 -- minimap's panel, against the player frame's left side; else below the screen's middle.
 local function Home()
 	local detached = API.GetSetting("InfoPanel", "meter.detached") == true
-	local meter = _G.DaylightUIDamageMeter
-	if detached and type(meter) == "table" and meter.GetObjectType then
+	local meter = detached and ns.DuiFrame("meter")
+	if meter then
 		return { "BOTTOMLEFT", meter, "TOPLEFT", 0, 0 }
 	end
 	local player = ns.MoverFrame("unitframes.player")

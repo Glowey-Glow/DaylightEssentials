@@ -4,9 +4,10 @@ package-as: DaylightEssentials
 externals:
   Libs/GloweyLib:
     url: https://github.com/Glowey-Glow/GloweyLib.git
-    tag: v1.0.0
+    tag: v1.0.2
 
 # Kept in the repo, left out of the zip players download. LICENSE and AGENTS.md ship with it.
+# Tools holds the offline tests (Tools/tests: run on Daylight UI's installed files, never copied).
 ignore:
   - README.md
   - CHANGELOG.md
@@ -16,6 +17,7 @@ ignore:
   - .gitattributes
   - .pkgmeta
   - .luacheckrc
+  - Tools
 
 manual-changelog:
   filename: CHANGELOG.md

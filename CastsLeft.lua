@@ -301,7 +301,11 @@ end
 -- to UIParent (whose own fade, the AFK screen, reaches the layer by itself). Each of those frames'
 -- SetAlpha is hooked (once each), and the button's OnShow and OnHide, so it's worked
 -- out again exactly when one changes (during a fade, each step the engine paints), never on a
--- clock. A secret alpha is skipped (the last plain one stays).
+-- clock. A secret alpha is skipped (the last plain one stays). A frame not hooked yet is hooked
+-- only out of a fight: one met in a fight (a bar moved under another frame) waits for its end
+-- (CastsLeft.followLater, then a look at the bars), the frames already hooked keep working.
+-- (Daylight UI's API.Attach holder would sit inside the bar's one-picture fade, where text added
+-- afterwards was seen staying bright: so the layer stays outside, and these hooks stay.)
 -- The Cooldown Manager's and Halo's numbers stay on their icons: those fade by their own alpha or
 -- hide, which a child follows (CdmRows.lua: item:SetAlpha(0); pieces hide or their layout fades).
 local function IconOf(btn)
@@ -317,10 +321,16 @@ local function Alpha(f)
 end
 
 local Sync
+local CastsLeft = {}
+ns.CastsLeft = CastsLeft
 local under = setmetatable({}, { __mode = "k" })   -- a frame -> { spot = true } of the numbers over it
 local function Follow(f, s)
 	local list = under[f]
 	if not list then
+		if InCombatLockdown() then
+			CastsLeft.followLater = true
+			return
+		end
 		list = setmetatable({}, { __mode = "k" })
 		under[f] = list
 		hooksecurefunc(f, "SetAlpha", function(self)
@@ -629,8 +639,6 @@ local function ScanBars()
 end
 
 -- Halo's icons, as its ring opens (Halo.lua OnShow): tiles[k].action = { kind, id, name }.
-local CastsLeft = {}
-ns.CastsLeft = CastsLeft
 function CastsLeft.Halo(tiles, shown)
 	if type(tiles) ~= "table" then return end
 	local want = On() and G("halo")
@@ -881,8 +889,10 @@ local function OnEvent(_, event, unit, kind)
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		Paint()
 	elseif event == "PLAYER_REGEN_ENABLED" then
-		if pendingMake then
+		-- (Text or frame hooks put off in the fight: a look at the bars makes and hooks them.)
+		if pendingMake or CastsLeft.followLater then
 			pendingMake = false
+			CastsLeft.followLater = nil
 			ScanSoon()
 		else
 			Paint()

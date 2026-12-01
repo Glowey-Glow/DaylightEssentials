@@ -132,28 +132,27 @@ function ns.SpellAuraSecret(spell)
 end
 
 -- Whether a part shows its samples: frames unlocked (/dui unlock), or test mode with this part
--- ticked in its box (TestPartShown only says whether it's ticked).
+-- ticked in its box. Asked through me.IsPreviewing (API 1.7, within the plugin's needs; Host's
+-- stand-in answers its unlock state).
 ns.unlocked = false
 function ns.Previewing(key)
 	if ns.unlocked then return true end
-	-- The public ask (me.IsPreviewing, API 1.7: DaylightUI/API.lua:1755; Host's stand-in answers its
-	-- unlock state), else the read it does, made carefully (an older Daylight UI).
 	local ask = ns.me.IsPreviewing
-	if type(ask) == "function" then
-		local ok, on = pcall(ask, key)
-		if ok then return on == true end
-	end
-	if type(DUI) == "table" and DUI.testMode == true and type(DUI.TestPartShown) == "function" then
-		local ok, shown = pcall(DUI.TestPartShown, "plugin." .. ADDON .. "." .. key)
-		return ok and shown == true
-	end
-	return false
+	if type(ask) ~= "function" then return false end
+	local ok, on = pcall(ask, key)
+	return ok and on == true
 end
 
--- The frame DaylightUI moves under a mover key ("unitframes.party"), or nil. Read from DaylightUI's
--- own mover list (not part of its plugin API, so it's asked carefully).
+-- The frame placed under a mover key ("unitframes.party"), or nil: Daylight UI's API.GetMoverFrame
+-- (1.7). Without Daylight UI, Host.lua's own movers (its stand-in table's Movers.Get).
 function ns.MoverFrame(key)
-	local movers = DUI.Movers
+	local get = API.GetMoverFrame
+	if type(get) == "function" then
+		local ok, f = pcall(get, key)
+		if ok and type(f) == "table" and f.GetObjectType then return f end
+		return nil
+	end
+	local movers = ns.standalone and type(DUI) == "table" and DUI.Movers
 	if type(movers) ~= "table" or type(movers.Get) ~= "function" then return nil end
 	local ok, e = pcall(movers.Get, key)
 	local f = ok and type(e) == "table" and e.frame
@@ -161,11 +160,26 @@ function ns.MoverFrame(key)
 	return nil
 end
 
--- Stops (or restarts) DaylightUI placing one of our part's frames: while suspended its spot stays
--- saved, /dui unlock shows no handle for it, and we place it ourselves (a box docked to another
--- frame). Asked carefully, like ns.MoverFrame.
+-- One of Daylight UI's big frames by its API name ("infopanel", "meter", "threat", "chat"...:
+-- API.GetFrame, 1.7), or nil: that part is off or not made yet, or no Daylight UI (Host has none).
+function ns.DuiFrame(name)
+	local get = API.GetFrame
+	if type(get) ~= "function" then return nil end
+	local ok, f = pcall(get, name)
+	if ok and type(f) == "table" and f.GetObjectType then return f end
+	return nil
+end
+
+-- Stops (or restarts) placing one of our part's frames by its mover: while suspended its spot stays
+-- saved, unlock shows no handle for it, and we place it ourselves (a box docked to another frame).
+-- Daylight UI's me.SuspendMover (1.7); without Daylight UI, Host.lua's own movers. True when done.
 function ns.SuspendMover(partKey, suspended)
-	local movers = DUI.Movers
+	local own = ns.me.SuspendMover
+	if not ns.standalone and type(own) == "function" then
+		local ok, done = pcall(own, partKey, suspended and true or false)
+		return ok and done ~= false
+	end
+	local movers = ns.standalone and type(DUI) == "table" and DUI.Movers
 	if type(movers) ~= "table" or type(movers.Suspend) ~= "function" then return false end
 	return (pcall(movers.Suspend, "plugin." .. ADDON .. "." .. partKey, suspended and true or false))
 end
@@ -270,9 +284,13 @@ function ns.Glow(frame, on, opts)
 	pcall(API.GlowAround, frame, on, o)
 end
 
--- A file in DaylightUI's media folder (its art, used where it is, never copied), or nil.
+-- A file in DaylightUI's media folder (its art, used where it is, never copied), or nil: API.Media
+-- (Host's stand-in answers nil without Daylight UI).
 function ns.DaylightMedia(file)
-	return type(DUI.MEDIA) == "string" and (DUI.MEDIA .. file) or nil
+	local media = API.Media
+	if type(media) ~= "function" then return nil end
+	local ok, path = pcall(media, file)
+	return ok and type(path) == "string" and path or nil
 end
 
 -- Runs fn for every part that has it.

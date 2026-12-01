@@ -33,6 +33,7 @@ Libs\GloweyLib\Items.lua
 Libs\GloweyLib\Settings.lua
 Libs\GloweyLib\Handover.lua
 Libs\GloweyLib\Notices.lua
+Libs\GloweyLib\Clash.lua
 EssentialsGuide.lua
 Core.lua
 HealerMana.lua
@@ -52,3 +53,4 @@ Stance.lua
 LootSparkles.lua
 XPBar.lua
 Options.lua
+Clashes.lua

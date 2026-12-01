@@ -73,7 +73,8 @@ end
 
 local function MoveItem()
 	return { type = "button", label = L["Move Window"],
-		textFn = function() return Unlocked() and L["Lock Windows"] or L["Move Window"] end,
+		-- (A function text: Daylight UI's button row and Host's both call it on each paint.)
+		text = function() return Unlocked() and L["Lock Windows"] or L["Move Window"] end,
 		desc = L["Shows a handle on each window you can move: drag it, or right-click it to put it back. Press again (or use the lock button) when done."],
 		func = function()
 			local H = ns.Host
@@ -103,6 +104,8 @@ ns.firstPage = pages[1] and pages[1].id
 
 -- The "Tell Me When a Newer Version Is Out" switch (Update.lua), on the first page.
 if ns.UpdateGroup and pages[1] then table.insert(pages[1].groups, ns.UpdateGroup()) end
+-- "Overlaps With Other Addons" (GloweyLib Clash.lua: the window of other addons doing the same jobs), there too.
+if ns.ClashGroup and pages[1] then table.insert(pages[1].groups, ns.ClashGroup()) end
 -- Help: Put Everything Back (Guide.lua's Revert row, EssentialsGuide.lua), on the first page too.
 -- Essentials has no tour, so Retake Tour is left out, and What's New with it (the welcome's news
 -- stops at 1.11.0).
@@ -123,7 +126,9 @@ local ok, err = pcall(function()
 		plugin = {
 			title = "Glowey's Essentials",
 			icon = "Interface\\AddOns\\" .. ADDON .. "\\Media\\icon-glyph.png",
-			needs = { 1, 1 },
+			-- API 1.9: the calls used without a check (API.GetMoverFrame, me.SuspendMover,
+			-- me.IsPreviewing, API.GetFrame: 1.7) and API.GlowAround (1.9).
+			needs = { 1, 9 },
 			short = L["Essentials"],
 			color = { 0.45, 0.6, 1 },
 			blurb = L["Healer mana, a combat timer and alert, a pet reminder, cursor cooldowns, enemies nearby, your secondary stats, Buff Manners, Halo and Nameplate Dmg Text."],

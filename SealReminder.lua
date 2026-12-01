@@ -44,9 +44,21 @@ P.page = { id = KEY, label = L["Seal Reminder"],
 	} }
 
 -- The seals, one rank of each (every rank has the name; the ones this game doesn't have are
--- skipped): Righteousness, the Crusader, Command, Light, Wisdom, Justice, Blood, Vengeance,
--- the Martyr, Corruption.
-local SEALS = { 21084, 20154, 21082, 20375, 20165, 20166, 20164, 31892, 31801, 348700, 348704, 53720, 53736 }
+-- skipped): Righteousness, the Crusader, Command, Light, Wisdom, Justice, Forever's own Seal of
+-- Fury (its tanking seal), then Blood, Vengeance, the Martyr, Corruption (later games' seals).
+-- Forever's seals and their ranks are Daylight UI's spell data (DaylightUI_ActionBars
+-- CdmSpells.lua, read from this game, and CdmCustom.lua's Righteousness Rank 1, 21084).
+local SEALS = { 21084, 20154, 21082, 20375, 20165, 20166, 20164, 1311649, 31892, 31801, 348700, 348704, 53720, 53736 }
+-- Every rank of Forever's seals, for "do you know one yet" (any rank counts).
+local RANKS = {
+	21084, 20154, 20287, 20288, 20289, 20290, 20291, 20292, 20293,   -- Righteousness
+	21082, 20162, 20305, 20306, 20307, 20308,                        -- the Crusader
+	20375, 20915, 20918, 20919, 20920,                               -- Command
+	20165, 20347, 20348, 20349,                                      -- Light
+	20166, 20356, 20357,                                             -- Wisdom
+	20164,                                                           -- Justice
+	1311649, 1311656, 20163, 20419, 20421, 20422, 20423,             -- Fury (Forever)
+}
 local JUDGEMENT = 20271
 
 local frame, body, text, pulse   -- frame: what /dui unlock moves; body: the line, sized by its setting
@@ -88,7 +100,7 @@ end
 local knowsSeal = false
 local function KnowsSeal()
 	if knowsSeal then return true end
-	for _, id in ipairs(SEALS) do
+	for _, id in ipairs(RANKS) do
 		if (IsPlayerSpell and IsPlayerSpell(id)) or (IsSpellKnown and IsSpellKnown(id)) then
 			knowsSeal = true
 			return true
