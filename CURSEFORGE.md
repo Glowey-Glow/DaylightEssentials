@@ -10,7 +10,7 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 - **Buff Manners Fix:** thank-yous for Blessings are back. Kings, Wisdom and Might (and their Greater Blessings) last an hour on Forever and are on to start under Buffs to Thank For.
 - **Seal Reminder:** Seal of Fury, Forever's tanking seal, counts as a seal, so "Seal Missing" no longer shows while it's up.
 - **Stats Fades With Its Dock:** docked to the minimap's panel, the damage meter or the chat, the box fades out and back in with it, by that frame's own fade choices. Switch it off under Secondary Stats > Where.
-- **New: Overlaps With Other Addons:** at login, Glowey's addons look for other addons doing the same job (Quick Loot against Polestar, Leatrix Plus and other fast-loot addons; Loot Sparkles against Forever Loot Sparkles), sharing a slash command or key, or moving their frames. One window (`/glowey overlaps` or `/dui overlaps`) lists them with **Use Glowey's Essentials** / **Use <the addon>** buttons.
+- **New: Overlaps With Other Addons:** at login, Glowey's addons look for other addons doing the same job (Quick Loot against Polestar, Leatrix Plus and other fast-loot addons; Loot Sparkles against Forever Loot Sparkles), sharing a slash command or key, or moving their frames. One window (`/glowey overlaps` or `/dui overlaps`) lists them with **Use Glowey's Essentials** / **Use Polestar** buttons.
 - **Move Window** reads **Lock Windows** while the windows are unlocked.
 
 ---
