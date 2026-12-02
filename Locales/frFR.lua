@@ -836,7 +836,7 @@ L["Nameplate Damage (off by default): damage numbers off enemy nameplates. When 
 L["Never thanked."] = "Jamais remercié."
 L["Above the top row."] = "Au-dessus de la ligne du haut."
 L["Below the top row."] = "Sous la ligne du haut."
-L["Not here: Loot Sparkles restores the game's settings when turned off. Show Enemy Nameplates is the game's own switch."] = "Pas ici : Éclats de butin rétablit les réglages du jeu une fois désactivé. Afficher les barres ennemies est un réglage du jeu."
+L["Not here: Loot Sparkles restores the game's settings when turned off. Show Enemy Nameplates is the game's own switch."] = "Pas ici : Scintillement du butin rétablit les réglages du jeu une fois désactivé. Barres de nom ennemies est un réglage du jeu."
 L["Off cooldown and usable: enough power, or Execute when allowed."] = "Hors recharge et utilisable : assez de ressource, ou Exécution si permise."
 L["Offers a recast of a self buff that's missing or running out."] = "Propose de relancer une amélioration manquante ou qui expire."
 L["Passers-by missing the buff; friends and guildmates first."] = "Passants sans l’amélioration ; amis et membres de guilde d’abord."
