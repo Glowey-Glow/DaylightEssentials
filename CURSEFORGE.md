@@ -6,12 +6,16 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.16.0
-- **Buff Manners Fix:** thank-yous for Blessings are back. Kings, Wisdom and Might (and their Greater Blessings) last an hour on Forever and are on to start under Buffs to Thank For.
-- **Seal Reminder:** Seal of Fury, Forever's tanking seal, counts as a seal, so "Seal Missing" no longer shows while it's up.
-- **Stats Fades With Its Dock:** docked to the minimap's panel, the damage meter or the chat, the box fades out and back in with it, by that frame's own fade choices. Switch it off under Secondary Stats > Where.
-- **New: Overlaps With Other Addons:** at login, Glowey's addons look for other addons doing the same job (Quick Loot against Polestar, Leatrix Plus and other fast-loot addons; Loot Sparkles against Forever Loot Sparkles), sharing a slash command or key, or moving their frames. One window (`/glowey overlaps` or `/dui overlaps`) lists them with **Use Glowey's Essentials** / **Use Polestar** buttons.
-- **Move Window** reads **Lock Windows** while the windows are unlocked.
+## New in 1.17.0
+- **XP Bar Minimal Mode:** just the bar until hovered; then the box opens with the details.
+- **New Keys:** Buff Manners: Never Offer, Buff Manners: Choose a Row, Enemy Nearby: Choose a Name, Enemy Nearby: Target the Top Name.
+- **Choose With a Controller:** D-pad steps the rows, A uses one, Y opens its menu, B ends.
+- **Right-Click Menu:** Buff Manners and Enemy Nearby rows open Essentials' own menu.
+- **Window Position** on each page with a window, Casts Left included.
+- **Who Keeps Quest Sparkles:** Daylight UI or Essentials.
+- **Shorter Options:** one short sentence each, a line for each choice.
+- **XP Bar Fix:** under the minimap it no longer widens when Daylight UI's meter slides out.
+- **What's New Tour:** after the update, **Start Tour** shows what's new.
 
 ---
 
@@ -39,7 +43,8 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 ### Enemy Nearby (new)
 - A small list of enemy players seen near you lately: level and name in class color, newest at the top. Names fade while unseen and leave after a minute (your choice).
 - **Click a name to target that player.** In a fight the list keeps its order, and players seen during it are added below.
-- **Kill on Sight:** right-click a name, or use `/kos add Name`, `/kos remove Name`, `/kos list`. Shared by all your characters, and marked in red.
+- **Choose a Name** and **Target the Top Name** keys; with a controller, D-pad steps the names, A targets, Y opens the row's menu.
+- **Kill on Sight:** right-click a name for Essentials' menu, or use `/kos add Name`, `/kos remove Name`, `/kos list`. Shared by all your characters, and marked in red.
 - **New in 1.4.0:** the alert glows while it's up, red for Kill on Sight.
 - **Alerts:** a line mid-screen and a sound when someone on your Kill on Sight list shows up, and, if you like, when any new enemy does.
 - **Windowless** if you prefer just the names. Rests in battlegrounds and dungeons unless you ask otherwise.
@@ -49,8 +54,8 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 - A small box of the stats that matter for how you play: attack power, crit, hit and haste for melee; ranged stats for hunters; spell power, spell crit and mana regen for casters and healers; armor, defense, dodge, parry and block for tanks. **Auto** picks by your group role or your class.
 - **Custom:** pick up to six stats of your own, resistances included, in your order.
 - Crit, haste, armor, dodge and the like stay live in a fight; stats the game gives in parts keep their numbers from before it, dimmed (your choice).
-- **Hit turns green** when it's enough to never miss your current target, matching the game's Hit Chance tooltip (5% melee and 4% spells at your level, 8% and 17% against raid bosses).
-- **Dock it** flush against the minimap (the default), the damage meters or Daylight UI's chat, at the corner you pick. It slides out of that edge and back in from a fold tab, like Daylight UI's damage meter. By the minimap it slides Daylight UI's buffs aside at a top corner and its debuffs at a bottom one (new in 1.3.5); by the damage meters it steps out of the threat meter's way as your group grows; by the chat it can fade with the chat window. Or set it free anywhere.
+- **Hit turns green** (**Green at Hit Cap**) when it's enough to never miss your current target, matching the game's Hit Chance tooltip (5% melee and 4% spells at your level, 8% and 17% against raid bosses).
+- **Dock it** flush against the minimap (the default), the damage meters or Daylight UI's chat, at the corner you pick. It slides out of that edge and back in from a fold tab, like Daylight UI's damage meter. By the minimap it slides Daylight UI's buffs aside at a top corner and its debuffs at a bottom one (new in 1.3.5); by the damage meters it steps out of the threat meter's way as your group grows; docked, it fades with what it's docked to (**Fade With Its Dock**). Or set it free anywhere.
 - **Windowless** (just the text) docked or free. Per-stat name colors (crit gold, hit blue, haste green...), your class color or plain; a heavier outline and a text shadow you can size; one list or one line.
 - **Fold Away in Combat (new in 1.4.0):** docked, it folds when a fight starts and comes back after.
 - **Whisper windows:** it steps aside while a whisper conversation is open, and comes back when it closes.
@@ -60,7 +65,7 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 - **Click it or press its key** (Key Bindings > AddOns > Glowey's Essentials) and the buff goes out; your own target comes back to you. Nothing is ever cast by itself, and it hides in a fight.
 - Mages give Arcane Intellect; priests Fortitude (Divine Spirit and Shadow Protection are choices); druids Mark of the Wild (and Thorns for tanks); paladins Kings first or Wisdom or Might by class, never over a blessing of their own; warlocks Unending Breath while swimming.
 - **Thanks:** a /thank and/or a line in say or a whisper ("Thanks for the buff!", "Thank you, Name!", "Much appreciated!" or your own with `/manners line`). For a class with no buffs to give, or a player who already has yours, the prompt still shows who buffed you and offers the thank-you on its own. Only buffs cast on you that last 30 minutes or more count, not shorter ones or auras that are there while someone is near (paladin auras, Trueshot Aura). Buffs to Thank For has a switch for each group buff to always or never thank for it, and the Buff list (or /manners thank, nothank) does the same for any other.
-- Skips PvP-flagged players while you aren't flagged, and can be quiet in towns, dungeons and raids. Right-click the prompt for **Not Now** or **Never Offer**; `/manners never Name`, `/manners allow Name`, `/manners list`.
+- Skips PvP-flagged players while you aren't flagged, and can be quiet in towns, dungeons and raids. Right-click a row for **Not Now** or **Never Offer** (or press the **Never Offer** key); **Choose a Row** steps the rows with a controller; `/manners never Name`, `/manners allow Name`, `/manners list`.
 - **With Daylight UI's Missing Buffs:** you're asked once which reminds you of your own missing buffs (Daylight UI's Missing Buffs, Rebuff Me, or both); change it under Class Buffs > Missing Self Buffs.
 - The idea comes from Manners by fpsacha.
 
@@ -76,7 +81,7 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 - **Shaman weapon imbues (new in 1.7.1):** Rockbiter, Flametongue, Frostbrand or Windfury Weapon, both hands when they differ.
 - **Always readable:** white with a dark outline, like Daylight UI's own texts, on any health bar color.
 
-### Nameplate Dmg Text (new in 1.3.0)
+### Nameplate Damage (new in 1.3.0)
 - **Damage numbers pop off enemy nameplates** as they're hit, in Daylight UI's font, colored by school (fire orange, frost blue...), crits bigger with a quick pop, misses, dodges and parries as words.
 - **Spell icons (new in 1.5.0):** the spell's icon left or right of each number, at the size you pick. The game doesn't say which spell landed a hit, so it's worked out from your own and your pet's casts: right nearly always, a guess now and then.
 - **On You (new in 1.5.0):** damage taken and healing received in the same look, left and right of the screen's middle or on your player frame, with a minus or plus. They keep showing in a group.
@@ -90,23 +95,25 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 - **An experience bar with the numbers you level by:** your level and percent on the bar, with the XP from quests ready to turn in and rested XP right after the fill, in Daylight UI's own XP bar colors.
 - **Under it, each on its own switch:** time to level at your rate, XP per hour, XP per kill over the last hour, kills to level, the quests ready to turn in (their XP and where the bar goes when you do), your whole quest log's XP, rested XP and this session's totals. Hover it for everything at once, including the time to level after turning in your quests.
 - **Docked under the quest tracker:** as wide as the minimap panel when the tracker hangs under it, following the tracker as it grows and moves, and under RestedXP's guide when that's docked there. Or **Free**, anywhere you move it, with or without its window (Windowless).
+- **Minimal Mode (new in 1.17.0):** just the bar; with the mouse on it, the box opens with the details, no tooltip.
 - **Fades with the UI:** out and back with the quest tracker, by the tracker's fade choices (free, with Daylight UI's XP bar's).
 - **Replace Other XP Bars:** Daylight UI's XP bar (or the game's) steps aside while it shows, and comes back at the level cap, where this one hides. Off to start: turn it on on its page.
 
 ### Loot Sparkles (new in 1.15.0)
 - **Quest items keep their sparkle:** the game's own loot sparkle is set again whenever a graphics preset turns it off. **Outline Off Too** turns off the outline round what you point at, so the sparkle always shows (the game draws one or the other).
-- **Sparkle What's Near:** herbs, ore veins, quest objects, corpses with loot, corpses to skin and lockboxes to pick get glints as you near them, in a color per kind (Color Strength keeps them seen on snow and sand), grey while you can't use them yet. **Only Known Professions** keeps herbs, ore and skinning to the professions you know.
+- **Sparkle What's Near:** herbs, ore veins, quest objects, corpses with loot, corpses to skin and lockboxes to pick get glints as you near them, in a color per kind (Color Strength keeps them seen on snow and sand), gray while you can't use them yet. **Only Known Professions** keeps herbs, ore and skinning to the professions you know.
 - **Safe Self-Cast:** pauses the interact key in a fight (or near other units too), so a spell cast with no target can't land on what it picked.
-- **Plays well with others:** while Daylight UI's Show Quest Item Sparkles is on, Daylight UI keeps quest sparkles (Essentials Keeps Quest Sparkles hands that over); while Forever Loot Sparkles - Herbs & Ores is loaded, the glints wait. Every game setting it changes is put back when it's off.
+- **Plays well with others:** while Daylight UI's Show Quest Item Sparkles is on, Daylight UI keeps quest sparkles (**Who Keeps Quest Sparkles** picks Daylight UI or Essentials); while Forever Loot Sparkles - Herbs & Ores is loaded, the glints wait. Every game setting it changes is put back when it's off.
 
 ---
 
 ## How to use it
 
 - Everything is on from the start and shows itself when it's needed.
-- **Move things:** **Move Window** on a part's page (or `/dui unlock`, `/glowey unlock` without Daylight UI) shows samples to place; press it again (or `/dui lock`) when you're done. `/dui test` shows them too.
+- **Move things:** **Move Window** (Window Position, on each part's page) shows samples to place; press **Lock Windows** when you're done. `/dui test` shows them too.
 - **Settings:** Daylight UI options > **Plugins > Essentials**, one page per part.
-- **Key bindings:** Key Bindings > AddOns > Glowey's Essentials (Buff Manners and Halo).
+- **Key bindings:** Key Bindings > AddOns > Glowey's Essentials (Buff Manners, Enemy Nearby and Halo).
+- **What's New:** under Help on Essentials' first options page, with **Start Tour**.
 - **Put Everything Back:** under Help on Essentials' first options page, gives back everything Essentials has taken over from Daylight UI or the game.
 
 ---
