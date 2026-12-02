@@ -12,6 +12,10 @@
 - Translations: every new line in all six languages; the lines no longer used are removed.
 - XP Bar: new Minimal Mode (off to start, in the Look group). The box shows just its bar; with the mouse on it the whole box opens (downward when docked, so nothing above moves) and it goes back to the bar a moment after the mouse leaves. Open, the box holds the hover's details themselves (the same lines, in the same order and colors, with the same gaps), and no tooltip shows; only when docked with no room under the tracker to open does the bar stay and the tooltip show them. On a controller, the game's cursor on the bar opens it the same way.
 
+## 1.16.1
+- XP Bar: under the minimap's panel it no longer widens when Daylight UI's damage meter slides out beside the map. It keeps the minimap box's width (Daylight UI 2.5.6 hides the meter frame it used to read).
+
+## 1.16.0
 - Stats: docked, the box now fades out and back in with the frame it's docked to (the minimap's panel, the damage meter or the chat), whatever fades that frame in Daylight UI: its fade choices (out of a fight, in a fight, with a target, the delay), the mouse on it, and the chat's own hiding when idle or in a fight. The mouse on the box brings the box back too. Like the rest of Daylight UI it's hushed on a flight path and by a campfire. Before, it stayed at full while the minimap or the meter faded, and followed the chat only with Fade with the Chat on. That switch is now Fade With Its Dock, on to start, for every dock; free, by the game's own minimap, or without Daylight UI, the box stays at full as before.
 - Move Window, on each part's page: the button now reads Lock Windows while the windows are unlocked, as it was meant to (it always read Move Window).
 - Needs Daylight UI with API 1.9 or later when Daylight UI is installed; with an older one Essentials stays off with one line in chat instead of half working. Without Daylight UI nothing changes.
