@@ -631,7 +631,7 @@ L["Forgets this session's totals and the last hour's gains: the rate starts agai
 L["Quest Tracker"] = "Suivi des quêtes"
 L["Just the bar and the text, with no window behind them, docked or free."] = "Juste la barre et le texte, sans fenêtre derrière, ancrée ou libre."
 L["Minimal Mode"] = "Mode minimal"
-L["Shows only the bar; the rest opens while your mouse is over it."] = "N'affiche que la barre ; le reste s'ouvre tant que votre souris est dessus."
+L["Shows only the bar; hover it for the full details."] = "N'affiche que la barre ; survolez-la pour voir tous les détails."
 L["Details"] = "Détails"
 L["The lines under the bar. Rates count the last hour, or this session while it's younger."] = "Les lignes sous la barre. Les rythmes comptent la dernière heure, ou cette session tant qu'elle est plus courte."
 L["Time to Level"] = "Temps restant"

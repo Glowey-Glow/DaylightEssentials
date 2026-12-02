@@ -631,7 +631,7 @@ L["Forgets this session's totals and the last hour's gains: the rate starts agai
 L["Quest Tracker"] = "任务追踪"
 L["Just the bar and the text, with no window behind them, docked or free."] = "只显示经验条和文字，背后没有窗口，停靠或自由均可。"
 L["Minimal Mode"] = "极简模式"
-L["Shows only the bar; the rest opens while your mouse is over it."] = "只显示经验条；鼠标停在上面时展开其余内容。"
+L["Shows only the bar; hover it for the full details."] = "只显示经验条；鼠标悬停即可查看全部详情。"
 L["Details"] = "详情"
 L["The lines under the bar. Rates count the last hour, or this session while it's younger."] = "经验条下方的各行。速度按最近一小时计算，本次登录不足一小时则按本次登录计算。"
 L["Time to Level"] = "升级时间"

@@ -631,7 +631,7 @@ L["Forgets this session's totals and the last hour's gains: the rate starts agai
 L["Quest Tracker"] = "Трекер заданий"
 L["Just the bar and the text, with no window behind them, docked or free."] = "Только полоса и текст, без окна позади, пристыкованная или свободная."
 L["Minimal Mode"] = "Минимальный режим"
-L["Shows only the bar; the rest opens while your mouse is over it."] = "Показывает только полосу; остальное открывается, пока на ней курсор мыши."
+L["Shows only the bar; hover it for the full details."] = "Показывает только полосу; наведите на неё курсор, чтобы увидеть все подробности."
 L["Details"] = "Подробности"
 L["The lines under the bar. Rates count the last hour, or this session while it's younger."] = "Строки под полосой. Темп считается за последний час или за этот сеанс, пока он короче."
 L["Time to Level"] = "Время до уровня"

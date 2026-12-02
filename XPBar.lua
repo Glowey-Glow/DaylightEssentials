@@ -159,7 +159,7 @@ P.page = { id = KEY, label = L["XP Bar"],
 		} },
 		{ label = L["Look"], items = {
 			{ type = "toggle", key = KEY .. ".minimal", label = L["Minimal Mode"], disabled = Off,
-			  desc = L["Shows only the bar; the rest opens while your mouse is over it."] },
+			  desc = L["Shows only the bar; hover it for the full details."] },
 			{ type = "dropdown", key = KEY .. ".barText", label = L["Bar Text"], disabled = Off,
 			  values = { percent = L["Percent"], numbers = L["Numbers"], both = L["Both"], off = L["Off"] },
 			  order = { "percent", "numbers", "both", "off" },
@@ -427,6 +427,10 @@ local inFight = false
 local hovered, expanded = false, false
 local COLLAPSE_DELAY = 0.35
 local leaveGen = 0
+-- (Minimal Mode shows no tooltip: the open box is the details. Only when the open box has no room
+-- (docked, it turns into the strip) does the tooltip show them instead; tipUp: it's ours, up now.)
+local ShowTip
+local tipUp = false
 
 local function Row(i)
 	local row = rows[i]
@@ -444,13 +448,14 @@ local function Row(i)
 	return row
 end
 
--- The lines to show now: { label, value, role } (reused).
+-- The lines to show now: { label, value, role, labelRole } (reused); a label of false is a blank
+-- line (Minimal Mode's groups, as the hover tooltip spaces them).
 local lines, nLines = {}, 0
-local function Add(label, value, role)
+local function Add(label, value, role, labelRole)
 	nLines = nLines + 1
 	local l = lines[nLines]
 	if not l then l = {} lines[nLines] = l end
-	l[1], l[2], l[3] = label, value, role or "VALUE"
+	l[1], l[2], l[3], l[4] = label, value, role or "VALUE", labelRole or "LABEL"
 end
 
 -- The sample shown while unlocked or in test mode.
@@ -521,6 +526,39 @@ local function BarString(d)
 		return L["%s  ·  %s / %s (%s%%)"]:format(lvl, Big(d.cur), Big(d.max), Pct(d.cur, d.max))
 	end
 	return L["%s  ·  %s%%"]:format(lvl, Pct(d.cur, d.max))
+end
+
+-- The hover's details, as rows: the tooltip draws them, and Minimal Mode's open box draws the same
+-- ones (all but the heading: the bar is that), so the two never differ. Each row is
+-- { left, right, leftRole, rightRole }; the heading has title = true and no right; TIP_BLANK is the
+-- gap between groups.
+local TIP_BLANK = { blank = true }
+local function TipRows(d)
+	local out = {}
+	local function Double(left, right, lrole, rrole) out[#out + 1] = { left, right, lrole or "LABEL", rrole or "VALUE" } end
+	local function Blank() out[#out + 1] = TIP_BLANK end
+	out[1] = { L["Level %d"]:format(d.level), nil, "TITLE", title = true }
+	Double(L["This Level"], L["%s / %s (%s%%)"]:format(Big(d.cur), Big(d.max), Pct(d.cur, d.max)))
+	Double(L["To Level"], Big(d.max - d.cur))
+	if d.rested > 0 then Double(L["Rested XP"], Big(d.rested)) end
+	Blank()
+	Double(L["XP per Hour"], d.rate and Big(d.rate) or L["Gathering Data"])
+	if d.rate then
+		Double(L["Time to Level"], Clock((d.max - d.cur) / d.rate * HOUR))
+		if d.ready > 0 and d.ready < d.max - d.cur then
+			Double(L["After Turning In"], Clock((d.max - d.cur - d.ready) / d.rate * HOUR))
+		end
+	end
+	Double(L["XP per Kill"], d.perKill and Big(d.perKill) or L["No Kills Yet"])
+	if d.perKill and d.perKill > 0 then Double(L["Kills to Level"], Big(math.ceil((d.max - d.cur) / d.perKill))) end
+	Blank()
+	Double(L["Quests Ready"], L["%s XP (%d)"]:format(Big(d.ready), d.readyCount), "LABEL", "GOOD")
+	Double(L["Quest Log XP"], L["%s XP (%d)"]:format(Big(d.all), d.allCount))
+	Blank()
+	Double(L["This Session"], L["%s XP"]:format(Big(d.sesXP)))
+	Double(L["Kills"], tostring(d.sesKills))
+	Double(L["Quests"], tostring(d.sesQuests))
+	return out
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -1050,27 +1088,42 @@ Paint = function()
 	barText:SetShown(str ~= nil)
 	if str and str ~= lastString then barText:SetText(str) end
 	lastString = str
-	-- The lines.
-	Collect(d)
-	local labelW, valueW = 0, 0
-	for i = 1, nLines do
-		local row, l = Row(i), lines[i]
-		row.label:SetText(l[1])
-		row.value:SetText(l[2])
-		ns.Ink(row.value, l[3])
-		labelW = math.max(labelW, ns.TextWidth(row.label) or 0)
-		valueW = math.max(valueW, ns.TextWidth(row.value) or 0)
-		local y = -(PAD + barH + BAR_GAP + (i - 1) * ROW_H)
-		row:ClearAllPoints()
-		row:SetPoint("TOPLEFT", body, "TOPLEFT", PAD, y)
-		row:SetPoint("TOPRIGHT", body, "TOPRIGHT", -PAD, y)
-		row:Show()
+	-- The lines: the chosen rows, or in Minimal Mode the hover tooltip's own (TipRows, its heading
+	-- left out: the bar is that), with its gaps between the groups.
+	local minimal = G("minimal") == true
+	if minimal then
+		nLines = 0
+		for _, r in ipairs(TipRows(d)) do
+			if r == TIP_BLANK then Add(false) elseif not r.title then Add(r[1], r[2], r[4], r[3]) end
+		end
+	else
+		Collect(d)
 	end
-	for i = nLines + 1, #rows do rows[i]:Hide() end
+	local labelW, valueW, nRows = 0, 0, 0
+	local y = -(PAD + barH + BAR_GAP)
+	for i = 1, nLines do
+		local l = lines[i]
+		if l[1] ~= false then
+			nRows = nRows + 1
+			local row = Row(nRows)
+			row.label:SetText(l[1])
+			ns.Ink(row.label, l[4])
+			row.value:SetText(l[2])
+			ns.Ink(row.value, l[3])
+			labelW = math.max(labelW, ns.TextWidth(row.label) or 0)
+			valueW = math.max(valueW, ns.TextWidth(row.value) or 0)
+			row:ClearAllPoints()
+			row:SetPoint("TOPLEFT", body, "TOPLEFT", PAD, y)
+			row:SetPoint("TOPRIGHT", body, "TOPRIGHT", -PAD, y)
+			row:Show()
+		end
+		y = y - ROW_H
+	end
+	for i = nRows + 1, #rows do rows[i]:Hide() end
 	-- (Minimal Mode, not hovered: the rows are laid and measured as ever, so the box keeps its width
 	-- when it opens, but only the bar shows and the box is the bar's height.)
-	local collapsed = G("minimal") == true and not expanded
-	if collapsed then for i = 1, nLines do rows[i]:Hide() end end
+	local collapsed = minimal and not expanded
+	if collapsed then for i = 1, nRows do rows[i]:Hide() end end
 	needNow = math.ceil(labelW + GAP + valueW + SLACK) + PAD * 2
 	if barText:IsShown() then needNow = math.max(needNow, math.ceil((ns.TextWidth(barText) or 0) + SLACK) + PAD * 2 + 8) end
 	if needNow > measuredW then measuredW = needNow end
@@ -1087,6 +1140,16 @@ Paint = function()
 	end
 	ns.SkinWindow(shell, nil, KEY)
 	frame:Show()
+	-- (Minimal Mode, hovered, but no room to open: the details in the tooltip, as with it off.)
+	if minimal and hovered then
+		if mode == "strip" and not tipUp then
+			tipUp = true
+			ShowTip(body)
+		elseif mode ~= "strip" and tipUp then
+			tipUp = false
+			GameTooltip:Hide()
+		end
+	end
 end
 
 local paintQueued = false
@@ -1103,33 +1166,18 @@ end
 -- The hover: everything at once
 -- ---------------------------------------------------------------------------------------------
 
-local function ShowTip(self)
+ShowTip = function(self)
 	local d = Data()
 	if not d then return end
 	local right = (Read(self, "GetCenter") or 0) * FrameNum(self, "GetEffectiveScale", 1)
 		> (Read(UIParent, "GetCenter") or 0) * FrameNum(UIParent, "GetEffectiveScale", 1)
+	local list = TipRows(d)
 	ns.Host.TipLines(self, function(t)
-		t.Line(L["Level %d"]:format(d.level), "TITLE")
-		t.Double(L["This Level"], L["%s / %s (%s%%)"]:format(Big(d.cur), Big(d.max), Pct(d.cur, d.max)))
-		t.Double(L["To Level"], Big(d.max - d.cur))
-		if d.rested > 0 then t.Double(L["Rested XP"], Big(d.rested)) end
-		t.Blank()
-		t.Double(L["XP per Hour"], d.rate and Big(d.rate) or L["Gathering Data"])
-		if d.rate then
-			t.Double(L["Time to Level"], Clock((d.max - d.cur) / d.rate * HOUR))
-			if d.ready > 0 and d.ready < d.max - d.cur then
-				t.Double(L["After Turning In"], Clock((d.max - d.cur - d.ready) / d.rate * HOUR))
-			end
+		for _, r in ipairs(list) do
+			if r == TIP_BLANK then t.Blank()
+			elseif r.title then t.Line(r[1], r[3])
+			else t.Double(r[1], r[2], r[3], r[4]) end
 		end
-		t.Double(L["XP per Kill"], d.perKill and Big(d.perKill) or L["No Kills Yet"])
-		if d.perKill and d.perKill > 0 then t.Double(L["Kills to Level"], Big(math.ceil((d.max - d.cur) / d.perKill))) end
-		t.Blank()
-		t.Double(L["Quests Ready"], L["%s XP (%d)"]:format(Big(d.ready), d.readyCount), "LABEL", "GOOD")
-		t.Double(L["Quest Log XP"], L["%s XP (%d)"]:format(Big(d.all), d.allCount))
-		t.Blank()
-		t.Double(L["This Session"], L["%s XP"]:format(Big(d.sesXP)))
-		t.Double(L["Kills"], tostring(d.sesKills))
-		t.Double(L["Quests"], tostring(d.sesQuests))
 	end, right and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
 end
 
@@ -1146,12 +1194,16 @@ end
 local function OnEnterBox(self)
 	hovered = true
 	leaveGen = leaveGen + 1
+	local was = expanded
 	Open(true)
-	ShowTip(self)
+	-- (Minimal Mode: the open box shows the details, so no tooltip; Paint shows it only for the strip.
+	-- Back on before it closed: painted again for that.)
+	if G("minimal") ~= true then ShowTip(self) elseif was and frame then Paint() end
 end
 local function OnLeaveBox()
 	hovered = false
-	GameTooltip:Hide()
+	if G("minimal") ~= true or tipUp then GameTooltip:Hide() end
+	tipUp = false
 	leaveGen = leaveGen + 1
 	if not expanded then return end
 	local gen = leaveGen
@@ -1322,6 +1374,10 @@ local function Build()
 	frame:HookScript("OnHide", function()
 		hovered, expanded = false, false
 		leaveGen = leaveGen + 1
+		if tipUp then
+			tipUp = false
+			GameTooltip:Hide()
+		end
 	end)
 	frame:SetPoint(unpack(Home()))
 	ns.me.RegisterMover(frame, KEY, L["XP Bar"], Home)
