@@ -84,6 +84,7 @@ P.defaults = {
 	dock = "tracker",
 	width = 240,
 	windowless = false,
+	minimal = false,
 	barText = "percent",
 	barHeight = 14,
 	scale = 1,
@@ -157,6 +158,8 @@ P.page = { id = KEY, label = L["XP Bar"],
 			  desc = L["XP, kills and quests since you logged in (a /reload keeps them)."] },
 		} },
 		{ label = L["Look"], items = {
+			{ type = "toggle", key = KEY .. ".minimal", label = L["Minimal Mode"], disabled = Off,
+			  desc = L["Shows only the bar; the rest opens while your mouse is over it."] },
 			{ type = "dropdown", key = KEY .. ".barText", label = L["Bar Text"], disabled = Off,
 			  values = { percent = L["Percent"], numbers = L["Numbers"], both = L["Both"], off = L["Off"] },
 			  order = { "percent", "numbers", "both", "off" },
@@ -419,6 +422,11 @@ local barParts = { cur = 0, max = 1, ahead = 0, rested = 0 }
 local rows = {}
 local previewing = false
 local inFight = false
+-- Minimal Mode: the box is just its bar until the mouse is on it (expanded), and goes back to the
+-- bar a moment after the mouse leaves (COLLAPSE_DELAY, a one-off timer a new hover cancels).
+local hovered, expanded = false, false
+local COLLAPSE_DELAY = 0.35
+local leaveGen = 0
 
 local function Row(i)
 	local row = rows[i]
@@ -1059,10 +1067,14 @@ Paint = function()
 		row:Show()
 	end
 	for i = nLines + 1, #rows do rows[i]:Hide() end
+	-- (Minimal Mode, not hovered: the rows are laid and measured as ever, so the box keeps its width
+	-- when it opens, but only the bar shows and the box is the bar's height.)
+	local collapsed = G("minimal") == true and not expanded
+	if collapsed then for i = 1, nLines do rows[i]:Hide() end end
 	needNow = math.ceil(labelW + GAP + valueW + SLACK) + PAD * 2
 	if barText:IsShown() then needNow = math.max(needNow, math.ceil((ns.TextWidth(barText) or 0) + SLACK) + PAD * 2 + 8) end
 	if needNow > measuredW then measuredW = needNow end
-	boxH = PAD * 2 + barH + (nLines > 0 and (BAR_GAP + nLines * ROW_H) or 0)
+	boxH = PAD * 2 + barH + ((nLines > 0 and not collapsed) and (BAR_GAP + nLines * ROW_H) or 0)
 	body:SetScale(G("scale") or 1)
 	local mode = Place(d)
 	-- (Windowless by choice, or to match: docked to a tracker drawn with no background, Daylight UI's
@@ -1119,6 +1131,33 @@ local function ShowTip(self)
 		t.Double(L["Kills"], tostring(d.sesKills))
 		t.Double(L["Quests"], tostring(d.sesQuests))
 	end, right and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
+end
+
+-- Minimal Mode's hover. Docked under the tracker or a guide, the box hangs by its top corners, so
+-- it opens downward and nothing above it moves. Its size snaps (Daylight UI has no size ease to
+-- follow). The mouse anywhere on the open box (the whole body takes the mouse) keeps it open; a
+-- controller's game cursor on it opens it the same way (the box has no button for Daylight UI's
+-- Pad to stop on).
+local function Open(on)
+	if expanded == on then return end
+	expanded = on
+	if G("minimal") == true and frame then Paint() end
+end
+local function OnEnterBox(self)
+	hovered = true
+	leaveGen = leaveGen + 1
+	Open(true)
+	ShowTip(self)
+end
+local function OnLeaveBox()
+	hovered = false
+	GameTooltip:Hide()
+	leaveGen = leaveGen + 1
+	if not expanded then return end
+	local gen = leaveGen
+	C_Timer.After(COLLAPSE_DELAY, function()
+		if gen == leaveGen and not hovered then Open(false) end
+	end)
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -1276,9 +1315,14 @@ local function Build()
 	-- The hover: the details, nothing to click.
 	body:EnableMouse(true)
 	body:SetMouseClickEnabled(false)
-	body:SetScript("OnEnter", ShowTip)
-	body:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	body:SetScript("OnEnter", OnEnterBox)
+	body:SetScript("OnLeave", OnLeaveBox)
 	frame:HookScript("OnShow", function() WatchTracker() end)
+	-- (Put away while open: it comes back as just the bar.)
+	frame:HookScript("OnHide", function()
+		hovered, expanded = false, false
+		leaveGen = leaveGen + 1
+	end)
 	frame:SetPoint(unpack(Home()))
 	ns.me.RegisterMover(frame, KEY, L["XP Bar"], Home)
 	ns.FadeIn(KEY, function() return { shell, content } end)
