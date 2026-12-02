@@ -50,7 +50,7 @@ local API = ns.API
 local KEY = "plateText"
 local G = ns.Reader(KEY)
 
-local P = ns.Part({ key = KEY, label = L["Nameplate Dmg Text"] })
+local P = ns.Part({ key = KEY, label = L["Nameplate Damage"] })
 
 P.defaults = {
 	enabled = false,
@@ -146,17 +146,20 @@ local looks = {
 }
 if fontRow then table.insert(looks, 1, fontRow) end
 
-P.page = { id = KEY, label = L["Nameplate Dmg Text"],
+P.page = { id = KEY, label = L["Nameplate Damage"],
 	desc = L["Damage numbers that pop off enemy nameplates."],
 	groups = {
-		{ label = L["Nameplate Dmg Text"], items = {
+		{ label = L["Nameplate Damage"], items = {
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"],
 			  desc = L["Numbers over enemy nameplates as they're hit: yours and your pet's while you're alone. Keep enemy nameplates shown."] },
 			{ type = "toggle", key = KEY .. ".groupGame", label = L["In a Group: the Game's Numbers"], disabled = Off,
-			  desc = L["The game doesn't tell addons who struck a hit, so in a party or raid the nameplates would show everyone's. On: in a group these pause and the game's own damage numbers show instead, which are only yours and your pet's. Off: everyone's hits show."] },
+			  desc = L["In a group, show the game's own numbers: only yours and your pet's."],
+			  tips = { { "on", L["These pause in a party or raid."] },
+				{ "off", L["Everyone's hits show: the game doesn't tell addons who hit."] } } },
 			{ type = "toggle", key = KEY .. ".replace", label = L["Turn Off Daylight UI's Combat Text"], disabled = Off,
 			  hidden = function() return ns.standalone == true end,
-			  desc = L["While this is on, all of Daylight UI's combat text is off: the damage numbers (its Damage numbers page) and its scrolling combat text around your character. They come back as they were when this is off."] },
+			  desc = L["Turns off Daylight UI's damage numbers and scrolling combat text while this is on."],
+			  tips = { { "off", L["They come back as they were."] } } },
 			{ type = "dropdown", key = KEY .. ".plates", label = L["Show On"], disabled = Off,
 			  values = { all = L["Every Enemy Nameplate"], target = L["Your Target Only"] }, order = { "all", "target" } },
 			{ type = "toggle", key = KEY .. ".misses", label = L["Show Misses, Dodges, and Parries"], disabled = Off },
@@ -180,7 +183,7 @@ P.page = { id = KEY, label = L["Nameplate Dmg Text"],
 			  desc = L["Or drag it in the preview above, in Design mode."] },
 		} },
 		{ label = L["Other Enemies"], items = {
-			{ type = "toggle", key = KEY .. ".offTarget", label = L["Display on Off Targets"], disabled = Off,
+			{ type = "toggle", key = KEY .. ".offTarget", label = L["Smaller and Fainter"], disabled = Off,
 			  desc = L["Numbers on enemies you aren't targeting are smaller and fainter."] },
 			{ type = "slider", key = KEY .. ".offScale", label = L["Size"], min = 0.4, max = 1, step = 0.05, unit = "%",
 			  disabled = function(get) return Off(get) or get(KEY .. ".offTarget") == false end },
@@ -906,7 +909,7 @@ local function NewSample(parent)
 	function s.Parts()
 		local dots = { home }
 		return {
-			{ region = plate, label = L["Nameplate Dmg Text"],
+			{ region = plate, label = L["Nameplate Damage"],
 			  keys = { KEY .. ".enabled", KEY .. ".plates", KEY .. ".misses", KEY .. ".offTarget" } },
 			{ region = start, label = L["Where the Numbers Start"],
 			  keys = { KEY .. ".x", KEY .. ".height", KEY .. ".anim", KEY .. ".critAnim", KEY .. ".missAnim",

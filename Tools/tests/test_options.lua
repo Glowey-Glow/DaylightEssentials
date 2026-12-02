@@ -1,7 +1,9 @@
 -- luacheck: ignore 111 112 113 121 122 131 142 143 (the game stand-in's globals, set and read here)
--- Claim 7: the "Move Window" row on Essentials' pages, drawn by Daylight UI 2.5.4's real options
+-- Claim 7: the "Window Position" row on Essentials' pages, drawn by Daylight UI 2.5.4's real options
 -- widget (Options/Widgets.lua W.button, which reads item.text as a function on each Paint): the
 -- player sees "Move Window" while locked and "Lock Windows" while unlocked; a real Click unlocks.
+-- Then: every page passes Daylight UI's validation, the choice tips are on their own lines with a
+-- one-sentence first line, the menu's hover shows one choice's line, Casts Left has the row.
 Login()
 Advance(3)
 local D = DaylightUI
@@ -17,11 +19,11 @@ local found = {}
 for _, page in O.Pages() do
 	for _, g in ipairs(page.groups or {}) do
 		for _, item in ipairs(g.items or {}) do
-			if item.type == "button" and item.label == "Move Window" then found[#found + 1] = { page = page, item = item } end
+			if item.type == "button" and item.label == "Window Position" then found[#found + 1] = { page = page, item = item } end
 		end
 	end
 end
-check("Move Window rows registered on Daylight UI's pages", #found >= 1, #found .. " rows")
+check("Window Position rows registered on Daylight UI's pages", #found >= 1, #found .. " rows")
 local bad = O.Validate({ found[1].item }, {}, {}, "")
 check("the row passes Daylight UI's Options.Validate", #bad == 0, table.concat(bad, ";"))
 local row = CreateFrame("Frame", nil, UIParent)
@@ -39,6 +41,90 @@ b.Refresh()
 check("Click again: locked, 'Move Window'", D.Movers.unlocked ~= true and seen() == "Move Window", seen())
 -- Daylight UI's options panel hides itself on unlock (Options/Panel.lua UnlockChanged) and comes
 -- back on lock: the relabel shows when the options are opened while unlocked.
+
+-- Every page of Essentials, as Daylight UI registered it.
+local ess = {}
+for _, page in O.Pages() do
+	for _, g in ipairs(page.groups or {}) do
+		for _, item in ipairs(g.items or {}) do
+			if item.key and tostring(item.key):find("^castsLeft%.") then ess.castsLeft = page end
+		end
+	end
+	if page.label == "Buff Manners" then ess.manners = page end
+	if page.label == "Secondary Stats" then ess.stats = page end
+	if page.label == "Loot Sparkles" then ess.sparkles = page end
+	if page.label == "Nameplate Damage" then ess.plates = page end
+end
+check("the pages are found (Nameplate Damage by its new name)", ess.castsLeft and ess.manners and ess.stats and ess.sparkles and ess.plates)
+local function Find(page, label)
+	for _, g in ipairs(page and page.groups or {}) do
+		for i, item in ipairs(g.items or {}) do
+			if item.label == label then return item, g, i end
+		end
+	end
+end
+local allBad, longest, tipsLeft, longText = {}, 0, 0, nil
+for _, page in O.Pages() do
+	if page == ess.manners or page == ess.stats or page == ess.castsLeft or page == ess.sparkles or page == ess.plates then
+		O.ValidatePage(page, allBad)
+		for _, g in ipairs(page.groups or {}) do
+			for _, item in ipairs(g.items or {}) do
+				if item.tips then tipsLeft = tipsLeft + 1 end
+				local first = type(item.desc) == "string" and item.desc:match("^[^\n]*") or ""
+				if #first > longest then longest, longText = #first, first end
+			end
+		end
+	end
+end
+check("those pages pass Daylight UI's Options.ValidatePage", #allBad == 0, table.concat(allBad, "; "))
+check("no tips field is left for Daylight UI (all made into text)", tipsLeft == 0, tipsLeft)
+check("every row's first line is one short sentence (120 or fewer)", longest <= 120, longest .. " " .. tostring(longText))
+
+local own = Find(ess.manners, "Your Own Missing Buffs")
+local lines = {}
+for l in tostring(own and own.desc):gmatch("[^\n]+") do lines[#lines + 1] = l end
+check("Your Own Missing Buffs: the sentence, then a line per choice and one more", #lines == 5, #lines)
+check("each choice's line starts with its name", lines[2] == "Daylight UI: Daylight UI's Missing Buffs reminds you. Rebuff Me is turned off."
+	and lines[4] == "Both: Each one reminds you as you set it.", lines[2])
+check("the dropdown has a hover for the open menu", own and type(own.hover) == "function")
+
+-- The open menu's hover: the pointed choice's line only, on that menu row.
+local menuRow = CreateFrame("Button", nil, UIParent)
+menuRow.key = "manners"
+local tipOwner, tipTitle, tipText
+GameTooltip.SetOwner = function(_, o) tipOwner = o end
+GameTooltip.IsOwned = function(_, o) return tipOwner == o end
+GameTooltip.SetText = function(_, t) tipTitle = t end
+GameTooltip.AddLine = function(_, t) tipText = t end
+local oldFoci = GetMouseFoci
+GetMouseFoci = function() return { menuRow } end
+own.hover("manners")
+check("pointing at a choice shows its own line beside it", tipOwner == menuRow and tipTitle == "Buff Manners"
+	and tipText == "Rebuff Me reminds you. Daylight UI's reminders for these buffs turn off on your whole Daylight UI profile.", tipText)
+menuRow.key = "both"
+tipOwner = nil
+own.hover("manners")
+check("a hover for another row's choice draws nothing", tipOwner == nil)
+GetMouseFoci = oldFoci
+
+local dock = Find(ess.stats, "Dock To")
+local n = 0
+for _ in tostring(dock and dock.desc):gmatch("[^\n]+") do n = n + 1 end
+check("Stats' Dock To with Daylight UI: the sentence and four choice lines", n == 5, n)
+check("no unlock command named on the page", not tostring(dock and dock.desc):find("unlock", 1, true))
+
+local say = Find(ess.manners, "What to Say")
+check("What to Say is dimmed while How to Thank is Off", say and say.disabled(function(k) return k == "buffManners.say" and "off" or nil end) == true
+	and say.disabled(function(k) return k == "buffManners.say" and "say" or nil end) == false)
+
+local who = Find(ess.sparkles, "Who Keeps Quest Sparkles")
+check("Who Keeps Quest Sparkles is a dropdown naming both addons", who and who.type == "dropdown" and who.values.daylight == "Daylight UI" and who.values.essentials == "Essentials")
+
+local pos, g, at = Find(ess.castsLeft, "Window Position")
+check("Casts Left: Window Position in the Main Spell group, after the Main Spell dropdown", pos and g.label == "Main Spell" and g.items[at - 1].key == "castsLeft.main")
+check("dimmed while Main Spell is Off", pos and pos.disabled(function(k) return k == "castsLeft.main" and "off" or nil end) == true
+	and pos.disabled(function(k) return k == "castsLeft.main" and "frostbolt" or nil end) == false)
+check("its text names the button, not a command", pos and pos.desc:find("Press Lock Windows when done.", 1, true) ~= nil)
 local errs = {} for i = 1, #ERRORS do errs[#errs + 1] = ERRORS[i]:sub(1, 400) end
 return table.concat(out, "\n") .. string.format("\n%s: %d checks, %d failed%s\nother errors: %d\n%s",
 	#fails == 0 and "PASS" or "FAIL", checks, #fails, #fails > 0 and (" (" .. table.concat(fails, "; ") .. ")") or "", #errs, table.concat(errs, "\n--\n"))

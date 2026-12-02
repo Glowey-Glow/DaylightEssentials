@@ -119,8 +119,9 @@ P.page = { id = KEY, label = L["XP Bar"],
 		  items = {
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"] },
 			{ type = "toggle", key = KEY .. ".replace", label = L["Replace Other XP Bars"], disabled = Off,
-			  desc = ns.standalone and L["While this shows, the game's own XP bar is kept hidden. Turned off, or at the level cap, it comes back."]
-				or L["While this shows, Daylight UI's XP bar is switched off for the session (never saved). Turned off, or at the level cap, it comes back."] },
+			  desc = ns.standalone and L["Hides the game's XP bar while this one shows."]
+				or L["Hides Daylight UI's XP bar while this one shows."],
+			  tips = { { "off", L["It comes back. It also comes back at the level cap."] } } },
 			{ type = "dropdown", key = KEY .. ".shows", label = L["Shows"], disabled = Off,
 			  values = { always = L["Always"], calm = L["Out of a Fight"] }, order = { "always", "calm" } },
 			{ type = "button", label = L["Start a New Session"], disabled = Off,
@@ -130,10 +131,11 @@ P.page = { id = KEY, label = L["XP Bar"],
 		{ label = L["Where"], items = {
 			{ type = "dropdown", key = KEY .. ".dock", label = L["Dock To"], disabled = Off,
 			  values = { tracker = L["Quest Tracker"], free = L["Free"] }, order = { "tracker", "free" },
-			  desc = ns.standalone and L["Quest Tracker: under the quest list, as wide as it, following it as it grows and moves (above it when there's no room below). Free: move it anywhere with /glowey unlock or Move Window."]
-				or L["Quest Tracker: under the quest list (or RestedXP's guide docked there), as wide as the minimap's panel when the tracker hangs under it, following it as it grows and moves (above it when there's no room below). Free: move it anywhere with /dui unlock or Move Window."] },
+			  desc = L["What the bar sits under, or Free to place it anywhere."],
+			  tips = { { "tracker", L["Under the quest list (or RestedXP's guide), as wide as it, moving as it grows."] },
+				{ "free", L["Place it anywhere with Move Window."] } } },
 			{ type = "slider", key = KEY .. ".width", label = L["Width"], min = 160, max = 420, step = 5, unit = "px",
-			  disabled = Docked, desc = L["Free only. Docked, it takes the tracker's width and fits its text to it; free, it's never narrower than its text."] },
+			  disabled = Docked, desc = L["Docked, it takes the tracker's width. Free, it's never narrower than its text."] },
 			{ type = "toggle", key = KEY .. ".windowless", label = L["Windowless"], disabled = Off,
 			  desc = L["Just the bar and the text, with no window behind them, docked or free."] },
 		} },

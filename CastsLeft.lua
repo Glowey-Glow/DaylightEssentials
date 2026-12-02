@@ -147,7 +147,7 @@ P.page = { id = KEY, label = L["Casts Left"],
 		} },
 		{ label = L["Main Spell"], items = {
 			{ type = "dropdown", key = KEY .. ".main", label = L["Main Spell"], values = MAIN_VALUES,
-			  desc = L["One spell's casts left as a larger line of its own. Move it with /dui unlock."] },
+			  desc = L["One spell's casts left, in a larger line of its own."] },
 			{ type = "slider", key = KEY .. ".mainScale", label = L["Size"], min = 0.7, max = 2, step = 0.05, unit = "%" },
 		} },
 	} }

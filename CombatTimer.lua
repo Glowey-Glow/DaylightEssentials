@@ -24,7 +24,7 @@ P.defaults = {
 }
 
 P.page = { id = KEY, label = L["Combat Timer"],
-	desc = L["How long you've been fighting. Move it with /dui unlock."],
+	desc = L["How long you've been fighting."],
 	groups = {
 		{ label = L["Combat Timer"], items = {
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"] },

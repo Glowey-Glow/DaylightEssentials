@@ -32,8 +32,8 @@
 -- written: the game's nameplates keep a copy of it, and one written by an addon stays tainted there.
 --
 -- Daylight UI: its Quality of Life page has "Show quest item sparkles", the same job as Quest
--- Items here. While that is on, Daylight UI keeps them, unless "Essentials Keeps Quest Sparkles" is
--- on: then Daylight UI's switch is turned off for the session through its plugin API (me.Override,
+-- Items here. While that is on, Daylight UI keeps them, unless "Who Keeps Quest Sparkles" is
+-- Essentials: then Daylight UI's switch is turned off for the session through its plugin API (me.Override,
 -- never saved; logging out or changing it yourself gives it back) and this part keeps them, with the
 -- outline off as Daylight UI had it.
 -- Forever Loot Sparkles - Herbs & Ores: with it on, the glints here start off (both would hang on
@@ -235,25 +235,43 @@ P.page = { id = KEY, label = L["Loot Sparkles"],
 	groups = {
 		{ label = L["Loot Sparkles"], items = {
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"],
-			  desc = L["Changes some of the game's settings while on (its loot sparkle and the interact key's soft targeting) and puts them back as they were when off."] },
+			  desc = L["Changes two of the game's settings while on and puts them back when off."],
+			  tips = { { "row", L["The quest loot sparkle and the interact key's soft targeting."] } } },
 		} },
 		{ label = L["Quest Items"], items = {
 			{ type = "toggle", key = KEY .. ".quest", label = L["Keep Quest Items Sparkling"],
 			  disabled = function(get) return get(KEY .. ".enabled") ~= true end,
-			  desc = L["The game's own sparkle on quest items you can loot, set again whenever a graphics preset turns it off. Quest givers sparkle too: the game has one setting for both. Turning it off may only show after you restart the game."] },
+			  desc = L["Keeps the game's sparkle on quest items you can loot, even after a graphics preset."],
+			  tips = { { "on", L["Quest givers sparkle too: the game has one setting for both."] },
+				{ "off", L["May only show after you restart the game."] } } },
 			{ type = "toggle", key = KEY .. ".outlineOff", label = L["Outline Off Too"], disabled = QuestOff,
-			  desc = L["The game draws either its outline round what you point at or the sparkle on a quest item, never both. On: the outline is off, so the sparkle always shows. Off: your outline setting stays."] },
-			{ type = "toggle", key = KEY .. ".takeQuest", label = L["Essentials Keeps Quest Sparkles"],
+			  desc = L["The game shows its pointer outline or the quest sparkle, never both."],
+			  tips = { { "on", L["The outline is off, so the sparkle always shows."] },
+				{ "off", L["Your outline setting stays."] } } },
+			-- (A choice naming both addons, not a switch whose "on" could be misread. Still saved
+			-- as the takeQuest switch: Essentials is true, Daylight UI false.)
+			{ type = "dropdown", label = L["Who Keeps Quest Sparkles"],
 			  hidden = function() return DaylightQuestOn() == nil and not G("takeQuest") end,
 			  disabled = QuestOff,
-			  desc = L["Daylight UI's Show Quest Item Sparkles (Quality of Life) does this too. Off: while that is on, Daylight UI keeps them. On: it is turned off while Essentials does it (given back when you log out or turn this off)."] },
+			  values = { daylight = "Daylight UI", essentials = "Essentials" }, order = { "daylight", "essentials" },
+			  default = function() return "daylight" end,
+			  get = function() return G("takeQuest") == true and "essentials" or "daylight" end,
+			  set = function(v)
+				pcall(ns.DUI.Set, ns.DUI, ADDON, KEY .. ".takeQuest", v == "essentials")
+				return true
+			  end,
+			  desc = L["Daylight UI's Show Quest Item Sparkles does this too. Pick which one keeps them."],
+			  tips = { { "daylight", L["Daylight UI keeps them while its own switch is on."] },
+				{ "essentials", L["Daylight UI's switch is off until you log out or pick again."] } } },
 		} },
 		{ label = L["Herbs, Ore and More"], items = {
 			{ type = "toggle", key = KEY .. ".glints", label = L["Sparkle What's Near"],
 			  disabled = function(get) return get(KEY .. ".enabled") ~= true end,
-			  desc = L["Glints on the herb, vein, corpse or chest the interact key would use, in a color per kind, grey while you can't use it yet. Turns the game's interact key on."] },
+			  desc = L["Glints on the herb, vein, corpse or chest the interact key would use."],
+			  tips = { { "on", L["Turns the game's interact key on."] },
+				{ "row", L["A color for each kind, gray while you can't use it yet."] } } },
 			{ type = "text", hidden = function() return not companion end,
-			  label = L["Forever Loot Sparkles - Herbs & Ores sparkles these too. While it's on, these wait: the two would hide each other's glints. Turn it off in your addon list to use these."] },
+			  label = L["Forever Loot Sparkles - Herbs & Ores does this too. Turn it off in your addon list to use these."] },
 			{ type = "toggle", key = KEY .. ".ownProfessions", label = L["Only Your Professions"], disabled = GlintsOff,
 			  desc = L["Herbs, ore and corpses to skin sparkle only for a character who knows Herbalism, Mining or Skinning."] },
 		} },
@@ -270,7 +288,10 @@ P.page = { id = KEY, label = L["Loot Sparkles"],
 			{ type = "dropdown", key = KEY .. ".safeCast", label = L["Pause the Interact Key"], disabled = GlintsOff,
 			  values = { off = L["Never"], combat = L["In a Fight"], units = L["Near Units Too"] },
 			  order = { "off", "combat", "units" },
-			  desc = L["A spell cast with no target can land on a unit the interact key picked beside you. In a Fight: paused while you fight. Near Units Too: also while it picks a player or other unit that offers no service, until you move. Vendors, trainers and quest givers are left alone."] },
+			  desc = L["Pauses the interact key so a spell with no target can't land on what it picked."],
+			  tips = { { "off", L["The interact key is never paused."] },
+				{ "combat", L["Paused while you fight."] },
+				{ "units", L["Also paused near a player or unit with nothing to offer, until you move. Never for vendors, trainers or quest givers."] } } },
 		} },
 	} }
 
@@ -934,7 +955,7 @@ local function Handover()
 end
 
 -- Put Everything Back (EssentialsGuide.lua): Daylight UI's Show Quest Item Sparkles handed back
--- (Essentials Keeps Quest Sparkles off). The game settings the part itself needs come back when
+-- (Who Keeps Quest Sparkles on Daylight UI). The game settings the part itself needs come back when
 -- it's turned off, not here.
 function P.Taken() return override ~= nil end
 function P.Revert()

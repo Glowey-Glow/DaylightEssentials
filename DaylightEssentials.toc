@@ -36,6 +36,7 @@ Libs\GloweyLib\Notices.lua
 Libs\GloweyLib\Clash.lua
 EssentialsGuide.lua
 Core.lua
+Choose.lua
 HealerMana.lua
 CombatTimer.lua
 CombatAlert.lua

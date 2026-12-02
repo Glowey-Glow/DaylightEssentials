@@ -65,7 +65,7 @@ P.page = { id = KEY, label = L["Quick Loot"],
 	groups = {
 		{ label = L["Quick Loot"], items = {
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"],
-			  desc = L["With Auto Loot on (or its key held), everything is taken the moment the loot window opens, instead of one item after another. What the game won't hand over, such as with your bags full, stays in the window."] },
+			  desc = L["Works with Auto Loot on or its key held. What won't fit stays in the window."] },
 			{ type = "text", label = function()
 				if #others == 0 then return L["No other addon here takes loot this way."] end
 				return string.format(L["Off to start: %s takes loot this way too. Turn it on here if you'd rather Glowey's Essentials did it, and off in the other."],

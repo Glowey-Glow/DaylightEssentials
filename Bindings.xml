@@ -3,6 +3,14 @@
 	</Binding>
 	<Binding name="CLICK DaylightEssentialsBuffMannersNotNow:LeftButton" category="ADDONS">
 	</Binding>
+	<Binding name="CLICK DaylightEssentialsBuffMannersNever:LeftButton" category="ADDONS">
+	</Binding>
+	<Binding name="CLICK DaylightEssentialsBuffMannersChoose:LeftButton" category="ADDONS">
+	</Binding>
+	<Binding name="CLICK DaylightEssentialsEnemyNearbyChoose:LeftButton" category="ADDONS">
+	</Binding>
+	<Binding name="CLICK DaylightEssentialsEnemyNearbyButton1:LeftButton" category="ADDONS">
+	</Binding>
 	<Binding name="CLICK DaylightEssentialsStatsFold:LeftButton" category="ADDONS">
 	</Binding>
 	<Binding name="CLICK DaylightEssentialsHaloButton:LeftButton" category="ADDONS">

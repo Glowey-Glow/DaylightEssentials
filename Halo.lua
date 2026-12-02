@@ -101,18 +101,27 @@ P.defaults = {
 	cdTime = true,
 }
 
+-- (The More Halos switches' tips, the same for each: Options.lua reads them.)
+local MORE_TIPS = { { "on", L["Fill it on its tab in Edit Halos. It has its own Key Bindings entry too."] },
+	{ "off", L["That key opens the base Halo (so does an empty one)."] } }
+
 P.page = { id = KEY, label = L["Halo"],
 	desc = L["Hold a key for a Halo of your actions; point, let go, and it fires."],
 	groups = {
 		{ label = L["Halo"],
-		  desc = L["Set its key here (Set Key), or bind it under Key Bindings, AddOns, Glowey's Essentials (Halo). Hold it, point toward an action or scroll to it, and let go to use it. Let go in the middle to close it without using anything."],
+		  desc = L["Hold Halo's key, point at an action and let go to use it."],
 		  items = {
-			{ type = "toggle", key = KEY .. ".enabled", label = L["On"] },
+			{ type = "toggle", key = KEY .. ".enabled", label = L["On"],
+			  tips = { { "on", L["Let go in the middle to close it without using anything."] } } },
 			{ type = "button", label = L["Set Key"],
-			  desc = L["Opens a small box: press the key you want (a mouse's middle or side button works too), Escape to cancel, or Clear to take it off. Shift, Alt and Ctrl are added by themselves for the Halos below."],
+			  desc = L["Press the key you want for Halo. A mouse's middle or side button works too."],
+			  tips = { { "row", L["Escape cancels, Clear takes it off. Also under Key Bindings, AddOns, Glowey's Essentials."] },
+				{ "row", L["Shift, Alt and Ctrl are added for the Halos below."] } },
 			  func = function() P.KeyBox(true) end },
 			{ type = "button", label = L["Edit Halos"],
-			  desc = L["Drag spells, items or macros onto the slots; right-click one to empty it. Each Halo has its tab, and a label you can type there. Kept for this character. Also /halo edit. (A macro on a Shift, Alt or Ctrl Halo sees that key held: [mod:shift] and the like always match there.)"],
+			  desc = L["Drag spells, items or macros onto each Halo's slots."],
+			  tips = { { "row", L["Right-click a slot to empty it. Kept for this character. Also /halo edit."] },
+				{ "row", L["A macro on a Shift, Alt or Ctrl Halo sees that key held."] } },
 			  func = function() P.Edit(true) end },
 			{ type = "slider", key = KEY .. ".count", label = L["Slots"], min = 2, max = MAX, step = 1,
 			  desc = L["How many slots each Halo has to fill. Empty ones aren't shown in the Halo."] },
@@ -128,11 +137,11 @@ P.page = { id = KEY, label = L["Halo"],
 			  disabled = function(get) return get(KEY .. ".ctrl") ~= true end },
 		} },
 		{ label = L["More Halos"],
-		  desc = L["Hold Shift, Alt or Ctrl with Halo's key to open that Halo instead; works in a fight. One that's off or has nothing in it leaves its modifier to the base Halo. Fill each on its tab in Edit Halos. Binding under Key Bindings instead? Each Halo has its own entry there."],
+		  desc = L["Hold Shift, Alt or Ctrl with Halo's key to open another Halo, in a fight too."],
 		  items = {
-			{ type = "toggle", key = KEY .. ".shift", label = L["Shift Halo"] },
-			{ type = "toggle", key = KEY .. ".alt", label = L["Alt Halo"] },
-			{ type = "toggle", key = KEY .. ".ctrl", label = L["Ctrl Halo"] },
+			{ type = "toggle", key = KEY .. ".shift", label = L["Shift Halo"], tips = MORE_TIPS },
+			{ type = "toggle", key = KEY .. ".alt", label = L["Alt Halo"], tips = MORE_TIPS },
+			{ type = "toggle", key = KEY .. ".ctrl", label = L["Ctrl Halo"], tips = MORE_TIPS },
 		} },
 		{ label = L["Colors"],
 		  desc = L["Each Halo's color, on the rim around its icons, the one you point at and its label, so you can tell which Halo is open."],
@@ -150,7 +159,9 @@ P.page = { id = KEY, label = L["Halo"],
 			  values = { ring = L["Ring"], bar = L["Bar"] },
 			  desc = L["Ring: the slots around the middle. Bar: the slots in a row; move the mouse up onto one, scroll, or step with the D-pad."] },
 			{ type = "toggle", key = KEY .. ".padBar", label = L["Bar With a Controller"],
-			  desc = L["With the game's controller mode on, or a Halo's key on a controller, it opens as a bar in the middle of the screen. Step with the D-pad or LB / RB, let go to use it, B closes it."] },
+			  desc = L["With a controller, Halo opens as a bar in the middle of the screen."],
+			  tips = { { "on", L["D-pad or LB / RB steps, let go to use it, B closes it."] },
+				{ "off", L["It opens as Layout says."] } } },
 			{ type = "dropdown", key = KEY .. ".shape", label = L["Shape"],
 			  values = { ring = L["Circle"], arc = L["Arc"] },
 			  desc = L["Circle: all the way around, the first slot at the top. Arc: a half circle over the middle, left to right."],
@@ -696,6 +707,8 @@ local function HaloKeys()
 	end
 	return out
 end
+-- (Choosing in Enemy Nearby and Buff Manners leaves these keys alone too: Choose.lua.)
+ns.HaloKeys = HaloKeys
 
 -- Whether Halo is played with a controller: the game's controller mode is on (as Daylight UI's
 -- Pad.On() reads it), or a Halo's key is a controller button.
@@ -733,16 +746,8 @@ local function StepKey(def)
 	return type(k) == "string" and k ~= "" and k or def[2]
 end
 
--- A controller button's picture for text (the game's own glyph), or its name.
-local function Glyph(key)
-	local g = _G["KEY_ABBR_" .. key]
-	if type(g) == "string" and g ~= "" then return g end
-	if GetBindingText then
-		local ok, text = pcall(GetBindingText, key)
-		if ok and type(text) == "string" and text ~= "" then return text end
-	end
-	return key
-end
+-- A controller button's picture for text (the game's own glyph), or its name (Choose.lua).
+local Glyph = ns.PadGlyph
 
 -- The stepping keys Halo may take while open: none that opens a Halo or stands in for Shift,
 -- Ctrl or Alt. Returns { { key, what } ... } and a signature of what decides the layout.

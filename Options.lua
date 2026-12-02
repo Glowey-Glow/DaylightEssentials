@@ -62,20 +62,25 @@ end)
 -- "Move Window" on the page of each part with a frame of its own to place (its mover): frames
 -- unlocked to drag, from the page itself (Host.SetUnlocked: Daylight UI's /dui unlock with it, the
 -- Glowey unlock without). A second press locks them again. In the page's first group, after its
--- On switch.
+-- On switch, or in the group a part names (Casts Left: its Main Spell group, under the Main Spell
+-- dropdown, dimmed while Main Spell is Off: nothing to see then).
 local MOVABLE = { combatTimer = true, healerMana = true, enemyNearby = true, stats = true,
-	buffManners = true, combatAlert = true, petReminder = true, sealReminder = true, xpBar = true }
+	buffManners = true, combatAlert = true, petReminder = true, sealReminder = true, xpBar = true,
+	castsLeft = { group = L["Main Spell"], after = "castsLeft.main",
+		disabled = function(get) return get("castsLeft.main") == "off" end } }
 
 local function Unlocked()
 	local H = ns.Host
 	return H and H.Unlocked and H.Unlocked() == true or false
 end
 
-local function MoveItem()
-	return { type = "button", label = L["Move Window"],
+local function MoveItem(disabled)
+	-- (The row's label names the setting, the button the action: "Move Window" is said once.)
+	return { type = "button", label = L["Window Position"],
 		-- (A function text: Daylight UI's button row and Host's both call it on each paint.)
 		text = function() return Unlocked() and L["Lock Windows"] or L["Move Window"] end,
-		desc = L["Shows a handle on each window you can move: drag it, or right-click it to put it back. Press again (or use the lock button) when done."],
+		desc = L["Shows a handle on each window you can move: drag it, or right-click it to put it back. Press Lock Windows when done."],
+		disabled = disabled,
 		func = function()
 			local H = ns.Host
 			if H and H.SetUnlocked then H.SetUnlocked(not Unlocked()) end
@@ -83,13 +88,109 @@ local function MoveItem()
 end
 
 for _, part in ipairs(ns.parts) do
-	local g = MOVABLE[part.key] and part.page and part.page.groups and part.page.groups[1]
+	local how = MOVABLE[part.key]
+	local groups = how and part.page and part.page.groups
+	local g = groups and groups[1]
+	if type(how) == "table" and how.group and groups then
+		for _, each in ipairs(groups) do
+			if each.label == how.group then g = each break end
+		end
+	end
 	if g and type(g.items) == "table" then
+		local after = type(how) == "table" and how.after or part.key .. ".enabled"
 		local at = #g.items + 1
 		for i, item in ipairs(g.items) do
-			if item.type == "toggle" and item.key == part.key .. ".enabled" then at = i + 1 break end
+			if item.key == after then at = i + 1 break end
 		end
-		table.insert(g.items, at, MoveItem())
+		table.insert(g.items, at, MoveItem(type(how) == "table" and how.disabled or nil))
+	end
+end
+
+-- Choice and switch tips (item.tips: { { choice, text }, ... }, choice a dropdown key (or a list
+-- of keys sharing one line), "on" or "off" for a switch, "row" for a line of its own). The row's text stays one sentence; each tip
+-- goes on its own short line after it, the choice's name first. With Daylight UI the row's text is
+-- its hover tip (Options/Widgets.lua: a fixed text, Registry.lua refuses a function), so the tip
+-- lists every choice: a controller steps a dropdown with left / right without opening it. In the
+-- open menu, pointing at a choice shows only its own line beside it (the dropdown's hover field).
+-- Without Daylight UI, Host prints the same lines under the row.
+local function TipWord(item, choice)
+	if choice == "row" then return nil end
+	-- (Several choices with one line: their names in a list, "Top, Bottom".)
+	if type(choice) == "table" then
+		local words = {}
+		for _, c in ipairs(choice) do words[#words + 1] = TipWord(item, c) end
+		return #words > 0 and table.concat(words, L[", "]) or nil
+	end
+	if item.type == "toggle" then
+		if choice == "on" then return L["On"] elseif choice == "off" then return L["Off"] end
+	end
+	local values = type(item.values) == "table" and item.values or nil
+	return values and type(values[choice]) == "string" and values[choice] or nil
+end
+
+-- One choice's line beside Daylight UI's open menu, on the hovered menu row (the game's tooltip, as
+-- Daylight UI's own row tips use). Leaving that row, or the menu closing, takes it away.
+local tipRows = setmetatable({}, { __mode = "k" })
+local function TipOff(self)
+	if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+end
+local function ChoiceHover(item, lines)
+	return function(choice)
+		local tip = GameTooltip
+		if not tip then return end
+		local foci = GetMouseFoci and GetMouseFoci()
+		local row = type(foci) == "table" and foci[1] or (GetMouseFocus and GetMouseFocus())
+		-- (Only the menu row under the pointer, the one for this choice: a D-pad stop reads the
+		-- row's own tip, which has every line.)
+		if type(row) ~= "table" or row.key ~= choice or not row.HookScript then return end
+		local text = lines[choice]
+		if not text then return TipOff(row) end
+		if not tipRows[row] then
+			tipRows[row] = true
+			row:HookScript("OnLeave", TipOff)
+		end
+		tip:SetOwner(row, "ANCHOR_RIGHT")
+		tip:SetText(TipWord(item, choice) or "", 1, 1, 1)
+		tip:AddLine(text, nil, nil, nil, true)
+		tip:Show()
+	end
+end
+
+local function AddTips(item)
+	local tips = item.tips
+	if type(tips) ~= "table" then return end
+	item.tips = nil
+	local lines, byChoice = {}, {}
+	-- (A dropdown with an order lists only those choices: no line for one it leaves out.)
+	local listed
+	if type(item.order) == "table" then
+		listed = {}
+		for _, k in ipairs(item.order) do listed[k] = true end
+	end
+	for _, t in ipairs(tips) do
+		local choice, text = t[1], t[2]
+		if listed and type(choice) == "string" and choice ~= "row" and not listed[choice] then text = nil end
+		if type(text) == "string" and text ~= "" then
+			local word = TipWord(item, choice)
+			lines[#lines + 1] = word and L["%s: %s"]:format(word, text) or text
+			if item.type == "dropdown" and type(choice) == "table" then
+				for _, c in ipairs(choice) do byChoice[c] = text end
+			elseif item.type == "dropdown" and choice ~= "row" then
+				byChoice[choice] = text
+			end
+		end
+	end
+	if #lines == 0 then return end
+	local desc = type(item.desc) == "string" and item.desc or nil
+	item.desc = (desc and desc .. "\n" or "") .. table.concat(lines, "\n")
+	if item.type == "dropdown" and not ns.standalone and next(byChoice) and item.hover == nil then
+		item.hover = ChoiceHover(item, byChoice)
+	end
+end
+
+for _, part in ipairs(ns.parts) do
+	for _, g in ipairs(part.page and part.page.groups or {}) do
+		for _, item in ipairs(type(g.items) == "table" and g.items or {}) do AddTips(item) end
 	end
 end
 
@@ -131,7 +232,7 @@ local ok, err = pcall(function()
 			needs = { 1, 9 },
 			short = L["Essentials"],
 			color = { 0.45, 0.6, 1 },
-			blurb = L["Healer mana, a combat timer and alert, a pet reminder, cursor cooldowns, enemies nearby, your secondary stats, Buff Manners, Halo and Nameplate Dmg Text."],
+			blurb = L["Healer mana, a combat timer and alert, a pet reminder, cursor cooldowns, enemies nearby, your secondary stats, Buff Manners, Halo and damage numbers on nameplates."],
 		},
 		module = { plugin = ADDON, label = L["Essentials"], defaults = ns.defaults, options = { pages = pages } },
 		words = { open = L["Open"], pages = L["Its settings, a page each."] },

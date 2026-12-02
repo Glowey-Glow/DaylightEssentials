@@ -38,7 +38,7 @@ Guide.Setup({
 			L["On your screen from the start: Healer Mana, Combat Timer, Combat Alert, Pet Reminder (hunters and warlocks), Cursor Cooldowns, Enemy Nearby and Secondary Stats. Move any of them with Move Window on its page."],
 			L["Buff Manners: one click to buff players who buffed you and others near you, several at a time, and to rebuff yourself before yours run out."],
 			L["Halo: hold a key for a ring of your actions, point at one and let go to use it. Pick its key on the Halo page first."],
-			L["Nameplate Dmg Text (off to start): damage numbers that pop off enemy nameplates. Turned on, it stands in for Daylight UI's combat text and the game's floating numbers, so nothing shows twice."],
+			L["Nameplate Damage (off to start): damage numbers that pop off enemy nameplates. Turned on, it stands in for Daylight UI's combat text and the game's floating numbers, so nothing shows twice."],
 		}
 	end,
 	-- (2026-11-16: everyone gets the welcome once more with this release.)
@@ -51,7 +51,13 @@ Guide.Setup({
 	-- off so the part's give-back puts back what it recorded. Hidden while nothing is taken.
 	revert = {
 		label = L["Put Everything Back"],
-		desc = L["Gives back what Essentials took over. Buff Manners' Your Own Missing Buffs goes back to Both: Daylight UI's buff reminders come back exactly as they were (at your next login if its Buffs module is off), and so does Rebuff Me if that pick turned it off. Replace Other XP Bars, Turn Off Daylight UI's Combat Text and Essentials Keeps Quest Sparkles are turned off: Daylight UI's XP bar (or the game's), its combat text, its quest item sparkles and the game's damage numbers come back as they were (in a group with In a Group: the Game's Numbers on, the game's numbers stay on until you leave it). Not put back here: the game settings Loot Sparkles needs come back when you turn it off, and Show Enemy Nameplates on the Enemy Nearby page is the game's own switch, whose earlier setting isn't kept."],
+		-- (One sentence, then a short line each: what goes back, and what this leaves alone.)
+		desc = table.concat({
+			L["Gives back everything Essentials took over from Daylight UI and the game."],
+			L["Your Own Missing Buffs goes back to Both."],
+			L["Replace Other XP Bars, Turn Off Daylight UI's Combat Text and Who Keeps Quest Sparkles go back to Daylight UI and the game."],
+			L["Not here: Loot Sparkles gives the game's settings back when you turn it off. Show Enemy Nameplates is the game's own switch."],
+		}, "\n"),
 		available = function()
 			for _, part in ipairs(ns.parts or {}) do
 				if type(part.Taken) == "function" then

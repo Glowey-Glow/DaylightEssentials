@@ -343,7 +343,9 @@ local function BlessingItems()
 	local items = {}
 	for _, c in ipairs(CLASSES) do
 		items[#items + 1] = { type = "dropdown", key = KEY .. ".bless_" .. c, label = names[c] or c,
-			values = values, order = BLESS_ORDER }
+			values = values, order = BLESS_ORDER,
+			tips = { { "auto", L["Follows Blessing (Paladins). Also used when another paladin's is on them, or you don't know this one yet."] },
+				{ "none", L["That class is offered no blessing."] } } }
 	end
 	return items
 end
@@ -389,7 +391,8 @@ local function FamilyItems()
 			set = function(v)
 				P.FamilySet(i, v)
 				return true
-			end }
+			end,
+			tips = { { "on", L["Always thank for it, however short."] }, { "off", L["Never thank for it."] } } }
 	end
 	return items
 end
@@ -405,7 +408,7 @@ P.page = { id = KEY, label = L["Buff Manners"],
 	desc = L["One click to buff players who buffed you, and others near you."],
 	groups = {
 		{ label = L["Buff Manners"],
-		  desc = L["Click the prompt, or press its key (Key Bindings, AddOns, Glowey's Essentials). Right-click it for Not Now and Never Offer. Hidden in a fight."],
+		  desc = L["Click a row to give its buff. The prompt hides while you fight."],
 		  items = {
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"] },
 			{ type = "toggle", key = KEY .. ".buffedYou", label = L["Show Who Buffed Me"],
@@ -415,11 +418,17 @@ P.page = { id = KEY, label = L["Buff Manners"],
 			  desc = L["Party or raid members missing your buff. Checked again at once on a ready check."] },
 			{ type = "dropdown", key = KEY .. ".nearby", label = L["Nearby Players"],
 			  values = { off = L["Off"], beside = L["Right Beside Me"], range = L["In Spell Range"] },
-			  desc = L["Passers-by missing your buff, seen through friendly nameplates and the mouse. Right Beside Me: about 10 yards. Friends and guildmates come first."] },
+			  desc = L["Offers your buff to passers-by who are missing it, friends and guildmates first."],
+			  tips = { { "off", L["Only who buffed you, your target and your group."] },
+				{ "beside", L["Players within about 10 yards of you."] },
+				{ "range", L["Anyone your buff can reach."] },
+				{ "row", L["Friendly nameplates on help it see more players."] } } },
 			{ type = "slider", key = KEY .. ".rows", label = L["Players Listed"], min = 1, max = MAX_ROWS, step = 1,
 			  desc = L["The most players the prompt lists at once, one row each. Click any row; its key gives the top row's buff."] },
 			{ type = "toggle", key = KEY .. ".busyHide", label = L["Disable When Busy"],
-			  desc = L["Lists nobody while more players than the number below want your buff, as in a crowded city. Your own rebuff still shows."] },
+			  desc = L["Lists nobody while more players than the number below want your buff."],
+			  tips = { { "on", L["Like in a crowded city. Your own rebuff still shows."] },
+				{ "off", L["Lists players however many want your buff."] } } },
 			{ type = "slider", key = KEY .. ".busyCount", label = L["Busy Above This Many Players"], min = 2, max = 40, step = 1,
 			  desc = L["Counts everyone the prompt would offer your buff to: who buffed you, your target, group and passers-by."],
 			  disabled = BusyOff },
@@ -430,19 +439,26 @@ P.page = { id = KEY, label = L["Buff Manners"],
 			{ type = "slider", key = KEY .. ".scale", label = L["Size"], min = 0.7, max = 2, step = 0.05, unit = "%" },
 			{ type = "dropdown", key = KEY .. ".grow", label = L["Rows Grow"],
 			  values = { down = L["Down"], up = L["Up"] }, order = { "down", "up" },
-			  desc = L["Where the rows after the top one go: under it, or over it. The top row, the one its key gives, stays where you put the prompt."] },
+			  desc = L["Which way more rows grow. The top row stays where you put the prompt."],
+			  tips = { { "down", L["New rows go under the top row."] }, { "up", L["New rows go above the top row."] } } },
 		} },
 		{ label = L["My Buffs"],
-		  desc = L["Mages give Arcane Intellect, Priests Fortitude, Druids Mark of the Wild, Paladins a blessing, Warlocks Unending Breath (only while you're swimming). Intellect, Wisdom and Divine Spirit only go to players who use mana."],
+		  desc = L["Your class's buffs. Intellect, Wisdom and Divine Spirit only go to players with mana."],
 		  items = {
 			{ type = "toggle", key = KEY .. ".selfTopUp", label = L["Rebuff Me When Missing or Low"],
-			  desc = L["When a buff you can cast is missing on you or running out, the prompt offers it on a row of its own: click it, or its key when it's on top, to cast it on yourself."] },
+			  desc = L["Offers to recast your own buff when it's missing or about to run out."],
+			  tips = { { "on", L["It gets a row of its own. Its key casts it while it's the top row."] },
+				{ "off", L["Only other players are offered."] } } },
 			{ type = "slider", key = KEY .. ".selfMinutes", label = L["Minutes Left to Rebuff Me"], min = 1, max = 10, step = 1,
 			  desc = L["In minutes. Never earlier than halfway through the buff."], disabled = SelfOff },
 			{ type = "dropdown", key = KEY .. ".selfBy", label = L["Your Own Missing Buffs"],
 			  values = { daylight = "Daylight UI", manners = L["Buff Manners"], both = L["Both"] },
 			  order = { "daylight", "manners", "both" },
-			  desc = L["Who reminds you of your own buffs. Daylight UI's Missing Buffs: Rebuff Me is turned off. Buff Manners' Rebuff Me: Daylight UI's reminders of these buffs are turned off for your whole Daylight UI profile (your other characters on it too), and for raid buffs so are its reminders about group members missing them (Buff Manners offers those itself). Both: each as you set it. What one turns off comes back when you pick again, or when Buff Manners or Rebuff Me is turned off."],
+			  desc = L["Which addon reminds you when your own buffs are missing."],
+			  tips = { { "daylight", L["Daylight UI's Missing Buffs reminds you. Rebuff Me is turned off."] },
+				{ "manners", L["Rebuff Me reminds you. Daylight UI's reminders for these buffs turn off on your whole Daylight UI profile."] },
+				{ "both", L["Each one reminds you as you set it."] },
+				{ "row", L["Pick again, or turn off Buff Manners or Rebuff Me, and they come back."] } },
 			  hidden = SelfByHidden },
 			-- Other languages: the spell and the class in the game's own words.
 			{ type = "toggle", key = KEY .. ".priestSpirit", label = ns.GameTagged("Divine Spirit (Priests)", 14752, "PRIEST") },
@@ -452,10 +468,12 @@ P.page = { id = KEY, label = L["Buff Manners"],
 			  desc = L["Tanks: only players given the tank role in your group."] },
 			{ type = "dropdown", key = KEY .. ".blessing", label = ns.GameTagged("Blessing (Paladins)", L["Blessing"], "PALADIN"),
 			  values = { kings = L["Kings First"], class = L["Wisdom or Might"] },
-			  desc = L["Kings First: Kings when you know it, else Wisdom or Might. Wisdom or Might: Might for warriors and rogues, Wisdom for the rest. Never over a blessing of yours already on them."] },
+			  desc = L["Which blessing to offer. Never over one of yours already on them."],
+			  tips = { { "kings", L["Kings when you know it, else Wisdom or Might."] },
+				{ "class", L["Might for warriors and rogues, Wisdom for everyone else."] } } },
 		} },
 		{ label = L["Thanks"],
-		  desc = L["For players who buffed you. When they already have all you can give, or your class has no buffs to give, the prompt shows who buffed you and offers a thank-you on its own: a /thank even with these off. Sent with the buff you give back only when switched on. Never in a dungeon or raid, except a whisper."],
+		  desc = L["How you thank players who buffed you. In a dungeon or raid, only a whisper is sent."],
 		  items = {
 			{ type = "toggle", key = KEY .. ".emote", label = L["Thank Them with /thank"],
 			  desc = L["Also with the buff you give back. A thank-you on its own is always a /thank (plus your line)."] },
@@ -463,8 +481,14 @@ P.page = { id = KEY, label = L["Buff Manners"],
 			  values = { off = L["Off"], say = L["Say"], whisper = L["Whisper"] } },
 			{ type = "dropdown", key = KEY .. ".line", label = L["What to Say"],
 			  values = { thanks = L["Thanks!"], name = L["Thank you, Name"], appreciated = L["Appreciated"], custom = L["Custom"] },
-			  desc = L["Thanks!: \"Thanks for the buff!\" Thank you, Name: \"Thank you, Glowey!\" Appreciated: \"Much appreciated!\" Custom: your own, typed with /manners line Your words ({name} for their name). Used when How to Thank is Say or Whisper."] },
-			{ type = "text", label = L["Only a buff that lasts 30 minutes or more earns a thank-you (Fortitude, Arcane Intellect, Mark of the Wild). Pick a buff below to always thank for it, even a short one, or to never thank for it."] },
+			  desc = L["The line you say or whisper when you thank someone."],
+			  -- (Only said with How to Thank on Say or Whisper: dimmed while it's Off.)
+			  disabled = function(get) return get(KEY .. ".say") == "off" end,
+			  tips = { { "thanks", L["Says \"Thanks for the buff!\""] },
+				{ "name", L["Says \"Thank you, Glowey!\" with their name."] },
+				{ "appreciated", L["Says \"Much appreciated!\""] },
+				{ "custom", L["Your own words: type /manners line Your words ({name} for their name)."] } } },
+			{ type = "text", label = L["Only buffs of 30 minutes or more earn a thank-you. Pick a buff below to change that."] },
 			{ type = "dropdown", label = L["Buff"],
 			  desc = L["Buffs players gave you this session, buffs on you now, and the ones on your lists."],
 			  default = function() return NO_PICK end,
@@ -489,7 +513,7 @@ P.page = { id = KEY, label = L["Buff Manners"],
 			  func = function() P.ClearNever() end },
 		} },
 		{ label = L["Buffs to Thank For"],
-		  desc = L["Switch a buff off to never thank for it, or on to always thank for it, whatever its length. Shared by all your characters."],
+		  desc = L["Always or never thank for each buff, on all your characters."],
 		  items = FamilyItems() },
 	} }
 
@@ -497,7 +521,7 @@ P.page = { id = KEY, label = L["Buff Manners"],
 -- group of the page can't be hidden, only its rows), after My Buffs.
 if IsPaladin() then
 	table.insert(P.page.groups, 3, { label = L["Blessing by Class"],
-		desc = L["The blessing each class gets from you. As Above follows Blessing (Paladins); None offers that class no blessing. When another paladin's is already on them, or you don't know it yet, As Above is used."],
+		desc = L["The blessing each class gets from you."],
 		items = BlessingItems() })
 end
 
@@ -974,6 +998,7 @@ end
 local frame, body     -- frame: what /dui unlock moves; body: the look
 local rows = {}       -- rows[i]: { icon, iconEdge, title, sub } painted in the body, top to bottom
 local holder          -- the secure part, laid over the body out of a fight
+local chooser         -- choosing a row with a controller (Choose.lua)
 local buttons = {}    -- buttons[i]: row i's secure button (1 is the one the key clicks)
 local W, H, ICON, PAD, GAP = 200, 40, 28, 6, 8
 local DEFAULT = { "CENTER", UIParent, "CENTER", 0, -170 }
@@ -1145,6 +1170,7 @@ local function PlaceButton()
 	if not l or not t or not body:IsVisible() or previewing or not offers[1] then
 		HideButtons(1)
 		placedAs = nil
+		if chooser then chooser.Sync(0, buttons) end
 		return
 	end
 	local s = body:GetEffectiveScale() / UIParent:GetEffectiveScale()
@@ -1184,6 +1210,8 @@ local function PlaceButton()
 			b:Hide()
 		end
 	end
+	-- Choosing with a controller (Choose.lua): every row on show is a stop.
+	if chooser then chooser.Sync(math.min(#offers, MAX_ROWS), buttons) end
 end
 
 local shownAs   -- the offers on show (who, which buff, why): painted again only when they change
@@ -1558,24 +1586,34 @@ local function NotNow(o)
 	LookSoon()
 end
 
-local function Menu(owner, o)
-	if not o or o.blank or not (MenuUtil and MenuUtil.CreateContextMenu) then return end
-	MenuUtil.CreateContextMenu(owner, function(_, root)
-		root:CreateTitle(o.reason == "self" and o.spell.name or o.name)
-		root:CreateButton(L["Not Now"], function() NotNow(o) end)
-		-- (Never Offer is for other players: your own rebuff has its switch on the page.)
-		if o.reason == "self" then return end
-		root:CreateButton(L["Never Offer %s"]:format(o.short or o.name), function()
-			Never(o.name, true)
-			Say(L["%s won't be offered again (/manners allow %s to undo)."]:format(o.short or o.name, o.name))
-		end)
+-- Never Offer for a row's player, with the line in chat that says how to undo it.
+local function NeverOffer(o)
+	if not o or o.blank or o.reason == "self" then return end
+	Never(o.name, true)
+	Say(L["%s won't be offered again (/manners allow %s to undo)."]:format(o.short or o.name, o.name))
+end
+
+-- A row's menu: title, items { { text, fn } ... }. The same for a right-click and for Y while
+-- choosing with a controller (Choose.lua draws it).
+local function MenuItems(o)
+	if not o or o.blank then return nil end
+	local items = { { L["Not Now"], function() NotNow(o) end } }
+	-- (Never Offer is for other players: your own rebuff has its switch on the page.)
+	if o.reason ~= "self" then
+		items[#items + 1] = { L["Never Offer %s"]:format(o.short or o.name), function() NeverOffer(o) end }
 		-- (A thank-you: its buff can go on Never Thank from here.)
 		if o.thanks and o.thankSpell then
-			root:CreateButton(L["Never Thank for %s"]:format(o.thankSpell), function()
+			items[#items + 1] = { L["Never Thank for %s"]:format(o.thankSpell), function()
 				P.ListSpell(o.thankSpell, o.thankSpellId, "never")
-			end)
+			end }
 		end
-	end)
+	end
+	return o.reason == "self" and o.spell.name or o.name, items
+end
+
+local function Menu(owner, o)
+	local title, items = MenuItems(o)
+	if title then ns.Choose.Menu(owner, title, items) end
 end
 
 -- A buff on the lists (mode "always" or "never"), or off them (mode nil). Who buffed you with a
@@ -1940,6 +1978,28 @@ local function Build()
 		buttons[i] = b
 	end
 
+	-- Buff Manners: Choose a Row (Key Bindings): the D-pad steps every row, A gives that row's
+	-- buff, Y opens its menu, B backs out. A child of the secure part, so choosing ends as a fight
+	-- hides it.
+	chooser = ns.Choose.New({
+		name = "DaylightEssentialsBuffMannersChoose",
+		parent = holder,
+		aWord = L["Give Buff"],
+		place = function(ring, i)
+			local b = buttons[i]
+			if not b or not b:IsVisible() then return false end
+			ring:SetPoint("TOPLEFT", b, "TOPLEFT", -2, 2)
+			ring:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 2, -2)
+		end,
+		under = function() return body end,
+		rowFrame = function(i) return buttons[i] end,
+		menu = function(i) return MenuItems(offers[i]) end,
+		who = function(i)
+			local o = offers[i]
+			return o and not o.blank and ((o.guid or o.name or "") .. ":" .. tostring(o.reason)) or nil
+		end,
+	})
+
 	frame:SetPoint(unpack(DEFAULT))
 	ns.me.RegisterMover(frame, KEY, L["Buff Prompt"], DEFAULT)
 	-- Comes up with DaylightUI's fade-in on login and /reload (the inner box: the frame's own alpha is left alone).
@@ -1985,11 +2045,17 @@ end
 local notNowKey = CreateFrame("Button", "DaylightEssentialsBuffMannersNotNow", UIParent)
 notNowKey:Hide()
 notNowKey:SetScript("OnClick", function() NotNow(offers[1]) end)
+-- Never Offer for the top row's player, the same way (your own rebuff has none: nothing happens).
+local neverKey = CreateFrame("Button", "DaylightEssentialsBuffMannersNever", UIParent)
+neverKey:Hide()
+neverKey:SetScript("OnClick", function() NeverOffer(offers[1]) end)
 
 -- The key bindings' words (Key Bindings, AddOns).
 _G.BINDING_HEADER_DAYLIGHTESSENTIALS = "Glowey's Essentials"
 _G["BINDING_NAME_CLICK DaylightEssentialsBuffMannersButton:LeftButton"] = L["Buff Manners: Give the Offered Buff"]
 _G["BINDING_NAME_CLICK DaylightEssentialsBuffMannersNotNow:LeftButton"] = L["Buff Manners: Not Now"]
+_G["BINDING_NAME_CLICK DaylightEssentialsBuffMannersNever:LeftButton"] = L["Buff Manners: Never Offer"]
+_G["BINDING_NAME_CLICK DaylightEssentialsBuffMannersChoose:LeftButton"] = L["Buff Manners: Choose a Row"]
 
 function P.Login()
 	local _, token = UnitClass("player")

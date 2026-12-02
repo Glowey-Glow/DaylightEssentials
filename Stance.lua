@@ -178,7 +178,8 @@ P.page = { id = KEY, label = L["Stance / Aura / Form"],
 	groups = {
 		{ label = L["Stance / Aura / Form"], items = {
 			{ type = "toggle", key = KEY .. ".player", label = L["On My Player Frame"],
-			  desc = L["Adds it to your player frame as one of Daylight UI's extra texts, in white like its own. Move it in Frames, Player, with Design mode on."] },
+			  desc = L["Adds it to your player frame as a white text."],
+			  tips = { { "on", L["Move it in Frames, Player, with Design mode on."] } } },
 			{ type = "dropdown", key = KEY .. ".spot", label = L["Position"], values = SPOT_LABELS, order = SPOT_ORDER,
 			  desc = L["Where it sits on your player frame, or just outside it."], disabled = off },
 			{ type = "slider", key = KEY .. ".size", label = L["Text Size"], min = 6, max = 30, step = 1, disabled = off },

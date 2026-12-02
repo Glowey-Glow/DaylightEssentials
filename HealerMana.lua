@@ -61,7 +61,10 @@ P.page = { id = KEY, label = L["Healer Mana"],
 		} },
 		{ label = L["Set Healer"], items = {
 			{ type = "toggle", key = KEY .. ".allClasses", label = L["Show All Healing Classes"],
-			  desc = L["Players the group gave the healer role (the group finder or a role check) are always the healers. When the group has set no roles: on lists every priest, druid, shaman and paladin; off lists only players given the healer role."] },
+			  desc = L["With no roles set, lists every priest, druid, shaman and paladin as a healer."],
+			  tips = { { "on", L["Every healing class, until the group sets roles."] },
+				{ "off", L["Only players given the healer role."] },
+				{ "row", L["Players given the healer role always show."] } } },
 		} },
 		{ label = L["Look"], items = {
 			{ type = "toggle", key = KEY .. ".colorByMana", label = L["Color Mana Percent"],

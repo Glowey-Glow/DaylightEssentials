@@ -203,7 +203,10 @@ P.page = { id = KEY, label = L["Enemy Nearby"],
 		{ label = L["Enemy Nearby"], items = {
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"] },
 			{ type = "toggle", label = L["Show Enemy Nameplates"],
-			  desc = L["The game's own setting (V by default). The list sees players through their nameplates, your target, focus and mouseover, so enemy nameplates have to be shown. It can't be switched in a fight. Move the list with /dui unlock."],
+			  desc = L["The game's enemy nameplates (key V). The list needs them to see players."],
+			  tips = { { "on", L["Players show through their nameplates, your target, focus and mouseover."] },
+				{ "off", L["Only your target, focus and mouseover are seen."] },
+				{ "row", L["Can't be switched during a fight."] } },
 			  get = PlatesShown, set = ShowPlates },
 			{ type = "toggle", key = KEY .. ".inInstances", label = L["Display in Battlegrounds and Dungeons"],
 			  desc = L["Off: the list rests while you're inside an instance."], disabled = Off },
@@ -240,7 +243,7 @@ P.page = { id = KEY, label = L["Enemy Nearby"],
 			  desc = L["Daylight UI's glow runs round the alert, in its color, while it's up."] },
 		} },
 		{ label = L["Kill on Sight"], items = {
-			{ type = "text", label = L["Right-click a name in the list to add or remove it, or type /kos add Name, /kos remove Name or /kos list. The list is shared by all your characters; its names show in red, with a mark."] },
+			{ type = "text", label = L["Right-click a name in the list (Y while choosing) to add or take it off. Shared by all your characters."] },
 			{ type = "text", label = function()
 				local names = KosNames()
 				if #names == 0 then return L["On the list: nobody yet."] end
@@ -496,6 +499,7 @@ end
 
 local overlays = {}
 local version, placedVersion = 0, -1   -- version: bumped whenever the list's names or order change
+local chooser                          -- choosing a name with a controller (Choose.lua)
 
 -- The secure buttons wait for the fight's end (heard even with the part switched off meanwhile).
 local function Pending()
@@ -551,7 +555,11 @@ local function PlaceOverlays()
 	for i = n + 1, #overlays do
 		overlays[i]:Hide()
 		overlays[i].key = nil
+		-- (Its key, Target the Top Name, reaches a hidden button too: it targets nobody now.)
+		overlays[i]:SetAttribute("macrotext1", "")
 	end
+	-- Choosing with a controller (Choose.lua): these n rows are its stops.
+	if chooser then chooser.Sync(n, overlays) end
 end
 
 local placeQueued = false
@@ -827,39 +835,38 @@ end
 -- Right-click menu
 -- ---------------------------------------------------------------------------------------------
 
-function P.Menu(owner, key)
+-- A name's menu: { title, items { { text, fn } ... } }. The same for a right-click and for Y while
+-- choosing with a controller (Choose.lua draws it). What can't run in a fight is left out then.
+local function MenuItems(key)
 	local e = byKey[key]
-	if not e then return end
+	if not e then return nil end
 	local name = e.name
-	local kos = IsKos(name)
-	if MenuUtil and MenuUtil.CreateContextMenu then
-		MenuUtil.CreateContextMenu(owner, function(_, root)
-			root:CreateTitle(name)
-			if kos then
-				root:CreateButton(L["Take Off Kill on Sight"], function() KosRemove(name) end)
-			else
-				root:CreateButton(L["Add to Kill on Sight"], function() KosAdd(name) end)
-			end
-			if not InCombatLockdown() then
-				root:CreateButton(L["Take Off This List"], function()
-					if InCombatLockdown() or not byKey[key] then return end
-					for i, x in ipairs(list) do
-						if x.key == key then
-							table.remove(list, i)
-							break
-						end
-					end
-					byKey[key] = nil
-					version = version + 1
-					Paint()
-				end)
-			end
-		end)
-	elseif kos then
-		KosRemove(name)
+	local items = {}
+	if IsKos(name) then
+		items[#items + 1] = { L["Take Off Kill on Sight"], function() KosRemove(name) end }
 	else
-		KosAdd(name)
+		items[#items + 1] = { L["Add to Kill on Sight"], function() KosAdd(name) end }
 	end
+	if not InCombatLockdown() then
+		items[#items + 1] = { L["Take Off This List"], function()
+			if InCombatLockdown() or not byKey[key] then return end
+			for i, x in ipairs(list) do
+				if x.key == key then
+					table.remove(list, i)
+					break
+				end
+			end
+			byKey[key] = nil
+			version = version + 1
+			Paint()
+		end }
+	end
+	return name, items
+end
+
+function P.Menu(owner, key)
+	local head, items = MenuItems(key)
+	if head then ns.Choose.Menu(owner, head, items) end
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -953,12 +960,33 @@ local function Build()
 	alertFrame:HookScript("OnHide", function(self) ns.Glow(self, false) end)
 	ns.me.RegisterMover(alertFrame, KEY .. "Alert", L["Enemy Alert"], ALERT_HOME)
 
+	-- Enemy Nearby: Choose a Name (Key Bindings): the D-pad steps the names that have a target
+	-- button (in a fight, the ones listed before it), A targets, Y opens the menu, B backs out.
+	chooser = ns.Choose.New({
+		name = "DaylightEssentialsEnemyNearbyChoose",
+		aWord = L["Target"],
+		place = function(ring, i)
+			local row = rows[i]
+			if not row or not row:IsVisible() then return false end
+			ring:SetPoint("TOPLEFT", row, "TOPLEFT", -2, 2)
+			ring:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 2, -2)
+		end,
+		under = function() return body end,
+		rowFrame = function(i) return rows[i] end,
+		menu = function(i) return MenuItems(overlays[i] and overlays[i].key) end,
+		who = function(i) return overlays[i] and overlays[i].key end,
+	})
+
 	ns.me.RegisterTestPart(KEY, L["Enemies Nearby"])
 	ns.me.RegisterCommand("kos", Command, L["kos add|remove|list Name: your Kill on Sight list"])
 	-- Its own command too, with no "/dui" in front (the /dui one stays for macros made before).
 	_G.SLASH_GLOWEYKOS1 = "/kos"
 	_G.SlashCmdList.GLOWEYKOS = function(msg) Command(msg or "") end
 end
+
+-- The key bindings' words (Key Bindings, AddOns; the header: BuffManners.lua).
+_G["BINDING_NAME_CLICK DaylightEssentialsEnemyNearbyChoose:LeftButton"] = L["Enemy Nearby: Choose a Name"]
+_G["BINDING_NAME_CLICK DaylightEssentialsEnemyNearbyButton1:LeftButton"] = L["Enemy Nearby: Target the Top Name"]
 
 function P.Login()
 	Build()
