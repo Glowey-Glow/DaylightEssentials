@@ -74,6 +74,13 @@ function ns.Pop(word)
 	return "|cffffd100" .. tostring(word) .. "|r"
 end
 
+-- A command's choices in one line ("thank|nothank|unlist"): each bar doubled, so the game draws a
+-- bar. A lone one starts an escape: |n is a new line, |r ends a color, |a ends an icon, |c starts
+-- one, so "add|remove" showed "addemove". For lines with no color codes of their own.
+function ns.Bars(text)
+	return (tostring(text):gsub("|", "||"))
+end
+
 -- A box of ours in DaylightUI's window shell: its background at DaylightUI's window opacity, or at
 -- its part's own ("<key>.opacity") with that part's "Use DaylightUI's opacity" off (each part with
 -- a box has the two on its page: Options.lua adds them). extra: the shell's other opts

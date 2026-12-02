@@ -2085,7 +2085,7 @@ local function Command(rest)
 		end
 		P.Clear(r)
 	else
-		Say(L["/halo edit: fill the slots. /halo key: set the key. /halo clear [shift|alt|ctrl]: empty a Halo. /halo check: what reaches Halo now."])
+		Say(ns.Bars(L["/halo edit: fill the slots. /halo key: set the key. /halo clear [shift|alt|ctrl]: empty a Halo. /halo check: what reaches Halo now."]))
 	end
 end
 
@@ -2138,7 +2138,7 @@ function P.Login()
 		pcall(events.RegisterEvent, events, e)
 	end
 	for e in pairs(PAD_EVENTS) do pcall(events.RegisterEvent, events, e) end
-	ns.me.RegisterCommand("halo", Command, L["halo edit|key|clear|check: Halo action rings"])
+	ns.me.RegisterCommand("halo", Command, ns.Bars(L["halo edit|key|clear|check: Halo action rings"]))
 	-- Its own command too, with no "/dui" in front (the /dui one stays for macros made before).
 	_G.SLASH_GLOWEYHALO1 = "/halo"
 	_G.SlashCmdList.GLOWEYHALO = function(msg) Command(msg or "") end

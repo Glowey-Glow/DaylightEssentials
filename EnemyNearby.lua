@@ -978,7 +978,7 @@ local function Build()
 	})
 
 	ns.me.RegisterTestPart(KEY, L["Enemies Nearby"])
-	ns.me.RegisterCommand("kos", Command, L["kos add|remove|list Name: Kill on Sight list"])
+	ns.me.RegisterCommand("kos", Command, ns.Bars(L["kos add|remove|list Name: Kill on Sight list"]))
 	-- Its own command too, with no "/dui" in front (the /dui one stays for macros made before).
 	_G.SLASH_GLOWEYKOS1 = "/kos"
 	_G.SlashCmdList.GLOWEYKOS = function(msg) Command(msg or "") end

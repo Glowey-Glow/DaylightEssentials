@@ -1785,7 +1785,7 @@ local function Command(rest)
 	elseif word == "thank" or word == "nothank" or word == "unlist" then
 		local name, id = ResolveSpell(arg)
 		if not name then
-			Say(L["/manners thank|nothank|unlist Buff (name, link or spell ID)."])
+			Say(ns.Bars(L["/manners thank|nothank|unlist Buff (name, link or spell ID)."]))
 		else
 			P.ListSpell(name, id, word == "thank" and "always" or word == "nothank" and "never" or nil)
 		end
@@ -1803,7 +1803,7 @@ local function Command(rest)
 			Say(L["line set: %s. To use it: %s in What to Say."]:format(text, ns.Pop(L["Custom"])))
 		end
 	else
-		Say(L["/manners never|allow Name, /manners list, /manners line Words, /manners thank|nothank|unlist Buff, /manners spells."])
+		Say(ns.Bars(L["/manners never|allow Name, /manners list, /manners line Words, /manners thank|nothank|unlist Buff, /manners spells."]))
 	end
 end
 
@@ -2007,7 +2007,7 @@ local function Build()
 	ns.me.RegisterTestPart(KEY, L["Buff Prompt"])
 	-- When the prompt is moved (a profile, the mover), the secure part follows it.
 	hooksecurefunc(frame, "SetPoint", function() LookSoon() end)
-	ns.me.RegisterCommand("manners", Command, L["manners never|allow|list Name, manners line Words: Buff Manners"])
+	ns.me.RegisterCommand("manners", Command, ns.Bars(L["manners never|allow|list Name, manners line Words: Buff Manners"]))
 	-- Its own command too, with no "/dui" in front (the /dui one stays for macros made before).
 	_G.SLASH_GLOWEYMANNERS1 = "/manners"
 	_G.SlashCmdList.GLOWEYMANNERS = function(msg) Command(msg or "") end
