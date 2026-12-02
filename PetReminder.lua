@@ -28,17 +28,16 @@ P.defaults = {
 }
 
 P.page = { id = KEY, label = L["Pet Reminder"],
-	desc = L["For hunters and warlocks: a warning while your pet is missing or passive."],
+	desc = L["Hunters and warlocks: warns while the pet is missing or passive."],
 	groups = {
 		{ label = L["Pet Reminder"], items = {
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"] },
 			{ type = "toggle", key = KEY .. ".missing", label = L["Pet Missing"],
-			  desc = L["Not for a warlock under Demonic Sacrifice's buff (the demon given up on purpose)."] },
+			  desc = L["Not under Demonic Sacrifice."] },
 			{ type = "toggle", key = KEY .. ".passive", label = L["Pet on Passive"] },
-			{ type = "toggle", key = KEY .. ".notResting", label = L["Mute in Towns and Inns"],
-			  desc = L["No warning while you're resting."] },
+			{ type = "toggle", key = KEY .. ".notResting", label = L["Mute in Towns and Inns"] },
 			{ type = "toggle", key = KEY .. ".glow", label = L["Glow"],
-			  desc = L["Daylight UI's glow runs round the warning while it shows."] },
+			  desc = L["Daylight UI's glow around the warning."] },
 			{ type = "slider", key = KEY .. ".scale", label = L["Size"], min = 0.7, max = 2, step = 0.05, unit = "%" },
 		} },
 	} }

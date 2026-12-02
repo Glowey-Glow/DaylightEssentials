@@ -24,18 +24,18 @@ P.defaults = {
 }
 
 P.page = { id = KEY, label = L["Combat Timer"],
-	desc = L["How long you've been fighting."],
+	desc = L["Fight length."],
 	groups = {
 		{ label = L["Combat Timer"], items = {
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"] },
 			{ type = "slider", key = KEY .. ".hold", label = L["Display Time After Combat"], min = 0, max = 15, step = 1,
-			  desc = L["Seconds the fight's length stays after it ends. 0 hides it at once."] },
+			  desc = L["Seconds shown after the fight. 0: hides at once."] },
 			{ type = "toggle", key = KEY .. ".tenths", label = L["Tenths of a Second"],
 			  desc = L["1:23.4 instead of 1:23."] },
 		} },
 		{ label = L["Look"], items = {
 			{ type = "toggle", key = KEY .. ".ground", label = L["Show Background"],
-			  desc = L["The timer on a small Daylight UI window. Off: the time alone."] },
+			  desc = L["A small Daylight UI window behind the timer. Off: time only."] },
 			{ type = "slider", key = KEY .. ".scale", label = L["Size"], min = 0.7, max = 2, step = 0.05, unit = "%" },
 		} },
 	} }

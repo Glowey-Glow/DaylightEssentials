@@ -223,7 +223,7 @@ local function KindItems()
 				if GlintsOff(get) then return true end
 				return prof ~= nil and get(KEY .. ".ownProfessions") ~= false and not KnowsProfession(prof)
 			end,
-			desc = prof and L["Only for a character who knows the profession, while Only Your Professions is on."] or nil }
+			desc = prof and L["Only if the character knows the profession, while %s is on."]:format(ns.Pop(L["Only Known Professions"])) or nil }
 		items[#items + 1] = { type = "color", key = KEY .. "." .. k.key .. "Color", label = k.label,
 			disabled = function(get) return GlintsOff(get) or get(KEY .. "." .. k.key) ~= true end }
 	end
@@ -231,23 +231,23 @@ local function KindItems()
 end
 
 P.page = { id = KEY, label = L["Loot Sparkles"],
-	desc = L["Quest items, herbs, ore and corpses with loot sparkle as you near them."],
+	desc = L["Quest items, herbs, ore and lootable corpses sparkle as you near them."],
 	groups = {
 		{ label = L["Loot Sparkles"], items = {
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"],
-			  desc = L["Changes two of the game's settings while on and puts them back when off."],
+			  desc = L["Changes 2 game settings while on; restores them when off."],
 			  tips = { { "row", L["The quest loot sparkle and the interact key's soft targeting."] } } },
 		} },
 		{ label = L["Quest Items"], items = {
 			{ type = "toggle", key = KEY .. ".quest", label = L["Keep Quest Items Sparkling"],
 			  disabled = function(get) return get(KEY .. ".enabled") ~= true end,
-			  desc = L["Keeps the game's sparkle on quest items you can loot, even after a graphics preset."],
+			  desc = L["Keeps the game's sparkle on lootable quest items, even after a graphics preset."],
 			  tips = { { "on", L["Quest givers sparkle too: the game has one setting for both."] },
-				{ "off", L["May only show after you restart the game."] } } },
+				{ "off", L["May need a game restart."] } } },
 			{ type = "toggle", key = KEY .. ".outlineOff", label = L["Outline Off Too"], disabled = QuestOff,
 			  desc = L["The game shows its pointer outline or the quest sparkle, never both."],
-			  tips = { { "on", L["The outline is off, so the sparkle always shows."] },
-				{ "off", L["Your outline setting stays."] } } },
+			  tips = { { "on", L["Outline off; the sparkle always shows."] },
+				{ "off", L["Outline setting unchanged."] } } },
 			-- (A choice naming both addons, not a switch whose "on" could be misread. Still saved
 			-- as the takeQuest switch: Essentials is true, Daylight UI false.)
 			{ type = "dropdown", label = L["Who Keeps Quest Sparkles"],
@@ -260,8 +260,8 @@ P.page = { id = KEY, label = L["Loot Sparkles"],
 				pcall(ns.DUI.Set, ns.DUI, ADDON, KEY .. ".takeQuest", v == "essentials")
 				return true
 			  end,
-			  desc = L["Daylight UI's Show Quest Item Sparkles does this too. Pick which one keeps them."],
-			  tips = { { "daylight", L["Daylight UI keeps them while its own switch is on."] },
+			  desc = L["Daylight UI's Show Quest Item Sparkles does this too. Pick one."],
+			  tips = { { "daylight", L["Kept while its own switch is on."] },
 				{ "essentials", L["Daylight UI's switch is off until you log out or pick again."] } } },
 		} },
 		{ label = L["Herbs, Ore and More"], items = {
@@ -269,29 +269,29 @@ P.page = { id = KEY, label = L["Loot Sparkles"],
 			  disabled = function(get) return get(KEY .. ".enabled") ~= true end,
 			  desc = L["Glints on the herb, vein, corpse or chest the interact key would use."],
 			  tips = { { "on", L["Turns the game's interact key on."] },
-				{ "row", L["A color for each kind, gray while you can't use it yet."] } } },
+				{ "row", L["A color per kind; gray until usable."] } } },
 			{ type = "text", hidden = function() return not companion end,
-			  label = L["Forever Loot Sparkles - Herbs & Ores does this too. Turn it off in your addon list to use these."] },
-			{ type = "toggle", key = KEY .. ".ownProfessions", label = L["Only Your Professions"], disabled = GlintsOff,
-			  desc = L["Herbs, ore and corpses to skin sparkle only for a character who knows Herbalism, Mining or Skinning."] },
+			  label = L["Forever Loot Sparkles - Herbs & Ores does this too. Disable it in the addon list to use these."] },
+			{ type = "toggle", key = KEY .. ".ownProfessions", label = L["Only Known Professions"], disabled = GlintsOff,
+			  desc = L["Herbs, ore and skinnable corpses need Herbalism, Mining or Skinning."] },
 		} },
 		{ label = L["Kinds"], items = KindItems() },
 		{ label = L["Look"], items = {
 			{ type = "slider", key = KEY .. ".tint", label = L["Color Strength"], min = 0, max = 1, step = 0.05, unit = "%",
-			  disabled = GlintsOff, desc = L["How strongly the glints show their color, so they stay seen on snow and sand. 0 is a plain glow."] },
+			  disabled = GlintsOff, desc = L["Higher shows better on snow and sand. 0: plain glow."] },
 			{ type = "toggle", key = KEY .. ".hidePlate", label = L["Hide the Name Under It"], disabled = GlintsOff,
-			  desc = L["The nameplate the glints hang on (its name, a corpse's empty bar) is see-through, so only the sparkle shows."] },
+			  desc = L["Hides the name or empty bar under the glints; only the sparkle shows."] },
 			{ type = "toggle", key = KEY .. ".hideIcon", label = L["Hide the Interact Icon"], disabled = GlintsOff,
-			  desc = L["The game's small icon over a sparkling thing (a pickaxe, a leaf, a hand) is hidden too."] },
+			  desc = L["The game's small pickaxe, leaf or hand icon."] },
 		} },
 		{ label = L["Safe Self-Cast"], items = {
 			{ type = "dropdown", key = KEY .. ".safeCast", label = L["Pause the Interact Key"], disabled = GlintsOff,
 			  values = { off = L["Never"], combat = L["In a Fight"], units = L["Near Units Too"] },
 			  order = { "off", "combat", "units" },
-			  desc = L["Pauses the interact key so a spell with no target can't land on what it picked."],
-			  tips = { { "off", L["The interact key is never paused."] },
-				{ "combat", L["Paused while you fight."] },
-				{ "units", L["Also paused near a player or unit with nothing to offer, until you move. Never for vendors, trainers or quest givers."] } } },
+			  desc = L["So a spell with no target can't land on what the interact key picked."],
+			  tips = { { "off", L["Never paused."] },
+				{ "combat", L["Paused in combat."] },
+				{ "units", L["Also near players or units with nothing to offer, until you move. Not vendors, trainers or quest givers."] } } },
 		} },
 	} }
 

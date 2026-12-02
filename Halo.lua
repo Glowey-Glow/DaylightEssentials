@@ -102,31 +102,30 @@ P.defaults = {
 }
 
 -- (The More Halos switches' tips, the same for each: Options.lua reads them.)
-local MORE_TIPS = { { "on", L["Fill it on its tab in Edit Halos. It has its own Key Bindings entry too."] },
+local MORE_TIPS = { { "on", L["Fill it on its Edit Halos tab. Own Key Bindings entry too."] },
 	{ "off", L["That key opens the base Halo (so does an empty one)."] } }
 
 P.page = { id = KEY, label = L["Halo"],
-	desc = L["Hold a key for a Halo of your actions; point, let go, and it fires."],
+	desc = L["Hold a key for a ring of actions; point and let go to use one."],
 	groups = {
 		{ label = L["Halo"],
-		  desc = L["Hold Halo's key, point at an action and let go to use it."],
 		  items = {
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"],
-			  tips = { { "on", L["Let go in the middle to close it without using anything."] } } },
+			  tips = { { "on", L["Let go in the middle: closes, nothing used."] } } },
 			{ type = "button", label = L["Set Key"],
-			  desc = L["Press the key you want for Halo. A mouse's middle or side button works too."],
-			  tips = { { "row", L["Escape cancels, Clear takes it off. Also under Key Bindings, AddOns, Glowey's Essentials."] },
+			  desc = L["Press a key, or a middle or side mouse button."],
+			  tips = { { "row", L["Escape cancels, Clear removes it. Also in Key Bindings > AddOns > Glowey's Essentials."] },
 				{ "row", L["Shift, Alt and Ctrl are added for the Halos below."] } },
 			  func = function() P.KeyBox(true) end },
 			{ type = "button", label = L["Edit Halos"],
 			  desc = L["Drag spells, items or macros onto each Halo's slots."],
-			  tips = { { "row", L["Right-click a slot to empty it. Kept for this character. Also /halo edit."] },
+			  tips = { { "row", L["Right-click a slot: empty. Per character. Also /halo edit."] },
 				{ "row", L["A macro on a Shift, Alt or Ctrl Halo sees that key held."] } },
 			  func = function() P.Edit(true) end },
 			{ type = "slider", key = KEY .. ".count", label = L["Slots"], min = 2, max = MAX, step = 1,
-			  desc = L["How many slots each Halo has to fill. Empty ones aren't shown in the Halo."] },
+			  desc = L["Per Halo. Empty slots are hidden."] },
 			{ type = "button", label = L["Clear Base Halo"],
-			  desc = L["Takes everything off the base Halo, for this character."],
+			  desc = L["Empties the base Halo, this character only."],
 			  func = function() P.Clear(1) end },
 			-- (Each modifier's own; dimmed while that Halo is off.)
 			{ type = "button", label = L["Clear Shift Halo"], func = function() P.Clear(2) end,
@@ -137,17 +136,17 @@ P.page = { id = KEY, label = L["Halo"],
 			  disabled = function(get) return get(KEY .. ".ctrl") ~= true end },
 		} },
 		{ label = L["More Halos"],
-		  desc = L["Hold Shift, Alt or Ctrl with Halo's key to open another Halo, in a fight too."],
+		  desc = L["Shift, Alt or Ctrl + Halo's key opens another Halo, in combat too."],
 		  items = {
 			{ type = "toggle", key = KEY .. ".shift", label = L["Shift Halo"], tips = MORE_TIPS },
 			{ type = "toggle", key = KEY .. ".alt", label = L["Alt Halo"], tips = MORE_TIPS },
 			{ type = "toggle", key = KEY .. ".ctrl", label = L["Ctrl Halo"], tips = MORE_TIPS },
 		} },
 		{ label = L["Colors"],
-		  desc = L["Each Halo's color, on the rim around its icons, the one you point at and its label, so you can tell which Halo is open."],
+		  desc = L["Color of each Halo's rim, pointed icon and label: shows which Halo is open."],
 		  items = {
-			{ type = "toggle", key = KEY .. ".baseAccent", label = L["Base Halo in My Accent"],
-			  desc = L["The base Halo follows your Daylight UI accent color."] },
+			{ type = "toggle", key = KEY .. ".baseAccent", label = L["Base Halo in Accent Color"],
+			  desc = L["Daylight UI's accent color."] },
 			{ type = "color", key = KEY .. ".colorBase", label = L["Base Halo"],
 			  disabled = function(get) return get(KEY .. ".baseAccent") ~= false end },
 			{ type = "color", key = KEY .. ".colorShift", label = L["Shift Halo"] },
@@ -157,26 +156,27 @@ P.page = { id = KEY, label = L["Halo"],
 		{ label = L["Look"], items = {
 			{ type = "dropdown", key = KEY .. ".layout", label = L["Layout"],
 			  values = { ring = L["Ring"], bar = L["Bar"] },
-			  desc = L["Ring: the slots around the middle. Bar: the slots in a row; move the mouse up onto one, scroll, or step with the D-pad."] },
+			  tips = { { "ring", L["Slots around the middle."] },
+				{ "bar", L["Slots in a row: point up at one, scroll, or step with the D-pad."] } } },
 			{ type = "toggle", key = KEY .. ".padBar", label = L["Bar With a Controller"],
-			  desc = L["With a controller, Halo opens as a bar in the middle of the screen."],
-			  tips = { { "on", L["D-pad or LB / RB steps, let go to use it, B closes it."] },
-				{ "off", L["It opens as Layout says."] } } },
+			  desc = L["With a controller: a bar mid-screen."],
+			  tips = { { "on", L["D-pad or LB / RB steps, let go to use, B closes."] },
+				{ "off", L["Follows Layout."] } } },
 			{ type = "dropdown", key = KEY .. ".shape", label = L["Shape"],
 			  values = { ring = L["Circle"], arc = L["Arc"] },
-			  desc = L["Circle: all the way around, the first slot at the top. Arc: a half circle over the middle, left to right."],
+			  tips = { { "ring", L["All the way around, first slot at the top."] },
+				{ "arc", L["A half circle over the middle, left to right."] } },
 			  disabled = function(get) return get(KEY .. ".layout") == "bar" end },
 			{ type = "dropdown", key = KEY .. ".opens", label = L["Opens"],
 			  values = { cursor = L["Around Cursor"], center = L["Screen Center"] } },
 			{ type = "slider", key = KEY .. ".radius", label = L["Halo Size"], min = 50, max = 220, step = 5, unit = "px",
-			  desc = L["From the middle of the Halo to the middle of each icon."] },
+			  desc = L["Center to each icon's center."] },
 			{ type = "slider", key = KEY .. ".iconSize", label = L["Icon Size"], min = 20, max = 72, step = 1, unit = "px" },
 			{ type = "toggle", key = KEY .. ".names", label = L["Text in Middle"],
-			  desc = L["The name of the action you point at, in the middle of the Halo."] },
+			  desc = L["The name of the action pointed at."] },
 			{ type = "toggle", key = KEY .. ".dim", label = L["Dim Icon on Cooldown"],
-			  desc = L["Spells cooling down or out of reach (no mana, no rage) and items you have none of."] },
-			{ type = "toggle", key = KEY .. ".cdTime", label = L["Cooldown Time on Icon"],
-			  desc = L["The time left on a spell or item that is cooling down, on its icon."] },
+			  desc = L["Spells on cooldown or short of mana or rage; items not in bags."] },
+			{ type = "toggle", key = KEY .. ".cdTime", label = L["Cooldown Time on Icon"] },
 		} },
 	} }
 
@@ -1306,7 +1306,7 @@ end
 local function Take(key)
 	if InCombatLockdown() then return end
 	if MODIFIERS[key] then
-		box.msg:SetText(L["Shift, Alt and Ctrl can't be the key on their own: held with it, they open the other Halos."])
+		box.msg:SetText(L["Shift, Alt and Ctrl can't be the key alone: held with it, they open the other Halos."])
 		ns.Host.Ink(box.msg, "WARN")
 		BoxLayout()
 		return
@@ -1315,9 +1315,9 @@ local function Take(key)
 	if SaveKey(key) then
 		local note = L["the key is now %s."]
 		if type(was) == "string" and was ~= "" and not Ours(was) then
-			note = L["the key is now %s. (it was bound to something else, which comes back if you clear Halo's key)"]
+			note = L["the key is now %s. Its old binding returns if Halo's key is cleared."]
 		end
-		Say(note:format(KeyText(key) or key))
+		Say(note:format(ns.Pop(KeyText(key) or key)))
 		P.KeyBox(false)
 	end
 end
@@ -1343,7 +1343,7 @@ local function BuildBox()
 	ns.Host.Ink(box.game, "LABEL")
 	box.help = API.Text(box, "small", "LEFT")
 	box.help:SetPoint("TOPLEFT", box.game, "BOTTOMLEFT", 0, -6)
-	box.help:SetText(L["Press the key you want, or click here with the mouse's middle or a side button. Escape cancels."])
+	box.help:SetText(L["Press a key, or click here with a middle or side mouse button. Escape cancels."])
 	ns.Host.Ink(box.help, "TEXT")
 	box.msg = API.Text(box, "small", "LEFT")
 	box.msg:SetPoint("TOPLEFT", box.help, "BOTTOMLEFT", 0, -6)
@@ -1356,7 +1356,7 @@ local function BuildBox()
 	box.clear:SetScript("OnClick", function()
 		if InCombatLockdown() then return end
 		if SaveKey("") then
-			Say(L["Halo's own key is cleared (a key set under Key Bindings still works)."])
+			Say(L["Halo's key cleared (a Key Bindings key still works)."])
 			P.KeyBox(false)
 		end
 	end)
@@ -1386,7 +1386,7 @@ end
 
 function P.KeyBox(show)
 	if show and InCombatLockdown() then
-		Say(L["the key can be set out of a fight."])
+		Say(L["set the key after the fight."])
 		return
 	end
 	if show then
@@ -1827,13 +1827,13 @@ local function EditLayout()
 	if editRing == 1 or G(RINGS[editRing].key) == true then
 		if PadUI() then
 			-- A controller can't drag: A chooses from the list, Y empties.
-			editor.hint:SetText(L["%s on a slot chooses its action, %s empties it."]:format(
+			editor.hint:SetText(L["%s on a slot: choose. %s: empty."]:format(
 				Glyph(StepKey({ "GAMEPAD_FACE_BOTTOM", "PAD1" })), Glyph(StepKey({ "GAMEPAD_FACE_TOP", "PAD4" }))))
 		else
 			editor.hint:SetText(L["Drag in spells, items, macros, mounts or pets. Right-click to empty."])
 		end
 	else
-		editor.hint:SetText(L["%s is off: turn it on on Halo's page to use it."]:format(RINGS[editRing].name))
+		editor.hint:SetText(L["%s is off: turn it on on Halo's page."]:format(ns.Pop(RINGS[editRing].name)))
 	end
 	local need = math.ceil(ns.TextWidth(editor.hint) or 0) + 24
 	editor:SetSize(math.max(size, tabsW, need), size + TOP - 8 + 10)
@@ -1876,7 +1876,7 @@ local function EditLayout()
 				t:SetScript("OnEnter", function(self)
 					local a = Slots(editRing)[self.slot]
 					ns.Host.Tip(self, a and Label(a) or L["Slot %d"]:format(self.slot),
-						a and L["Right-click to empty it. Drop something else to swap it."]
+						a and L["Right-click: empty. Drop another to swap."]
 						or L["Drag a spell, item, macro, mount or pet here."], L["Click to choose from a list."])
 				end)
 				t:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1946,11 +1946,11 @@ local function BuildEditor()
 		tab:SetScript("OnEnter", function(self)
 			local text
 			if r == 1 then
-				text = L["Opens with Halo's key on its own."]
+				text = L["Opens with Halo's key alone."]
 			elseif G(def.key) == true then
-				text = L["Opens with %s held with Halo's key."]:format(def.label)
+				text = L["Opens with %s + Halo's key."]:format(ns.Pop(def.label))
 			else
-				text = L["Off: turn on %s on Halo's page to use it. You can fill it now."]:format(def.name)
+				text = L["Off: turn on %s on Halo's page. It can be filled now."]:format(ns.Pop(def.name))
 			end
 			ns.Host.Tip(self, def.name, text, nil, "ANCHOR_TOP")
 		end)
@@ -1958,7 +1958,7 @@ local function BuildEditor()
 		editor.tabs[r] = tab
 	end
 	-- The label of the ring shown: up to 16 letters, saved as you type (empty: no label).
-	editor.label = API.Input(editor, { hint = L["This Halo's label (up to 16 letters)"], maxLetters = LABEL_MAX,
+	editor.label = API.Input(editor, { hint = L["Label (16 letters max)"], maxLetters = LABEL_MAX,
 		onChange = function(text, user)
 			if not user then return end
 			SetRingLabel(editRing, text)
@@ -2004,7 +2004,7 @@ end
 
 function P.Edit(show)
 	if show and InCombatLockdown() then
-		Say(L["the slots can be edited out of a fight."])
+		Say(L["edit the slots after the fight."])
 		return
 	end
 	if show then
@@ -2031,14 +2031,14 @@ end
 -- labels stay.
 function P.Clear(r)
 	if InCombatLockdown() then
-		Say(L["the slots can be emptied out of a fight."])
+		Say(L["empty the slots after the fight."])
 		return
 	end
 	r = r or editRing
 	local slots = Slots(r)
 	for i = 1, MAX do slots[i] = nil end
 	P.Changed()
-	Say(L["the %s is empty."]:format(RINGS[r].name))
+	Say(L["%s emptied."]:format(ns.Pop(RINGS[r].name)))
 end
 
 -- /halo check: what reaches Halo now, said in chat and kept in DaylightEssentialsDB.haloCheck
@@ -2085,7 +2085,7 @@ local function Command(rest)
 		end
 		P.Clear(r)
 	else
-		Say(L["/halo edit: drag your actions onto its slots. /halo key: set its key. /halo clear [shift|alt|ctrl]: empty a Halo. /halo check: what reaches Halo now."])
+		Say(L["/halo edit: fill the slots. /halo key: set the key. /halo clear [shift|alt|ctrl]: empty a Halo. /halo check: what reaches Halo now."])
 	end
 end
 
@@ -2138,7 +2138,7 @@ function P.Login()
 		pcall(events.RegisterEvent, events, e)
 	end
 	for e in pairs(PAD_EVENTS) do pcall(events.RegisterEvent, events, e) end
-	ns.me.RegisterCommand("halo", Command, L["halo edit|key|clear|check: your Halos of actions"])
+	ns.me.RegisterCommand("halo", Command, L["halo edit|key|clear|check: Halo action rings"])
 	-- Its own command too, with no "/dui" in front (the /dui one stays for macros made before).
 	_G.SLASH_GLOWEYHALO1 = "/halo"
 	_G.SlashCmdList.GLOWEYHALO = function(msg) Command(msg or "") end

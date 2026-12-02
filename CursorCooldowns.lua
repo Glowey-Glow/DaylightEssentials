@@ -147,7 +147,7 @@ local function ReadyOff(get) return get(KEY .. ".enabled") == false or get(KEY .
 
 local function SlotRow(i)
 	return { type = "dropdown", label = L["Ability %d"]:format(i),
-		desc = i == 1 and L["Shows by the pointer while it's ready to cast. Lists the abilities you know; your picks are kept for each class."] or nil,
+		desc = i == 1 and L["Shows by the pointer when ready. Lists known abilities; picks saved per class."] or nil,
 		default = function() return NONE end,
 		get = function()
 			return PickName(Picks(), i) or NONE
@@ -178,14 +178,14 @@ local function SlotRow(i)
 end
 
 P.page = { id = KEY, label = L["Cursor Cooldowns"],
-	desc = L["Your cooldowns, and abilities ready to cast, beside the mouse pointer."],
+	desc = L["Cooldowns and ready abilities beside the mouse pointer."],
 	groups = {
 		{ label = L["Cursor Cooldowns"], items = {
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"] },
 			{ type = "toggle", key = KEY .. ".taunts", label = L["Taunts"],
 			  desc = L["Taunt, Mocking Blow, Challenging Shout, Growl, Challenging Roar."] },
 			{ type = "toggle", key = KEY .. ".dispels", label = L["Dispels"],
-			  desc = L["Your dispel and cleanse spells that have a cooldown of their own."],
+			  desc = L["Dispel and cleanse spells with a cooldown."],
 			  tips = { { "row", L["Dispel Magic, Cure and Abolish Disease, Cleanse, Purify, Remove Curse, Remove Lesser Curse, Cure and Abolish Poison, Purge."] } } },
 			{ type = "toggle", key = KEY .. ".onlyCombat", label = L["Only in Combat"] },
 		} },
@@ -194,25 +194,24 @@ P.page = { id = KEY, label = L["Cursor Cooldowns"],
 			{ type = "slider", key = KEY .. ".distance", label = L["Distance from the Pointer"], min = 8, max = 60, step = 1, unit = "px" },
 		} },
 		{ label = L["Ready at the Cursor"],
-		  desc = L["Abilities you pick show by the pointer while you can cast them."],
+		  desc = L["Picked abilities show by the pointer while castable."],
 		  items = {
 			{ type = "toggle", key = KEY .. ".ready", label = L["On"],
-			  tips = { { "on", L["Off cooldown and usable now: enough power, or Execute while it's allowed."] } } },
+			  tips = { { "on", L["Off cooldown and usable: enough power, or Execute when allowed."] } } },
 			{ type = "toggle", key = KEY .. ".readyOnlyCombat", label = L["Only in Combat"], disabled = ReadyOff },
 			{ type = "dropdown", key = KEY .. ".readyAnchor", label = L["Side of the Pointer"], disabled = ReadyOff,
 			  values = { TOPLEFT = L["Top Left"], TOP = L["Top"], TOPRIGHT = L["Top Right"], RIGHT = L["Right"],
 				BOTTOMRIGHT = L["Bottom Right"], BOTTOM = L["Bottom"], BOTTOMLEFT = L["Bottom Left"], LEFT = L["Left"] },
 			  order = { "TOPLEFT", "TOP", "TOPRIGHT", "RIGHT", "BOTTOMRIGHT", "BOTTOM", "BOTTOMLEFT", "LEFT" },
-			  desc = L["Which side of the pointer the ready icons sit on."],
 			  tips = { { { "TOPLEFT", "LEFT", "BOTTOMLEFT" }, L["The row runs to the left."] },
 				{ { "TOP", "BOTTOM" }, L["The row is centered."] },
 				{ { "TOPRIGHT", "RIGHT" }, L["The row runs to the right."] },
 				{ "BOTTOMRIGHT", L["The row runs to the right, under the cooldown icons."] } } },
 			{ type = "slider", key = KEY .. ".readySize", label = L["Icon Size"], min = 16, max = 48, step = 1, unit = "px", disabled = ReadyOff },
 			{ type = "toggle", key = KEY .. ".readyCooldown", label = L["Stay Up While Cooling Down"], disabled = ReadyOff,
-			  desc = L["An ability on cooldown stays in the line, grayed, with its time left, instead of leaving it."] },
+			  desc = L["On cooldown: stays, grayed, with its time left."] },
 			{ type = "toggle", key = KEY .. ".readyGlow", label = L["Glow When Ready"], disabled = ReadyOff,
-			  desc = L["Daylight UI's glow runs round an icon for a moment as it comes ready."] },
+			  desc = L["A short Daylight UI glow as it comes ready."] },
 		  } },
 	} }
 

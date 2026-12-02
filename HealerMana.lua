@@ -45,7 +45,7 @@ P.defaults = {
 }
 
 P.page = { id = KEY, label = L["Healer Mana"],
-	desc = L["Your group's healers and the mana each has left."],
+	desc = L["Each group healer's mana left."],
 	groups = {
 		{ label = L["Healer Mana"], items = {
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"] },
@@ -53,28 +53,27 @@ P.page = { id = KEY, label = L["Healer Mana"],
 		{ label = L["When It Shows"], items = {
 			{ type = "toggle", key = KEY .. ".inParty", label = L["In Party"] },
 			{ type = "toggle", key = KEY .. ".inRaid", label = L["In Raid"] },
-			{ type = "slider", key = KEY .. ".maxRaid", label = L["Raid Healer List Count"], min = 1, max = 10, step = 1,
-			  desc = L["The first healers of the raid, in its order."],
+			{ type = "slider", key = KEY .. ".maxRaid", label = L["Raid Healers Listed"], min = 1, max = 10, step = 1,
+			  desc = L["The raid's first healers, in raid order."],
 			  disabled = function(get) return get(KEY .. ".inRaid") == false end },
 			{ type = "toggle", key = KEY .. ".includeSelf", label = L["Show Self"],
-			  desc = L["Your own mana in the list when you're one of the healers."] },
+			  desc = L["Lists you when you're a healer."] },
 		} },
 		{ label = L["Set Healer"], items = {
 			{ type = "toggle", key = KEY .. ".allClasses", label = L["Show All Healing Classes"],
-			  desc = L["With no roles set, lists every priest, druid, shaman and paladin as a healer."],
-			  tips = { { "on", L["Every healing class, until the group sets roles."] },
-				{ "off", L["Only players given the healer role."] },
-				{ "row", L["Players given the healer role always show."] } } },
+			  desc = L["No roles set: every priest, druid, shaman and paladin counts as a healer."],
+			  tips = { { "off", L["Healer role only."] },
+				{ "row", L["The healer role always shows."] } } },
 		} },
 		{ label = L["Look"], items = {
 			{ type = "toggle", key = KEY .. ".colorByMana", label = L["Color Mana Percent"],
-			  desc = L["Red when nearly out, yellow when low, bright above. Works in a fight too."] },
+			  desc = L["Red nearly out, yellow low, bright above. Works in combat."] },
 			{ type = "toggle", key = KEY .. ".drinking", label = L["Show Drinking Status"],
-			  desc = L["While a healer drinks, their line becomes their mana bar, filling as they drink, with \"Drinking\" on it."] },
+			  desc = L["While drinking: the line becomes a filling mana bar marked \"Drinking\"."] },
 			{ type = "toggle", key = KEY .. ".lowGlow", label = L["Glow When Low"],
-			  desc = L["Daylight UI's glow runs round a healer's line below 20% mana."] },
+			  desc = L["Daylight UI's glow on a healer's line below 20% mana."] },
 			{ type = "slider", key = KEY .. ".width", label = L["Width"], min = 130, max = 260, step = 5, unit = "px",
-			  desc = L["At least this wide: it grows to fit a long name."] },
+			  desc = L["Minimum; grows to fit long names."] },
 			{ type = "slider", key = KEY .. ".scale", label = L["Size"], min = 0.7, max = 1.6, step = 0.05, unit = "%" },
 		} },
 	} }

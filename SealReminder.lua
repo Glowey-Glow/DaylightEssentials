@@ -31,14 +31,12 @@ P.defaults = {
 }
 
 P.page = { id = KEY, label = L["Seal Reminder"],
-	desc = L["For paladins: a warning while you have no seal up."],
+	desc = L["Paladins: warns while no seal is up."],
 	groups = {
 		{ label = L["Seal Reminder"], items = {
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"] },
-			{ type = "toggle", key = KEY .. ".combatOnly", label = L["Only in a Fight"],
-			  desc = L["No warning until a fight starts."] },
-			{ type = "toggle", key = KEY .. ".notResting", label = L["Mute in Towns and Inns"],
-			  desc = L["No warning while you're resting."] },
+			{ type = "toggle", key = KEY .. ".combatOnly", label = L["Only in a Fight"] },
+			{ type = "toggle", key = KEY .. ".notResting", label = L["Mute in Towns and Inns"] },
 			{ type = "slider", key = KEY .. ".scale", label = L["Size"], min = 0.7, max = 2, step = 0.05, unit = "%" },
 		} },
 	} }

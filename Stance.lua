@@ -174,19 +174,19 @@ local SPOT_ORDER = type(Spots) == "table" and type(Spots.ORDER) == "table" and S
 	or { "left", "center", "right" }
 local function off(get) return get(KEY .. ".player") ~= true end
 P.page = { id = KEY, label = L["Stance / Aura / Form"],
-	desc = L["Your stance, form, aura or shaman weapon imbue on your player frame."],
+	desc = L["Stance, form, aura or shaman weapon imbue on the player frame."],
 	groups = {
 		{ label = L["Stance / Aura / Form"], items = {
-			{ type = "toggle", key = KEY .. ".player", label = L["On My Player Frame"],
-			  desc = L["Adds it to your player frame as a white text."],
-			  tips = { { "on", L["Move it in Frames, Player, with Design mode on."] } } },
+			{ type = "toggle", key = KEY .. ".player", label = L["On Player Frame"],
+			  desc = L["As white text."],
+			  tips = { { "on", L["Move it: Frames > Player, in Design mode."] } } },
 			{ type = "dropdown", key = KEY .. ".spot", label = L["Position"], values = SPOT_LABELS, order = SPOT_ORDER,
-			  desc = L["Where it sits on your player frame, or just outside it."], disabled = off },
+			  desc = L["On the player frame, or just outside it."], disabled = off },
 			{ type = "slider", key = KEY .. ".size", label = L["Text Size"], min = 6, max = 30, step = 1, disabled = off },
 			{ type = "slider", key = KEY .. ".x", label = L["Text Left / Right"], min = -50, max = 50, step = 1, unit = "px",
-			  desc = L["Nudges it sideways from its position."], disabled = off },
+			  disabled = off },
 			{ type = "slider", key = KEY .. ".y", label = L["Text Up / Down"], min = -50, max = 50, step = 1, unit = "px",
-			  desc = L["Nudges it up or down from its position."], disabled = off },
+			  disabled = off },
 		} },
 	} }
 
@@ -248,7 +248,7 @@ function P.Setting(path)
 		if slot then
 			Place(slot)
 		else
-			if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff73a0ffEssentials|r: " .. L["All four extra texts on your player frame are in use: remove one first."]) end
+			if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff73a0ffEssentials|r: " .. L["All 4 extra player frame texts are in use: remove one first."]) end
 		end
 	elseif not want then
 		for _, slot in ipairs(have) do pcall(T.Remove, "player", "texts", slot) end

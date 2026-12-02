@@ -124,25 +124,24 @@ P.defaults = {
 }
 
 P.page = { id = KEY, label = L["Casts Left"],
-	desc = L["For mages: how many more casts your mana allows, on each spell's button."],
+	desc = L["Mages: casts left on current mana, on each spell's button."],
 	groups = {
 		{ label = L["Casts Left"], items = {
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"],
-			  desc = L["Attack and defense spells only. It reads 0 in red once you can't afford another cast."] },
+			  desc = L["Attack and defense spells. Red 0: not enough mana."] },
 			{ type = "toggle", key = KEY .. ".bars", label = L["On Action Bars"] },
 			{ type = "toggle", key = KEY .. ".halo", label = L["On Halo"] },
 			{ type = "toggle", key = KEY .. ".cdm", label = L["On the Cooldown Manager"],
-			  desc = L["Daylight UI's Cooldown Manager icons, or the game's own without it."] },
-			{ type = "toggle", key = KEY .. ".combatOnly", label = L["Only in a Fight"],
-			  desc = L["No numbers until a fight starts."] },
+			  desc = L["Daylight UI's icons, or the game's without it."] },
+			{ type = "toggle", key = KEY .. ".combatOnly", label = L["Only in a Fight"] },
 		} },
 		{ label = L["Look"], items = {
 			{ type = "dropdown", key = KEY .. ".corner", label = L["Corner"], values = CORNERS },
 			{ type = "slider", key = KEY .. ".size", label = L["Text Size"], min = 8, max = 18, step = 1 },
 			{ type = "slider", key = KEY .. ".warnAt", label = L["Warn At (Casts)"], min = 0, max = 5, step = 1,
-			  desc = L["The number turns the warning color at this many casts left, and red at 0. 0: only the red."] },
+			  desc = L["Warning color at this many casts, red at 0. 0: red only."] },
 			{ type = "toggle", key = KEY .. ".lowOnly", label = L["Only Show When Low"],
-			  desc = L["Each number stays hidden until you're down to Show At casts of that spell."] },
+			  desc = L["Hidden until a spell is down to %s."]:format(ns.Pop(L["Show At (Casts)"])) },
 			{ type = "slider", key = KEY .. ".lowAt", label = L["Show At (Casts)"], min = 1, max = 20, step = 1 },
 		} },
 		{ label = L["Main Spell"], items = {

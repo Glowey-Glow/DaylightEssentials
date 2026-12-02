@@ -18,7 +18,7 @@ local function OpacityItems(key)
 		{ type = "toggle", key = key .. ".duiOpacity", label = L["Use Daylight UI's Opacity"], hidden = NoDaylight,
 		  desc = L["Its background follows Daylight UI's window opacity."] },
 		{ type = "slider", key = key .. ".opacity", label = L["Window Opacity"], min = 0.1, max = 1, step = 0.05, unit = "%",
-		  desc = L["How solid its background is, with Daylight UI's opacity off."], hidden = NoDaylight,
+		  desc = L["Background opacity while Daylight UI's opacity is off."], hidden = NoDaylight,
 		  disabled = function(get) return get(key .. ".duiOpacity") ~= false end },
 	}
 end
@@ -79,7 +79,7 @@ local function MoveItem(disabled)
 	return { type = "button", label = L["Window Position"],
 		-- (A function text: Daylight UI's button row and Host's both call it on each paint.)
 		text = function() return Unlocked() and L["Lock Windows"] or L["Move Window"] end,
-		desc = L["Shows a handle on each window you can move: drag it, or right-click it to put it back. Press Lock Windows when done."],
+		desc = L["A handle on each movable window: drag it, right-click to reset. Then press %s."]:format(ns.Pop(L["Lock Windows"])),
 		disabled = disabled,
 		func = function()
 			local H = ns.Host
@@ -172,7 +172,7 @@ local function AddTips(item)
 		if listed and type(choice) == "string" and choice ~= "row" and not listed[choice] then text = nil end
 		if type(text) == "string" and text ~= "" then
 			local word = TipWord(item, choice)
-			lines[#lines + 1] = word and L["%s: %s"]:format(word, text) or text
+			lines[#lines + 1] = word and L["%s: %s"]:format(ns.Pop(word), text) or text
 			if item.type == "dropdown" and type(choice) == "table" then
 				for _, c in ipairs(choice) do byChoice[c] = text end
 			elseif item.type == "dropdown" and choice ~= "row" then
@@ -232,7 +232,7 @@ local ok, err = pcall(function()
 			needs = { 1, 9 },
 			short = L["Essentials"],
 			color = { 0.45, 0.6, 1 },
-			blurb = L["Healer mana, a combat timer and alert, a pet reminder, cursor cooldowns, enemies nearby, your secondary stats, Buff Manners, Halo and damage numbers on nameplates."],
+			blurb = L["Healer mana, combat timer and alert, pet reminder, cursor cooldowns, enemies nearby, secondary stats, Buff Manners, Halo, nameplate damage."],
 		},
 		module = { plugin = ADDON, label = L["Essentials"], defaults = ns.defaults, options = { pages = pages } },
 		words = { open = L["Open"], pages = L["Its settings, a page each."] },

@@ -80,12 +80,12 @@ check("those pages pass Daylight UI's Options.ValidatePage", #allBad == 0, table
 check("no tips field is left for Daylight UI (all made into text)", tipsLeft == 0, tipsLeft)
 check("every row's first line is one short sentence (120 or fewer)", longest <= 120, longest .. " " .. tostring(longText))
 
-local own = Find(ess.manners, "Your Own Missing Buffs")
+local own = Find(ess.manners, "Missing Self Buffs")
 local lines = {}
 for l in tostring(own and own.desc):gmatch("[^\n]+") do lines[#lines + 1] = l end
-check("Your Own Missing Buffs: the sentence, then a line per choice and one more", #lines == 5, #lines)
-check("each choice's line starts with its name", lines[2] == "Daylight UI: Daylight UI's Missing Buffs reminds you. Rebuff Me is turned off."
-	and lines[4] == "Both: Each one reminds you as you set it.", lines[2])
+check("Missing Self Buffs: the sentence, then a line per choice and one more", #lines == 5, #lines)
+check("each choice's line starts with its name, in gold", lines[2] == "|cffffd100Daylight UI|r: Daylight UI's Missing Buffs reminds you. Rebuff Me is off."
+	and lines[4] == "|cffffd100Both|r: Each reminds you as set.", lines[2])
 check("the dropdown has a hover for the open menu", own and type(own.hover) == "function")
 
 -- The open menu's hover: the pointed choice's line only, on that menu row.
@@ -100,7 +100,7 @@ local oldFoci = GetMouseFoci
 GetMouseFoci = function() return { menuRow } end
 own.hover("manners")
 check("pointing at a choice shows its own line beside it", tipOwner == menuRow and tipTitle == "Buff Manners"
-	and tipText == "Rebuff Me reminds you. Daylight UI's reminders for these buffs turn off on your whole Daylight UI profile.", tipText)
+	and tipText == "Rebuff Me reminds you. Daylight UI's reminders for these buffs go off for the whole profile.", tipText)
 menuRow.key = "both"
 tipOwner = nil
 own.hover("manners")
@@ -124,7 +124,7 @@ local pos, g, at = Find(ess.castsLeft, "Window Position")
 check("Casts Left: Window Position in the Main Spell group, after the Main Spell dropdown", pos and g.label == "Main Spell" and g.items[at - 1].key == "castsLeft.main")
 check("dimmed while Main Spell is Off", pos and pos.disabled(function(k) return k == "castsLeft.main" and "off" or nil end) == true
 	and pos.disabled(function(k) return k == "castsLeft.main" and "frostbolt" or nil end) == false)
-check("its text names the button, not a command", pos and pos.desc:find("Press Lock Windows when done.", 1, true) ~= nil)
+check("its text names the button, in gold, not a command", pos and pos.desc:find("Then press |cffffd100Lock Windows|r.", 1, true) ~= nil)
 local errs = {} for i = 1, #ERRORS do errs[#errs + 1] = ERRORS[i]:sub(1, 400) end
 return table.concat(out, "\n") .. string.format("\n%s: %d checks, %d failed%s\nother errors: %d\n%s",
 	#fails == 0 and "PASS" or "FAIL", checks, #fails, #fails > 0 and (" (" .. table.concat(fails, "; ") .. ")") or "", #errs, table.concat(errs, "\n--\n"))

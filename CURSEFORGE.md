@@ -61,7 +61,7 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 - Mages give Arcane Intellect; priests Fortitude (Divine Spirit and Shadow Protection are choices); druids Mark of the Wild (and Thorns for tanks); paladins Kings first or Wisdom or Might by class, never over a blessing of their own; warlocks Unending Breath while swimming.
 - **Thanks:** a /thank and/or a line in say or a whisper ("Thanks for the buff!", "Thank you, Name!", "Much appreciated!" or your own with `/manners line`). For a class with no buffs to give, or a player who already has yours, the prompt still shows who buffed you and offers the thank-you on its own. Only buffs cast on you that last 30 minutes or more count, not shorter ones or auras that are there while someone is near (paladin auras, Trueshot Aura). Buffs to Thank For has a switch for each group buff to always or never thank for it, and the Buff list (or /manners thank, nothank) does the same for any other.
 - Skips PvP-flagged players while you aren't flagged, and can be quiet in towns, dungeons and raids. Right-click the prompt for **Not Now** or **Never Offer**; `/manners never Name`, `/manners allow Name`, `/manners list`.
-- **With Daylight UI's Missing Buffs:** you're asked once which reminds you of your own missing buffs (Daylight UI's Missing Buffs, Rebuff Me, or both); change it under My Buffs > Your Own Missing Buffs.
+- **With Daylight UI's Missing Buffs:** you're asked once which reminds you of your own missing buffs (Daylight UI's Missing Buffs, Rebuff Me, or both); change it under Class Buffs > Missing Self Buffs.
 - The idea comes from Manners by fpsacha.
 
 ### Halo
@@ -95,7 +95,7 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 
 ### Loot Sparkles (new in 1.15.0)
 - **Quest items keep their sparkle:** the game's own loot sparkle is set again whenever a graphics preset turns it off. **Outline Off Too** turns off the outline round what you point at, so the sparkle always shows (the game draws one or the other).
-- **Sparkle What's Near:** herbs, ore veins, quest objects, corpses with loot, corpses to skin and lockboxes to pick get glints as you near them, in a color per kind (Color Strength keeps them seen on snow and sand), grey while you can't use them yet. **Only Your Professions** keeps herbs, ore and skinning to the professions you know.
+- **Sparkle What's Near:** herbs, ore veins, quest objects, corpses with loot, corpses to skin and lockboxes to pick get glints as you near them, in a color per kind (Color Strength keeps them seen on snow and sand), grey while you can't use them yet. **Only Known Professions** keeps herbs, ore and skinning to the professions you know.
 - **Safe Self-Cast:** pauses the interact key in a fight (or near other units too), so a spell cast with no target can't land on what it picked.
 - **Plays well with others:** while Daylight UI's Show Quest Item Sparkles is on, Daylight UI keeps quest sparkles (Essentials Keeps Quest Sparkles hands that over); while Forever Loot Sparkles - Herbs & Ores is loaded, the glints wait. Every game setting it changes is put back when it's off.
 

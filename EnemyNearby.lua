@@ -94,7 +94,7 @@ end
 
 local function ShowPlates(on)
 	if InCombatLockdown() then
-		Say(L["enemy nameplates can be switched after the fight."])
+		Say(L["enemy nameplates: change them after the fight."])
 		return false
 	end
 	if C_CVar and C_CVar.SetCVar then pcall(C_CVar.SetCVar, "nameplateShowEnemies", on and "1" or "0") end
@@ -149,11 +149,11 @@ local function KosAdd(name)
 	local db = KosDB()
 	local k = Fold(name)
 	if db[k] then
-		Say(L["%s is already on your Kill on Sight list."]:format(db[k].name))
+		Say(L["%s is already on Kill on Sight."]:format(ns.Pop(db[k].name)))
 		return false
 	end
 	db[k] = { name = name, added = time() }
-	Say(L["%s is on your Kill on Sight list."]:format(name))
+	Say(L["%s added to Kill on Sight."]:format(ns.Pop(name)))
 	PaintSoon()
 	return true
 end
@@ -164,10 +164,10 @@ local function KosRemove(name)
 	local db = KosDB()
 	local k = Fold(name)
 	if not db[k] then
-		Say(L["%s isn't on your Kill on Sight list."]:format(name))
+		Say(L["%s isn't on Kill on Sight."]:format(ns.Pop(name)))
 		return false
 	end
-	Say(L["%s is off your Kill on Sight list."]:format(db[k].name))
+	Say(L["%s removed from Kill on Sight."]:format(ns.Pop(db[k].name)))
 	db[k] = nil
 	PaintSoon()
 	return true
@@ -198,29 +198,29 @@ end
 local function Off(get) return get(KEY .. ".enabled") == false end
 
 P.page = { id = KEY, label = L["Enemy Nearby"],
-	desc = L["Enemy players seen near you lately; click a name to target them."],
+	desc = L["Enemy players seen nearby lately. Click a name: target."],
 	groups = {
 		{ label = L["Enemy Nearby"], items = {
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"] },
 			{ type = "toggle", label = L["Show Enemy Nameplates"],
-			  desc = L["The game's enemy nameplates (key V). The list needs them to see players."],
-			  tips = { { "on", L["Players show through their nameplates, your target, focus and mouseover."] },
-				{ "off", L["Only your target, focus and mouseover are seen."] },
-				{ "row", L["Can't be switched during a fight."] } },
+			  desc = L["The game's enemy nameplates (V). Needed to see players."],
+			  tips = { { "on", L["Found by nameplate, target, focus and mouseover."] },
+				{ "off", L["Only target, focus and mouseover."] },
+				{ "row", L["Can't change in combat."] } },
 			  get = PlatesShown, set = ShowPlates },
-			{ type = "toggle", key = KEY .. ".inInstances", label = L["Display in Battlegrounds and Dungeons"],
-			  desc = L["Off: the list rests while you're inside an instance."], disabled = Off },
+			{ type = "toggle", key = KEY .. ".inInstances", label = L["In Battlegrounds and Dungeons"],
+			  desc = L["Off: paused inside instances."], disabled = Off },
 		} },
 		{ label = L["List Configuration"], items = {
-			{ type = "slider", key = KEY .. ".keep", label = L["Display Time After Enemy Out of Sight"], min = 15, max = 300, step = 15,
-			  desc = L["In seconds. A name fades as the time passes, and leaves the list at the end. In a fight names stay until it ends."],
+			{ type = "slider", key = KEY .. ".keep", label = L["Shown After Out of Sight"], min = 15, max = 300, step = 15,
+			  desc = L["Seconds. Names fade, then leave; in combat they stay until it ends."],
 			  disabled = Off },
 			{ type = "slider", key = KEY .. ".maxRows", label = L["Max Names Shown"], min = 3, max = 15, step = 1, disabled = Off },
-			{ type = "toggle", key = KEY .. ".alwaysShow", label = L["Display List While Empty"], disabled = Off },
+			{ type = "toggle", key = KEY .. ".alwaysShow", label = L["Show When Empty"], disabled = Off },
 			{ type = "toggle", key = KEY .. ".windowless", label = L["Windowless"], disabled = Off,
-			  desc = L["Just the names, with no window behind them. Click and right-click work the same."] },
+			  desc = L["Names only, no window. Clicks still work."] },
 			{ type = "slider", key = KEY .. ".width", label = L["Width"], min = 160, max = 320, step = 5, unit = "px", disabled = Off,
-			  desc = L["At least this wide: it grows to fit a long name."] },
+			  desc = L["Minimum; grows to fit long names."] },
 			{ type = "slider", key = KEY .. ".scale", label = L["Size"], min = 0.7, max = 1.6, step = 0.05, unit = "%", disabled = Off },
 		} },
 		{ label = L["Alerts"], items = {
@@ -237,19 +237,19 @@ P.page = { id = KEY, label = L["Enemy Nearby"],
 			  disabled = function(get) return Off(get) or get(KEY .. ".alertNew") == false or get(KEY .. ".soundNew") == false end },
 			  P.defaults.newSound, L["Alarm Clock"]),
 			{ type = "slider", key = KEY .. ".throttle", label = L["Time Until Same Enemy Alerts"], min = 30, max = 600, step = 30,
-			  desc = L["Seconds before the same player can alert you again."], disabled = Off },
+			  desc = L["Seconds before the same player alerts again."], disabled = Off },
 			{ type = "slider", key = KEY .. ".alertScale", label = L["Alert Size"], min = 0.7, max = 2, step = 0.05, unit = "%", disabled = Off },
 			{ type = "toggle", key = KEY .. ".alertGlow", label = L["Glow"], disabled = Off,
-			  desc = L["Daylight UI's glow runs round the alert, in its color, while it's up."] },
+			  desc = L["Daylight UI's glow around the alert, in its color."] },
 		} },
 		{ label = L["Kill on Sight"], items = {
-			{ type = "text", label = L["Right-click a name in the list (Y while choosing) to add or take it off. Shared by all your characters."] },
+			{ type = "text", label = L["Right-click a name (Y while choosing): add or remove. Shared by every character."] },
 			{ type = "text", label = function()
 				local names = KosNames()
-				if #names == 0 then return L["On the list: nobody yet."] end
+				if #names == 0 then return L["On the list: nobody."] end
 				return L["On the list: %s."]:format(table.concat(names, L[", "]))
 			end },
-			{ type = "button", label = L["Add My Target"], func = function()
+			{ type = "button", label = L["Add Target"], func = function()
 				local name = TargetName()
 				if name then KosAdd(name) else Say(L["target a player first."]) end
 			end },
@@ -886,7 +886,7 @@ local function Command(rest)
 	elseif word == "" or word == "list" then
 		local names = KosNames()
 		if #names == 0 then
-			Say(L["your Kill on Sight list is empty. /kos add Name to add someone."])
+			Say(L["Kill on Sight is empty. Add: /kos add Name."])
 		else
 			Say(L["Kill on Sight (%d): %s"]:format(#names, table.concat(names, L[", "])))
 		end
@@ -978,7 +978,7 @@ local function Build()
 	})
 
 	ns.me.RegisterTestPart(KEY, L["Enemies Nearby"])
-	ns.me.RegisterCommand("kos", Command, L["kos add|remove|list Name: your Kill on Sight list"])
+	ns.me.RegisterCommand("kos", Command, L["kos add|remove|list Name: Kill on Sight list"])
 	-- Its own command too, with no "/dui" in front (the /dui one stays for macros made before).
 	_G.SLASH_GLOWEYKOS1 = "/kos"
 	_G.SlashCmdList.GLOWEYKOS = function(msg) Command(msg or "") end

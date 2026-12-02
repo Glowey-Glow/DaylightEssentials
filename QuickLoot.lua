@@ -61,15 +61,16 @@ P.defaults = {
 }
 
 P.page = { id = KEY, label = L["Quick Loot"],
-	desc = L["Takes all the loot at once when the game auto-loots."],
+	desc = L["Loots everything at once on auto-loot."],
 	groups = {
 		{ label = L["Quick Loot"], items = {
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"],
-			  desc = L["Works with Auto Loot on or its key held. What won't fit stays in the window."] },
+			  desc = L["With Auto Loot on or its key held. What won't fit stays."] },
 			{ type = "text", label = function()
-				if #others == 0 then return L["No other addon here takes loot this way."] end
-				return string.format(L["Off to start: %s takes loot this way too. Turn it on here if you'd rather Glowey's Essentials did it, and off in the other."],
-					table.concat(others, ", "))
+				if #others == 0 then return L["No other addon here does this."] end
+				local names = ns.Pop(table.concat(others, ", "))
+				return string.format(L["Off by default: %s does this too. To use Glowey's Essentials, turn it on here and off in %s."],
+					names, names)
 			  end },
 		} },
 	} }

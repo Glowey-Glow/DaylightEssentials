@@ -11,10 +11,10 @@ local L = ns.L
 -- again).
 local NEWS = {
 	{ version = "1.11.0", lines = {
-		L["Works without Daylight UI: every page is in Glowey's settings (/glowey), in Glowey's look or Blizzard Style. With Daylight UI it follows its language, colors and scale."],
-		L["Buff Manners lists several players at once (Players Listed, 3 to start), offers to rebuff you before yours run out, and Disable When Busy keeps it quiet in a crowd."],
-		L["Move Window on each page with a window of its own unlocks them to drag, and locks them again."],
-		L["Quick Loot (off to start): everything taken the moment the loot window opens."],
+		L["Works without Daylight UI: pages in Glowey's settings (/glowey), Glowey or Blizzard Style. With Daylight UI: its language, colors and scale."],
+		L["Buff Manners: several players at once (Players Listed, 3 by default), a rebuff before yours run out, and Disable When Busy for crowds."],
+		L["Move Window on each window's page: unlock to drag, then lock."],
+		L["Quick Loot (off by default): takes everything as the loot window opens."],
 	} },
 }
 
@@ -30,15 +30,15 @@ Guide.Setup({
 		end
 		return false
 	end,
-	intro = ns.standalone and L["Small extras for your screen, each with its own page in Glowey's settings (/glowey): a live preview, its settings and a switch to turn it off."]
-		or L["Small extras for your screen, each with its own page in Daylight UI's options (Plugins > Essentials): a live preview, its settings and a switch to turn it off."],
+	intro = ns.standalone and L["Small screen extras. Each has a page in Glowey's settings (/glowey): live preview, settings, on/off switch."]
+		or L["Small screen extras. Each has a page in Daylight UI's options (Plugins > Essentials): live preview, settings, on/off switch."],
 	heading = L["What It Adds:"],
 	takes = function()
 		return {
-			L["On your screen from the start: Healer Mana, Combat Timer, Combat Alert, Pet Reminder (hunters and warlocks), Cursor Cooldowns, Enemy Nearby and Secondary Stats. Move any of them with Move Window on its page."],
-			L["Buff Manners: one click to buff players who buffed you and others near you, several at a time, and to rebuff yourself before yours run out."],
-			L["Halo: hold a key for a ring of your actions, point at one and let go to use it. Pick its key on the Halo page first."],
-			L["Nameplate Damage (off to start): damage numbers that pop off enemy nameplates. Turned on, it stands in for Daylight UI's combat text and the game's floating numbers, so nothing shows twice."],
+			L["On from the start: Healer Mana, Combat Timer, Combat Alert, Pet Reminder (hunters, warlocks), Cursor Cooldowns, Enemy Nearby, Secondary Stats. Move each with Move Window on its page."],
+			L["Buff Manners: one click buffs who buffed you and players nearby, several at once, plus a rebuff before yours run out."],
+			L["Halo: hold a key for a ring of actions; point and let go to use one. Set the key on the Halo page first."],
+			L["Nameplate Damage (off by default): damage numbers off enemy nameplates. When on, it replaces Daylight UI's combat text and the game's floating numbers."],
 		}
 	end,
 	-- (2026-11-16: everyone gets the welcome once more with this release.)
@@ -54,9 +54,9 @@ Guide.Setup({
 		-- (One sentence, then a short line each: what goes back, and what this leaves alone.)
 		desc = table.concat({
 			L["Gives back everything Essentials took over from Daylight UI and the game."],
-			L["Your Own Missing Buffs goes back to Both."],
+			L["Missing Self Buffs goes back to Both."],
 			L["Replace Other XP Bars, Turn Off Daylight UI's Combat Text and Who Keeps Quest Sparkles go back to Daylight UI and the game."],
-			L["Not here: Loot Sparkles gives the game's settings back when you turn it off. Show Enemy Nameplates is the game's own switch."],
+			L["Not here: Loot Sparkles restores the game's settings when turned off. Show Enemy Nameplates is the game's own switch."],
 		}, "\n"),
 		available = function()
 			for _, part in ipairs(ns.parts or {}) do

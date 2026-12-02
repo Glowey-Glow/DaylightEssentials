@@ -68,6 +68,12 @@ function ns.Ink(fs, role)
 	if type(c) == "table" then fs:SetTextColor(c[1], c[2], c[3]) end
 end
 
+-- A keyword inside a sentence (a setting or button name, an amount, a player's name) in the game's
+-- gold, the tour key-point band's. The locale strings stay plain: the word comes in as a %s.
+function ns.Pop(word)
+	return "|cffffd100" .. tostring(word) .. "|r"
+end
+
 -- A box of ours in DaylightUI's window shell: its background at DaylightUI's window opacity, or at
 -- its part's own ("<key>.opacity") with that part's "Use DaylightUI's opacity" off (each part with
 -- a box has the two on its page: Options.lua adds them). extra: the shell's other opts
