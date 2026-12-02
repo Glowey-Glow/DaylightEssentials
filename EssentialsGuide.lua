@@ -17,8 +17,7 @@ local function On(key) return type(ns.Get) == "function" and ns.Get(key) == true
 local function Sample(keys) if ns.TourPreview then ns.TourPreview(keys) end end
 
 -- (A step on an options page: the next step on one too keeps them open, a step off them closes
--- them. At the tour's end (nextStep nil) the engine closes them: closed here too, the window still
--- fading out would read as open to it, and its toggle would open it again.)
+-- them. At the tour's end (nextStep nil) the engine puts them back as they were before the tour.)
 local function LeaveOptions(nextStep)
 	if nextStep and not nextStep.options then Guide.CloseOptions() end
 end

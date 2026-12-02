@@ -140,6 +140,41 @@ Guide.Skip()
 Advance(1.5)
 check("skipped there: the options closed", not optionsOpen())
 
+-- Daylight UI's motion on: a closed options window fades (here it stays shown at full alpha, the
+-- fade never ending, as the moment right after a step's close() in the game). Skipped on the first
+-- step off the options (step 3's close() just closed them) and Done on the last: they stay closed,
+-- never opened again by the engine at the end. Open before the tour: open again after it.
+D.Motion.On = function() return true end
+local function walkTo(n)
+	Guide.News(true)
+	Advance(0.5)
+	local okR = Guide.Run(Guide.NEWS_TOUR, false) == true
+	for _ = 2, n do Advance(1.5) Guide.Next() end
+	Advance(1.5)
+	return okR
+end
+check("motion on: the tour starts", walkTo(4))
+check("motion on: step 4 (off the options) closed them", not optionsOpen())
+Guide.Skip()
+Advance(1.5)
+check("motion on: skipped right after the options steps: still closed", not optionsOpen())
+check("motion on: the tour starts again", walkTo(6))
+Guide.Next()
+Advance(1.5)
+check("motion on: Done on the last step: closed", not Guide.Running() and not optionsOpen())
+D.OptionsPanel.Show("DaylightEssentials." .. tostring(ns.firstPage))
+Advance(0.5)
+local pageBefore = D.OptionsPanel.Current()
+check("motion on: options open before the tour", walkTo(2) and optionsOpen())
+Guide.Skip()
+Advance(1.5)
+check("motion on: open again after the tour, on their page", optionsOpen() and D.OptionsPanel.Current() == pageBefore,
+	tostring(D.OptionsPanel.Current()) .. " / " .. tostring(pageBefore))
+D.OptionsPanel.Toggle()
+D.Motion.On = function() return false end
+Advance(0.5)
+if optionsOpen() then D.OptionsPanel.Toggle() end
+
 -- The options' What's New row (Help, on the first page: it offers the tour again), passing Daylight
 -- UI's Validate.
 local whatsRow, firstPage
