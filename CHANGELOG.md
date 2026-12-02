@@ -11,6 +11,7 @@
 - Enemy Nearby and Buff Manners: right-click opens Essentials' own small menu (the same one Y opens), instead of the game's.
 - Translations: every new line in all six languages; the lines no longer used are removed.
 - XP Bar: new Minimal Mode (off to start, in the Look group). The box shows just its bar; with the mouse on it the whole box opens (downward when docked, so nothing above moves) and it goes back to the bar a moment after the mouse leaves. Open, the box holds the hover's details themselves (the same lines, in the same order and colors, with the same gaps), and no tooltip shows; only when docked with no room under the tracker to open does the bar stay and the tooltip show them. On a controller, the game's cursor on the bar opens it the same way.
+- What's New: after the update a short tour of what's new (Start Tour on the What's New card, or What's New under Help on the first page): Minimal Mode, Window Position, Who Keeps Quest Sparkles (with Daylight UI), then Buff Manners' and Enemy Nearby's samples for the right-click menu, the new keys and choosing with a controller. A part that's off is left out.
 
 ## 1.16.1
 - XP Bar: under the minimap's panel it no longer widens when Daylight UI's damage meter slides out beside the map. It keeps the minimap box's width (Daylight UI 2.5.6 hides the meter frame it used to read).

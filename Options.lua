@@ -208,13 +208,13 @@ if ns.UpdateGroup and pages[1] then table.insert(pages[1].groups, ns.UpdateGroup
 -- "Overlaps With Other Addons" (GloweyLib Clash.lua: the window of other addons doing the same jobs), there too.
 if ns.ClashGroup and pages[1] then table.insert(pages[1].groups, ns.ClashGroup()) end
 -- Help: Put Everything Back (Guide.lua's Revert row, EssentialsGuide.lua), on the first page too.
--- Essentials has no tour, so Retake Tour is left out, and What's New with it (the welcome's news
--- stops at 1.11.0).
+-- Essentials has no main tour, so Retake Tour is left out; What's New stays (it offers the What's
+-- New tour, EssentialsGuide.lua).
 if ns.Guide and ns.Guide.HelpGroup and pages[1] then
 	local help = ns.Guide.HelpGroup()
 	local keep = {}
 	for _, item in ipairs(help.items or {}) do
-		if item.label == L["Put Everything Back"] then keep[#keep + 1] = item end
+		if item.label == L["Put Everything Back"] or item.label == L["What's New"] then keep[#keep + 1] = item end
 	end
 	help.items = keep
 	if #keep > 0 then table.insert(pages[1].groups, help) end

@@ -1,15 +1,117 @@
--- Glowey's Essentials' welcome on first launch (the engine: Guide.lua). No tour: its parts show up
--- in their own moments (a fight, a group, a missing pet, a key held), and each one's options page
+-- Glowey's Essentials' welcome on first launch (the engine: Guide.lua). No main tour: its parts show
+-- up in their own moments (a fight, a group, a missing pet, a key held), and each one's options page
 -- has a live preview. The welcome says what it adds and what it can stand in for, and its main
--- button opens Essentials' options.
+-- button opens Essentials' options. A news entry may carry a What's New tour of what it adds.
 local _, ns = ...
 local Guide = ns.Guide
 if not Guide then return end
 local L = ns.L
 
+-- A keyword in the game's gold (ns.Pop's, Core.lua, which loads after this file).
+local function Pop(word) return "|cffffd100" .. tostring(word) .. "|r" end
+
+local function On(key) return type(ns.Get) == "function" and ns.Get(key) == true end
+
+-- (The tour's steps that show a part's sample, as test mode does: ns.TourPreview, Core.lua. Off
+-- in close() and in finished(), a fight's end of the tour too.)
+local function Sample(keys) if ns.TourPreview then ns.TourPreview(keys) end end
+
+-- (A step on an options page: the next step on one too keeps them open, a step off them closes
+-- them. At the tour's end (nextStep nil) the engine closes them: closed here too, the window still
+-- fading out would read as open to it, and its toggle would open it again.)
+local function LeaveOptions(nextStep)
+	if nextStep and not nextStep.options then Guide.CloseOptions() end
+end
+
+-- Opens the options on a page at a setting's row. Daylight UI scrolls to it (OpenOption's key);
+-- Glowey's settings window (/glowey) opens at the page's top, so the row is scrolled into view here,
+-- once the page is drawn.
+local function ShowRow(pageId, key, label)
+	Guide.OpenOption(pageId, key)
+	if not ns.standalone then return end
+	C_Timer.After(0.1, function()
+		local w = _G.GloweyOptions
+		local sf = w and w.scroll
+		local row = sf and Guide.FindText(w, label)
+		if not (row and sf.GetVerticalScrollRange and row.GetTop and sf.GetTop) then return end
+		local top, rowTop = sf:GetTop(), row:GetTop()
+		if not (top and rowTop) then return end
+		local want = (sf:GetVerticalScroll() or 0) + (top - rowTop) - 40
+		sf:SetVerticalScroll(math.max(0, math.min(want, sf:GetVerticalScrollRange() or 0)))
+	end)
+end
+
+-- What 1.17.0 adds, shown one step each: options rows pointed at on their page, the two HUD lists
+-- as their samples. A step whose row or list isn't there (a part off, Daylight UI's own switch
+-- missing) is left out by the engine.
+local TOUR = {
+	steps = {
+		{ title = L["Minimal Mode"], options = true,
+		  text = L["Just the bar until hovered; then the whole box opens."],
+		  key = L["A controller's cursor on the bar opens it too."],
+		  open = function() ShowRow("xpBar", "xpBar.minimal", L["Minimal Mode"]) end,
+		  target = function() return Guide.OptionRow("xpBar.minimal", L["Minimal Mode"]) end,
+		  close = LeaveOptions },
+		{ title = L["Window Position"], options = true,
+		  text = function() return L["%s unlocks the windows: drag a handle, right-click it to reset."]:format(Pop(L["Move Window"])) end,
+		  key = L["Every page with a window has one, Casts Left too."],
+		  open = function() ShowRow("xpBar", "xpBar.enabled", L["Window Position"]) end,
+		  target = function() return Guide.OptionRow(nil, L["Window Position"]) end,
+		  close = LeaveOptions },
+		-- (The row shows only with Daylight UI, whose own switch does the same job.)
+		{ title = L["Who Keeps Quest Sparkles"], options = true,
+		  when = function() return not ns.standalone end,
+		  text = L["Daylight UI or Essentials shows quest item sparkles: pick one."],
+		  key = L["Point at a choice: its own line says what it does."],
+		  open = function() Guide.OpenOption("lootSparkles", "lootSparkles.outlineOff") end,
+		  target = function() return Guide.OptionRow(nil, L["Who Keeps Quest Sparkles"]) end,
+		  close = LeaveOptions },
+		{ title = L["Buff Manners"],
+		  when = function() return On("buffManners.enabled") end,
+		  text = L["Right-click a row: Essentials' own menu."],
+		  key = L["New keys in Key Bindings, AddOns: Never Offer and Choose a Row."],
+		  open = function() Sample({ buffManners = true }) end,
+		  target = function() return _G.DaylightEssentialsBuffManners end,
+		  close = function() Sample(nil) end },
+		{ title = L["Enemy Nearby"],
+		  when = function() return On("enemyNearby.enabled") end,
+		  text = function() return L["Right-click a name: Essentials' own menu, to add or remove %s."]:format(Pop(L["Kill on Sight"])) end,
+		  key = L["New keys in Key Bindings, AddOns: Choose a Name and Target the Top Name."],
+		  open = function() Sample({ enemyNearby = true }) end,
+		  target = function() return _G.DaylightEssentialsEnemyNearby end,
+		  close = function() Sample(nil) end },
+		{ title = L["Choose with a Controller"],
+		  when = function() return On("buffManners.enabled") or On("enemyNearby.enabled") end,
+		  text = L["A Choose key hands the list the D-pad, in a fight too."],
+		  key = L["Up / Down step the rows; A uses one, Y opens its menu, B ends."],
+		  open = function() Sample({ buffManners = On("buffManners.enabled") or nil, enemyNearby = On("enemyNearby.enabled") or nil }) end,
+		  target = function()
+			local list = {}
+			for _, f in ipairs({ _G.DaylightEssentialsEnemyNearby, _G.DaylightEssentialsBuffManners }) do
+				if f and f:IsVisible() then list[#list + 1] = f end
+			end
+			return list
+		  end,
+		  close = function() Sample(nil) end },
+	},
+	finished = function() Sample(nil) end,
+}
+ns.WhatsNewTour = TOUR   -- (for Tools/tests/test_whatsnew.lua)
+
 -- What changed, newest first: shown once after an update ("What's New" in the options shows them
 -- again).
 local NEWS = {
+	{ version = "1.17.0", tour = TOUR, lines = {
+		L["%s on the XP Bar: just the bar until hovered."]:format(Pop(L["Minimal Mode"])),
+		L["Right-click a row in %s or %s: Essentials' own menu."]:format(Pop(L["Buff Manners"]), Pop(L["Enemy Nearby"])),
+		L["New keys (Key Bindings, AddOns): %s, %s, %s, %s."]:format(Pop(L["Buff Manners: Never Offer"]),
+			Pop(L["Buff Manners: Choose a Row"]), Pop(L["Enemy Nearby: Choose a Name"]), Pop(L["Enemy Nearby: Target the Top Name"])),
+		L["The Choose keys on a controller: %s steps the rows, %s uses one, %s opens its menu, %s ends."]:format(Pop("D-pad"), Pop("A"), Pop("Y"), Pop("B")),
+		L["%s on each page with a window, Casts Left included."]:format(Pop(L["Window Position"])),
+		L["%s on the Loot Sparkles page: Daylight UI or Essentials."]:format(Pop(L["Who Keeps Quest Sparkles"])),
+		L["Options: short texts, with a line for each choice."],
+		L["XP Bar under the minimap no longer widens when Daylight UI's meter slides out."],
+	} },
 	{ version = "1.11.0", lines = {
 		L["Works without Daylight UI: pages in Glowey's settings (/glowey), Glowey or Blizzard Style. With Daylight UI: its language, colors and scale."],
 		L["Buff Manners: several players at once (Players Listed, 3 by default), a rebuff before yours run out, and Disable When Busy for crowds."],

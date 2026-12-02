@@ -148,8 +148,23 @@ end
 -- ticked in its box. Asked through me.IsPreviewing (API 1.7, within the plugin's needs; Host's
 -- stand-in answers its unlock state).
 ns.unlocked = false
+-- (The What's New tour's own samples: a part shown as in test mode while its step is up,
+-- EssentialsGuide.lua. ns.TourPreview({ key = true, ... }) on, nil off.)
+local tourShows
+function ns.TourPreview(keys)
+	local was = tourShows
+	tourShows = type(keys) == "table" and next(keys) and keys or nil
+	for _, part in ipairs(ns.parts or {}) do
+		if (was and was[part.key]) or (tourShows and tourShows[part.key]) then
+			if type(part.Preview) == "function" then
+				local ok, err = pcall(part.Preview)
+				if not ok then geterrorhandler()(err) end
+			end
+		end
+	end
+end
 function ns.Previewing(key)
-	if ns.unlocked then return true end
+	if ns.unlocked or (tourShows and tourShows[key]) then return true end
 	local ask = ns.me.IsPreviewing
 	if type(ask) ~= "function" then return false end
 	local ok, on = pcall(ask, key)
