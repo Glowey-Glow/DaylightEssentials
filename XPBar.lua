@@ -728,6 +728,11 @@ local function MapBox()
 end
 
 local function WithoutMeter(get, pl, pr)
+	-- (Daylight UI's own word first: the minimap's box, whatever the meter does. Since Daylight UI
+	-- 2.5.6 the named meter frame is only the meter's detached window, hidden while the meter sits
+	-- in the panel, so the docked meter sliding out can't be seen from it.)
+	local bl, br = MapBox()
+	if bl and br > bl then return math.max(pl, bl), math.min(pr, br) end
 	local okM, meter = pcall(get, "meter")
 	local okN, map = pcall(get, "minimap")
 	if not (okM and okN and Usable(meter) and Usable(map)) then return pl, pr end
@@ -738,15 +743,12 @@ local function WithoutMeter(get, pl, pr)
 	local nl2, nr = Read(map, "GetLeft"), Read(map, "GetRight")
 	if not (ms and ns2 and ml and mr and nl2 and nr) then return pl, pr end
 	ml, mr, nl2, nr = ml * ms, mr * ms, nl2 * ns2, nr * ns2
-	local bl, br = MapBox()
 	if mr <= nl2 + 1 and ml < nl2 - 1 then
 		-- (The meter out on the left: the minimap box's left edge, else as far from the map as the
 		-- right one is.)
-		if bl then return math.max(pl, bl), pr end
 		local border = math.max(0, pr - nr)
 		return math.max(pl, nl2 - border), pr
 	elseif ml >= nr - 1 and mr > nr + 1 then
-		if br then return pl, math.min(pr, br) end
 		local border = math.max(0, nl2 - pl)
 		return pl, math.min(pr, nr + border)
 	end

@@ -1,5 +1,8 @@
 # Glowey's Essentials
 
+## 1.16.1
+- XP Bar: under the minimap's panel it no longer widens when Daylight UI's damage meter slides out beside the map. It keeps the minimap box's width (Daylight UI 2.5.6 hides the meter frame it used to read).
+
 ## 1.16.0
 - Stats: docked, the box now fades out and back in with the frame it's docked to (the minimap's panel, the damage meter or the chat), whatever fades that frame in Daylight UI: its fade choices (out of a fight, in a fight, with a target, the delay), the mouse on it, and the chat's own hiding when idle or in a fight. The mouse on the box brings the box back too. Like the rest of Daylight UI it's hushed on a flight path and by a campfire. Before, it stayed at full while the minimap or the meter faded, and followed the chat only with Fade with the Chat on. That switch is now Fade With Its Dock, on to start, for every dock; free, by the game's own minimap, or without Daylight UI, the box stays at full as before.
 - Move Window, on each part's page: the button now reads Lock Windows while the windows are unlocked, as it was meant to (it always read Move Window).
