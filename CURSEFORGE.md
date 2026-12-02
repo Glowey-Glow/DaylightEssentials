@@ -6,16 +6,8 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.17.0
-- **XP Bar Minimal Mode:** just the bar until hovered; then the box opens with the details.
-- **New Keys:** Buff Manners: Never Offer, Buff Manners: Choose a Row, Enemy Nearby: Choose a Name, Enemy Nearby: Target the Top Name.
-- **Choose With a Controller:** D-pad steps the rows, A uses one, Y opens its menu, B ends.
-- **Right-Click Menu:** Buff Manners and Enemy Nearby rows open Essentials' own menu.
-- **Window Position** on each page with a window, Casts Left included.
-- **Who Keeps Quest Sparkles:** Daylight UI or Essentials.
-- **Shorter Options:** one short sentence each, a line for each choice.
-- **XP Bar Fix:** under the minimap it no longer widens when Daylight UI's meter slides out.
-- **What's New Tour:** after the update, **Start Tour** shows what's new.
+## New in 1.17.1
+- **Halo Item Cooldowns Fixed:** an item used before a computer restart (Hearthstone) shows the real time left, not about 49 days.
 
 ---
 

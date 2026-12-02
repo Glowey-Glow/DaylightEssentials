@@ -1034,6 +1034,15 @@ end
 -- its start and length (C_Container.GetItemCooldown, ContainerDocumentation.lua:337-351, whose
 -- returns carry no secret marker; left alone if they ever come hidden).
 -- Set once per cooldown (t.cool names the one drawn), not five times a second.
+-- The game counts a cooldown's start in 32-bit milliseconds since the computer started: one that
+-- began before that (an item used before a restart, a Hearthstone) comes back 2^32 ms (~49.7 days)
+-- late. Taken off, so the countdown says the real time left. (Recipes' "Ready in 52d", 2026-12-02.)
+local WRAP = 2 ^ 32 / 1000
+local function Unwrap(start)
+	if type(start) == "number" and start > GetTime() then return start - WRAP end
+	return start
+end
+
 local function CoolFrame(t)
 	local cd = t.cd
 	if cd then return cd end
@@ -1085,6 +1094,7 @@ local function Cool(t, a)
 			if ok and Safe(s) and Safe(d) and type(s) == "number" and type(d) == "number" then start, duration = s, d end
 		end
 		if not start or start <= 0 or duration <= 1.5 then CoolOff(t) return end
+		start = Unwrap(start)
 		local key = start .. ":" .. duration
 		if t.cool == key then return end
 		local cd = CoolFrame(t)

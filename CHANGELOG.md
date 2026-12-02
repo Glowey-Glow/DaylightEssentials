@@ -1,5 +1,8 @@
 # Glowey's Essentials
 
+## 1.17.1
+- Halo: an item used before a computer restart (a Hearthstone, a potion) no longer shows a countdown about 49.7 days too long. The game counts a cooldown's start from when the computer started; that's taken off now. Cursor Cooldowns' fallback countdown gets the same fix.
+
 ## 1.17.0
 - XP Bar: new Minimal Mode (off to start, in the Look group). The box shows just its bar; with the mouse on it the whole box opens (downward when docked, so nothing above moves) and holds the hover's details (the same lines, order, colors and gaps), with no tooltip; it goes back to the bar a moment after the mouse leaves. Docked with no room under the tracker to open, the bar stays and the tooltip shows them. On a controller, the game's cursor on the bar opens it the same way.
 - XP Bar: under the minimap's panel it no longer widens when Daylight UI's damage meter slides out beside the map. It keeps the minimap box's width (Daylight UI 2.5.6 hides the meter frame it used to read).

@@ -387,8 +387,11 @@ local function Sweep(cd, id, start, duration)
 			return
 		end
 	end
-	-- (The old way only with plain times: SetCooldown refuses secret ones from an addon.)
+	-- (The old way only with plain times: SetCooldown refuses secret ones from an addon. A start
+	-- counted from before the game's millisecond clock last wrapped (~49.7 days of 32-bit ms) is
+	-- brought back, or the countdown reads weeks.)
 	if Safe(start) and Safe(duration) and type(start) == "number" and type(duration) == "number" then
+		if start > GetTime() then start = start - 2 ^ 32 / 1000 end
 		if pcall(cd.SetCooldown, cd, start, duration) then cd:Show() end
 	end
 end
