@@ -28,10 +28,11 @@ ns.Choose = Choose
 -- standing in for Shift held while stepping still steps.
 local CHORDS = { "", "SHIFT-", "CTRL-", "CTRL-SHIFT-", "ALT-", "ALT-SHIFT-", "ALT-CTRL-", "ALT-CTRL-SHIFT-" }
 
--- The keys choosing takes: { game's key global, its usual name, what it does }.
+-- The keys choosing takes: { game's key global, its usual name, what it does }. (The globals:
+-- Blizzard_SharedXML/Shared/GamepadConstants.lua; the D-pad's up and down are _TOP and _BOTTOM.)
 local KEYS = {
-	{ "GAMEPAD_DPAD_UP", "PADDUP", "UP" },
-	{ "GAMEPAD_DPAD_DOWN", "PADDDOWN", "DOWN" },
+	{ "GAMEPAD_DPAD_TOP", "PADDUP", "UP" },
+	{ "GAMEPAD_DPAD_BOTTOM", "PADDDOWN", "DOWN" },
 	{ "GAMEPAD_FACE_BOTTOM", "PAD1", "A" },
 	{ "GAMEPAD_FACE_TOP", "PAD4", "Y" },
 	{ "GAMEPAD_FACE_RIGHT", "PAD2", "B" },

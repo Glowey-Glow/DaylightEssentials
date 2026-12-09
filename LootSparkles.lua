@@ -43,7 +43,7 @@
 -- luacheck: read globals C_AddOns C_CVar C_NamePlate C_QuestLog C_TooltipInfo C_Timer
 -- luacheck: read globals SetUnitCursorTexture UnitIsGameObject UnitIsUnit UnitIsDead UnitExists
 -- luacheck: read globals UnitIsPlayer UnitPlayerControlled UnitCanAttack UnitGUID UnitName UnitPosition
--- luacheck: read globals CanLootUnit GetNumLootItems GetLootSourceInfo IsPlayerSpell IsSpellKnown
+-- luacheck: read globals CanLootUnit GetNumLootItems GetLootSourceInfo
 -- luacheck: read globals GetFileIDFromPath InCombatLockdown issecretvalue Enum UNIT_SKINNABLE_LEATHER
 -- luacheck: read globals UNIT_SKINNABLE_HERB UNIT_SKINNABLE_ROCK UNIT_SKINNABLE_BOLTS GetTime wipe
 
@@ -206,10 +206,8 @@ local function QuestOff(get) return get(KEY .. ".enabled") ~= true or get(KEY ..
 local function KnowsProfession(prof)
 	local spells = PROFESSION[prof]
 	if not spells then return true end
-	local known = IsPlayerSpell or IsSpellKnown
-	if type(known) ~= "function" then return true end
 	for _, id in ipairs(spells) do
-		if Ask(known, id) == true then return true end
+		if ns.SpellKnown(id) then return true end
 	end
 	return false
 end

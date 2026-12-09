@@ -41,12 +41,12 @@ P.page = { id = KEY, label = L["Seal Reminder"],
 		} },
 	} }
 
--- The seals, one rank of each (every rank has the name; the ones this game doesn't have are
--- skipped): Righteousness, the Crusader, Command, Light, Wisdom, Justice, Forever's own Seal of
--- Fury (its tanking seal), then Blood, Vengeance, the Martyr, Corruption (later games' seals).
--- Forever's seals and their ranks are Daylight UI's spell data (DaylightUI_ActionBars
--- CdmSpells.lua, read from this game, and CdmCustom.lua's Righteousness Rank 1, 21084).
-local SEALS = { 21084, 20154, 21082, 20375, 20165, 20166, 20164, 1311649, 31892, 31801, 348700, 348704, 53720, 53736 }
+-- The seals, one rank of each (every rank has the name): Righteousness, the Crusader, Command,
+-- Light, Wisdom, Justice, Forever's own Seal of Fury (its tanking seal) and Seal of Martyrdom (a
+-- rune). All of them are the paladin's spells in the client (SkillLineAbility, skill lines 184, 267
+-- and 594; SpellName 407798 "Seal of Martyrdom"). The later games' seals (Blood 31892, Vengeance
+-- 31801, the Martyr 348700/348704/53720, Corruption 53736) aren't in this client at all.
+local SEALS = { 21084, 20154, 21082, 20375, 20165, 20166, 20164, 1311649, 407798 }
 -- Every rank of Forever's seals, for "do you know one yet" (any rank counts).
 local RANKS = {
 	21084, 20154, 20287, 20288, 20289, 20290, 20291, 20292, 20293,   -- Righteousness
@@ -56,6 +56,7 @@ local RANKS = {
 	20166, 20356, 20357,                                             -- Wisdom
 	20164,                                                           -- Justice
 	1311649, 1311656, 20163, 20419, 20421, 20422, 20423,             -- Fury (Forever)
+	407798,                                                          -- Martyrdom (rune)
 }
 local JUDGEMENT = 20271
 
@@ -99,7 +100,7 @@ local knowsSeal = false
 local function KnowsSeal()
 	if knowsSeal then return true end
 	for _, id in ipairs(RANKS) do
-		if (IsPlayerSpell and IsPlayerSpell(id)) or (IsSpellKnown and IsSpellKnown(id)) then
+		if ns.SpellKnown(id) then
 			knowsSeal = true
 			return true
 		end
@@ -142,7 +143,7 @@ local function SealUp()
 	-- (and "not enough mana" is its own answer, which says nothing about the seal).
 	local usable = C_Spell and C_Spell.IsSpellUsable
 	if not usable then return nil end
-	if not ((IsPlayerSpell and IsPlayerSpell(JUDGEMENT)) or (IsSpellKnown and IsSpellKnown(JUDGEMENT))) then return nil end
+	if not ns.SpellKnown(JUDGEMENT) then return nil end
 	local ok, can, noMana = pcall(usable, JUDGEMENT)
 	if not ok or not Safe(can) or not Safe(noMana) or type(can) ~= "boolean" then return nil end
 	if can then return true end

@@ -186,3 +186,36 @@ SecureHandlerExecute = SecureHandlerExecute or function() end
 S("UnitIsConnected/RegisterUnitWatch/UnregisterUnitWatch/SecureHandlerExecute no-ops")
 UnitIsVisible = UnitIsVisible or function() return true end
 AbbreviateNumbers = AbbreviateNumbers or function(n) return tostring(n) end S("UnitIsVisible/AbbreviateNumbers simple")
+-- A parent shown or hidden runs OnShow / OnHide on each of its shown children that appears or goes
+-- with it, as the client does (wow.lua runs only the frame's own).
+do
+	local mt = getmetatable(UIParent)
+	local idx = mt.__index
+	local function each(s, fn)
+		for _, k in ipairs(rawget(s, "__kids") or {}) do
+			if rawget(k, "__shown") then fn(k) each(k, fn) end
+		end
+	end
+	local function wrap(name, script)
+		return function(s, ...)
+			local was = {}
+			each(s, function(k) was[k] = k:IsVisible() end)
+			local r = idx(s, name)(s, ...)
+			each(s, function(k)
+				local now = k:IsVisible()
+				local fn = now ~= was[k] and k.__scripts[now and "OnShow" or "OnHide"]
+				if fn then local ok, err = pcall(fn, k) if not ok then ERRORS[#ERRORS + 1] = "[" .. script .. "] " .. tostring(err) end end
+			end)
+			return r
+		end
+	end
+	local show, hide = wrap("Show", "OnShow"), wrap("Hide", "OnHide")
+	local function setShown(s, on) if on then show(s) else hide(s) end end
+	mt.__index = function(self, key)
+		if key == "Show" then return show end
+		if key == "Hide" then return hide end
+		if key == "SetShown" then return setShown end
+		return idx(self, key)
+	end
+end
+S("Show/Hide run the shown children's OnShow/OnHide too (as the client)")

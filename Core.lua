@@ -109,6 +109,27 @@ function ns.Safe(v)
 	return not (issecretvalue and issecretvalue(v))
 end
 
+-- Whether you know a spell (the player's spellbook). The client's own call is
+-- C_SpellBook.IsSpellKnown (SpellBookDocumentation.lua); the old globals IsPlayerSpell and
+-- IsSpellKnown exist only with the loadDeprecationFallbacks setting on
+-- (Blizzard_DeprecatedSpellBook/Deprecated_SpellBook.lua:4, not in Wow.exe), so they're only the
+-- fallback.
+function ns.SpellKnown(id)
+	local B = C_SpellBook
+	if B and type(B.IsSpellKnown) == "function" then
+		local ok, yes = pcall(B.IsSpellKnown, id)
+		if ok and ns.Safe(yes) and yes then return true end
+	end
+	if B and type(B.IsSpellInSpellBook) == "function" then
+		local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 0
+		local ok, yes = pcall(B.IsSpellInSpellBook, id, bank, false)
+		if ok and ns.Safe(yes) and yes then return true end
+	end
+	if type(IsPlayerSpell) == "function" and IsPlayerSpell(id) then return true end
+	if type(IsSpellKnown) == "function" and IsSpellKnown(id) then return true end
+	return false
+end
+
 -- A frame's reading (its center, size, level, scale) when it can be read: every value plain, else
 -- nothing. Other addons' frames, and ours anchored to them, can answer with secrets in a fight.
 function ns.FrameRead(frame, method, ...)

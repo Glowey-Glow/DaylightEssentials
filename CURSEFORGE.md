@@ -6,8 +6,11 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.17.1
-- **Halo Item Cooldowns Fixed:** an item used before a computer restart (Hearthstone) shows the real time left, not about 49 days.
+## New in 1.17.2
+- **XP Bar:** sits right under the minimap when the quest tracker (or Polestar's, OpenXP's or RestedXP's guide in its place) is empty or hidden; back under it when it shows.
+- **Seal Reminder:** Seal of Martyrdom counts as a seal.
+- **Buff Manners:** Blessing of Salvation and Blessing of Light are gone; the game doesn't have them.
+- **Fixed:** known spells read with the game's current call, so Pet Reminder, Seal Reminder, Buff Manners, Cursor Cooldowns, Casts Left and Loot Sparkles work on every game setup.
 
 ---
 

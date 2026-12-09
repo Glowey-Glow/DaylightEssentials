@@ -1523,7 +1523,11 @@ local function MacroList()
 	if not (_G.GetNumMacros and GetMacroInfo) then return out end
 	local okN, account, mine = pcall(_G.GetNumMacros)
 	if not okN then return out end
-	local first = (type(_G.MAX_ACCOUNT_MACROS) == "number" and _G.MAX_ACCOUNT_MACROS or 120) + 1
+	-- (The account's slots: Constants.MacroConsts.MAX_ACCOUNT_MACROS, 120 in
+	-- MacroConstantsDocumentation.lua; there is no MAX_ACCOUNT_MACROS global.)
+	local consts = type(Constants) == "table" and Constants.MacroConsts
+	local max = type(consts) == "table" and consts.MAX_ACCOUNT_MACROS
+	local first = (type(max) == "number" and max or 120) + 1
 	local function Add(i)
 		local ok, name = pcall(GetMacroInfo, i)
 		if ok and type(name) == "string" and name ~= "" then

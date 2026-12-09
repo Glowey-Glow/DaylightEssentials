@@ -306,16 +306,18 @@ local class   -- the player's class token, read at login
 
 -- Paladin blessings: one per paladin on a player, so never one over a blessing of ours. Each can
 -- be the one a class gets (Blessing by Class); the Greater one counts as the same buff.
+-- Forever has no Blessing of Salvation or Blessing of Light: the client's hotfixes remove them
+-- (DBCache.bin push 113139, RecordRemoved for SpellName 1038, 25895, 19977-19979, 25890). A
+-- Blessing by Class still saved as "salvation" or "light" goes by Blessing's order (As Above).
 local KINGS = { id = 20217, also = { 25898 }, who = "all" }
 local WISDOM = { id = 19742, also = { 25894 }, who = "mana" }
 local MIGHT = { id = 19740, also = { 25782 }, who = "physical" }
-local SALVATION = { id = 1038, also = { 25895 }, who = "all" }
-local LIGHT = { id = 19977, also = { 25890 }, who = "all" }
-local SANCTUARY = { id = 20911, also = { 25899 }, who = "all" }
-local BLESSINGS = { KINGS, WISDOM, MIGHT, SALVATION, LIGHT, SANCTUARY }
-local BLESS_BY_KEY = { kings = KINGS, wisdom = WISDOM, might = MIGHT, salvation = SALVATION, light = LIGHT,
-	sanctuary = SANCTUARY }
-local BLESS_ORDER = { "auto", "kings", "wisdom", "might", "salvation", "light", "sanctuary", "none" }
+-- (Greater ranks count by name: Prepare reads every id's name, so 25916 "Greater Blessing of Might"
+-- and 25918 "Greater Blessing of Wisdom" (SpellName) match like 25782 and 25894.)
+local SANCTUARY = { id = 20911, who = "all" }   -- a talent (Talent 1431); no Greater one in Forever
+local BLESSINGS = { KINGS, WISDOM, MIGHT, SANCTUARY }
+local BLESS_BY_KEY = { kings = KINGS, wisdom = WISDOM, might = MIGHT, sanctuary = SANCTUARY }
+local BLESS_ORDER = { "auto", "kings", "wisdom", "might", "sanctuary", "none" }
 -- The classes of this game, in the order the game's class lists use.
 local CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
 
@@ -337,8 +339,7 @@ end
 local function BlessingItems()
 	local values = { auto = L["As Above"], none = L["None"],
 		kings = GameSpellName(KINGS.id, L["Blessing of Kings"]), wisdom = GameSpellName(WISDOM.id, L["Blessing of Wisdom"]),
-		might = GameSpellName(MIGHT.id, L["Blessing of Might"]), salvation = GameSpellName(SALVATION.id, L["Blessing of Salvation"]),
-		light = GameSpellName(LIGHT.id, L["Blessing of Light"]), sanctuary = GameSpellName(SANCTUARY.id, L["Blessing of Sanctuary"]) }
+		might = GameSpellName(MIGHT.id, L["Blessing of Might"]), sanctuary = GameSpellName(SANCTUARY.id, L["Blessing of Sanctuary"]) }
 	local names = _G.LOCALIZED_CLASS_NAMES_MALE or {}
 	local items = {}
 	for _, c in ipairs(CLASSES) do
@@ -369,14 +370,13 @@ local FAMILIES = {
 	{ ids = { 467 }, en = "Thorns" },
 	{ ids = { 29166 }, en = "Innervate" },
 	-- (On Forever Kings, Wisdom and Might and their greater ones last an hour: Daylight UI's spell
-	-- data, DaylightUI_ActionBars CdmSpells.lua. Salvation, Light and Sanctuary have no length
-	-- there: they go by the length the game gives, as long as their switch isn't changed.)
+	-- data, DaylightUI_ActionBars CdmSpells.lua. Sanctuary has no length there: it goes by the
+	-- length the game gives, as long as its switch isn't changed. Salvation and Light: not in
+	-- Forever, see BLESSINGS.)
 	{ ids = { 20217, 25898 }, en = "Blessing of Kings", long = true },
 	{ ids = { 19742, 25894 }, en = "Blessing of Wisdom", long = true },
 	{ ids = { 19740, 25782 }, en = "Blessing of Might", long = true },
-	{ ids = { 1038, 25895 }, en = "Blessing of Salvation" },
-	{ ids = { 19977, 25890 }, en = "Blessing of Light" },
-	{ ids = { 20911, 25899 }, en = "Blessing of Sanctuary" },
+	{ ids = { 20911 }, en = "Blessing of Sanctuary" },   -- (Greater, 25899: not in the client)
 	{ ids = { 5697 }, en = "Unending Breath" },
 	{ ids = { 131 }, en = "Water Breathing" },
 	{ ids = { 546 }, en = "Water Walking" },
@@ -571,7 +571,7 @@ local function SpellIcon(id)
 end
 
 local function Known(id)
-	return (IsPlayerSpell and IsPlayerSpell(id)) or (IsSpellKnown and IsSpellKnown(id)) or false
+	return ns.SpellKnown(id)
 end
 
 -- Fills in an entry's names (they can be missing until the game has the spell's data).
@@ -592,9 +592,16 @@ end
 local blessingNames
 local function BlessingNames()
 	if blessingNames then return blessingNames end
+	-- (Kept once every blessing you know is named: one you don't know, such as Sanctuary without
+	-- the talent, may never be named by the game, and waiting for it read the list again on every
+	-- look. Learning one: SPELLS_CHANGED reads it again.)
 	local t, all = {}, true
 	for _, b in ipairs(BLESSINGS) do
-		if Prepare(b) then for n in pairs(b.names) do t[n] = true end else all = false end
+		if Prepare(b) then
+			for n in pairs(b.names) do t[n] = true end
+		elseif Known(b.id) then
+			all = false
+		end
 	end
 	if all then blessingNames = t end
 	return t

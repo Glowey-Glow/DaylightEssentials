@@ -254,7 +254,7 @@ local inFight = false
 local function KnownOf(family)
 	for i = #family, 1, -1 do
 		local id = family[i]
-		if (IsPlayerSpell and IsPlayerSpell(id)) or (IsSpellKnown and IsSpellKnown(id)) then return id end
+		if ns.SpellKnown(id) then return id end
 	end
 	return nil
 end

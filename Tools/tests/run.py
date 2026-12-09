@@ -62,6 +62,15 @@ def run(test_path, ess_root=ROOT):
     g = L.globals()
     comp(text(os.path.join(HARNESS, "wow.lua")), "@wow.lua")()
     comp(text(os.path.join(HERE, "stand_in.lua")), "@stand_in.lua")()
+    # (A test can be a class from the start, as the files load: "-- class: PALADIN" on a line.)
+    c = re.search(r"^--\s*class:\s*([A-Z]+)\s*$", src, re.M)
+    if c:
+        L.execute('UnitClass = function() return "%s", "%s", 2 end' % (c.group(1).title(), c.group(1)))
+    # (And game globals set before any addon loads, as the client has them: a "--[==[before" block,
+    # closed by "]==]", run first.)
+    b = re.search(r"--\[==\[before\n(.*?)\]==\]", src, re.S)
+    if b:
+        comp(b.group(1), "@" + os.path.basename(test_path) + "(before)")()
     files = []
     for d in sorted(os.listdir(ADDONS)):
         if d.startswith("DaylightUI"):

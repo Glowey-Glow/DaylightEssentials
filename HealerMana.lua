@@ -342,17 +342,18 @@ local function Row(i)
 	return row
 end
 
--- Drinking: the "Drink" buff (by the game's spell, so in its language), and "Refreshment".
+-- Drinking: the "Drink" buff (by the game's spell, so in its language). Every drink's buff is
+-- named "Drink" in this client (SpellName 430, 431, 432, 1133, ...); "Refreshment" (43180, a later
+-- game's) isn't in it.
 local drinkNames
 local function DrinkNames()
 	if drinkNames then return drinkNames end
 	local t = {}
-	for _, id in ipairs({ 430, 43180 }) do   -- Drink, Refreshment
+	for _, id in ipairs({ 430 }) do   -- Drink
 		local ok, n = pcall(C_Spell.GetSpellName, id)
 		if ok and Safe(n) and type(n) == "string" then t[#t + 1] = n end
 	end
-	-- (Kept once the game names Drink; until then asked again, with the English word meanwhile.
-	-- Refreshment is only added when this game has it.)
+	-- (Kept once the game names Drink; until then asked again, with the English word meanwhile.)
 	if #t > 0 then drinkNames = t else t[1] = "Drink" end
 	return t
 end

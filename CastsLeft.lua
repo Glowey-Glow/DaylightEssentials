@@ -34,7 +34,7 @@
 -- cost, your maximum mana or a setting changes (a buff, a level, gear, a new spell). What sits on
 -- the bars is looked at again when a bar changes. No timers.
 
--- luacheck: read globals C_ActionBar C_SpellBook IsSpellKnown IsPlayerSpell
+-- luacheck: read globals C_ActionBar C_SpellBook
 local _, ns = ...
 if ns.off then return end
 
@@ -516,14 +516,7 @@ end
 
 -- The Main Spell: the rank you know best, asked by name (the game answers for the highest one).
 local function Knows(id)
-	if IsPlayerSpell and IsPlayerSpell(id) then return true end
-	if IsSpellKnown and IsSpellKnown(id) then return true end
-	local B = C_SpellBook
-	if B and B.IsSpellKnown then
-		local ok, yes = pcall(B.IsSpellKnown, id)
-		if ok and Safe(yes) and yes then return true end
-	end
-	return false
+	return ns.SpellKnown(id)
 end
 
 -- (Looked up again only when the spells or the setting change: mainSpell = nil.)

@@ -1,5 +1,12 @@
 # Glowey's Essentials
 
+## 1.17.2
+- Buff Manners: Blessing of Salvation and Blessing of Light are gone from Blessing by Class and Buffs to Thank For: the game doesn't have them.
+- Known spells are read with the game's current call: Pet Reminder, Seal Reminder, Buff Manners, Cursor Cooldowns, Casts Left and Loot Sparkles' profession check work on every game setup (they used retired calls that some setups don't have).
+- Seal Reminder: Seal of Martyrdom counts as a seal.
+- XP Bar: with the quest tracker empty or hidden, the bar sits right under the minimap instead of far below it, and moves under the tracker again when a quest shows.
+- XP Bar: with Polestar's guide (or OpenXP's card, or RestedXP's guide) in the quest tracker's place and hidden, the bar sits right under the minimap, and moves back under the guide when it shows.
+
 ## 1.17.1
 - Halo: an item used before a computer restart (a Hearthstone, a potion) no longer shows a countdown about 49.7 days too long. The game counts a cooldown's start from when the computer started; that's taken off now. Cursor Cooldowns' fallback countdown gets the same fix.
 

@@ -11,6 +11,7 @@ globals = {
 
 -- The WoW client's API, frames and constants this addon reads.
 read_globals = {
+	"Constants",
 	"AbbreviateNumbers",
 	"BreakUpLargeNumbers",
 	"bit",

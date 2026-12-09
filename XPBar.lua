@@ -31,7 +31,7 @@
 -- The last hour's gains and the session are kept per character (DaylightEssentialsDB.xpBar, by
 -- GUID), so a /reload keeps them; a new login starts a new session.
 
--- luacheck: read globals UnitXP UnitXPMax UnitLevel UnitGUID GetXPExhaustion IsPlayerAtEffectiveMaxLevel
+-- luacheck: read globals UnitXP UnitXPMax UnitLevel UnitGUID GetXPExhaustion GameRulesUtil
 -- luacheck: read globals GetMaxPlayerLevel GetQuestLogRewardXP C_QuestLog C_Timer BreakUpLargeNumbers
 -- luacheck: read globals InCombatLockdown GetTime time wipe COMBATLOG_XPGAIN_FIRSTPERSON ObjectiveTrackerFrame
 -- luacheck: read globals GameTooltip LibStub UIParent
@@ -186,8 +186,10 @@ local function Num(v)
 	return nil
 end
 
+-- (The client's own XP bar asks GameRulesUtil.IsPlayerAtEffectiveMaxLevel,
+-- Blizzard_StatusTrackingBar/Shared/ExpBar.lua:135; there is no global of that name.)
 local function AtCap()
-	local capped = Call(IsPlayerAtEffectiveMaxLevel)
+	local capped = Call(GameRulesUtil and GameRulesUtil.IsPlayerAtEffectiveMaxLevel)
 	if capped ~= nil and Safe(capped) then return capped == true end
 	local max, level = Num(Call(GetMaxPlayerLevel)), Num(UnitLevel("player"))
 	return max ~= nil and level ~= nil and level >= max
@@ -575,25 +577,28 @@ local function Usable(f) return type(f) == "table" and type(f.GetObjectType) == 
 -- tracker, its lowest section showing. (Never the holder for Daylight UI's: it's a fixed 226-wide
 -- handle at the list's right, so a list grown up from it, as wide as the minimap, showed a box a
 -- fraction of the list's width and never resized with it.)
+-- Nothing of it shows (idle): the box then takes the tracker's top instead (DockTarget), never
+-- the bottom of a list that isn't there.
 local function Tracker()
 	local get = API.GetFrame
 	if type(get) == "function" then
 		local ok, holder = pcall(get, "questtracker")
 		if ok and Usable(holder) then
-			local list, boxed
+			local view, boxFrame
 			local kids = { holder:GetChildren() }
 			for _, kid in ipairs(kids) do
 				if kid:IsObjectType("ScrollFrame") then
-					list = kid
+					view = kid
 					-- (The box is hung round the list by two corners, TOPLEFT first; the filter buttons
-					-- hang from the list's corner too, by one, and are no box.)
+					-- hang from the list's corner too, by one, and are no box. Found shown or not: it
+					-- keeps its corners while hidden, so its top is where it would draw.)
 					for _, box in ipairs(kids) do
-						if box ~= kid and box:IsShown() and box:GetNumPoints() >= 2 then
+						if box ~= kid and box:GetNumPoints() >= 2 then
 							-- (Its top-left on the list's top-left: Daylight UI's thin scroll bar hangs by two
 							-- corners too, but its top-left on the list's top-right, 4 px wide, unseen.)
 							local p, rel, rp = box:GetPoint(1)
 							if p == "TOPLEFT" and rel == kid and rp == "TOPLEFT" then
-								list, boxed = box, true
+								boxFrame = box
 								break
 							end
 						end
@@ -601,9 +606,41 @@ local function Tracker()
 					break
 				end
 			end
+			-- Idle: put away (switched off, Questie's tracker picked, hidden in a dungeon: Tracker.Follow
+			-- hides the holder and leaves the list at its last height, DaylightUI_Quests/Tracker.lua
+			-- 1385), or nothing listed (Tracker.SetHeight keeps the list 1 px tall, its box hidden:
+			-- FitBox, Tracker.lua 479 and 498).
+			local h = view and Read(view, "GetHeight")
+			local idle = not holder:IsShown() or (type(h) == "number" and h <= 1.5)
+			if idle then
+				-- (Its top: the box's when the tracker draws one (Quests > box), as the box reaches above
+				-- the list, else the list's.)
+				local okB, boxOn = pcall(API.GetSetting, "Quests", "box")
+				local useBox = boxFrame ~= nil and okB and boxOn == true
+				return { holder = holder, list = view or holder, top = useBox and boxFrame or view or holder,
+					boxed = useBox, idle = true, own = true }
+			end
+			-- No list in it: put away by a guide docked in its place (Addon Skins' Replace Tracker moves
+			-- the holder's parts into a hidden frame of its own and leaves the holder shown,
+			-- DaylightAddonSkins Packs/RXPGuides.lua Stash). Idle too when that guide doesn't show: the
+			-- holder's top, raised by what its box reaches above the list (DUI.QuestTrackerTop,
+			-- DaylightUI_Quests/Tracker.lua:164, UIParent units; 0 without the box), the box's look kept.
+			if not view then
+				local lift = 0
+				local D = rawget(_G, "DaylightUI")
+				local fn = type(D) == "table" and rawget(D, "QuestTrackerTop")
+				if type(fn) == "function" then
+					local okT, v = pcall(fn)
+					local us = UIParent:GetEffectiveScale()
+					if okT and Safe(v) and type(v) == "number" and v > 0 and Safe(us) then lift = v * us end
+				end
+				local okB, boxOn = pcall(API.GetSetting, "Quests", "box")
+				return { holder = holder, list = holder, top = holder, lift = lift, windowed = okB and boxOn == true,
+					idle = true, own = true }
+			end
 			-- (Growing up, the bare list's bottom is the holder's, but only the list is its width.)
-			if boxed then return { holder = holder, list = list, boxed = true, own = true } end
-			return { holder = holder, list = list or holder, own = true }
+			if boxFrame and boxFrame:IsShown() then return { holder = holder, list = boxFrame, boxed = true, own = true } end
+			return { holder = holder, list = view or holder, own = true }
 		end
 	end
 	local f = _G.ObjectiveTrackerFrame
@@ -619,7 +656,14 @@ local function Tracker()
 			end
 		end
 	end
-	if not low and Usable(f.Header) and f.Header:IsShown() then low = f.Header end
+	-- (Put away, as it does itself with nothing in it, ObjectiveTrackerContainerMixin:Update, or by
+	-- another tracker; or nothing of it showing: its frame's bottom is the room it may take, far
+	-- below. Idle: its top.)
+	local header = Usable(f.Header) and f.Header:IsShown()
+	if not f:IsShown() or (type(f.modules) == "table" and not low and not header) then
+		return { holder = f, list = f, top = f, idle = true, game = true }
+	end
+	if not low and header then low = f.Header end
 	return { holder = f, list = low or f, game = true }
 end
 
@@ -639,8 +683,12 @@ end
 
 -- Whether a guide window hangs off the tracker (its first point on the holder, the list, or a
 -- frame inside the holder: the list's view).
+-- Seen, not only shown: Polestar hides everything it shows by hiding its layer (PolestarUIParent,
+-- Polestar Core/Init.lua applyLayer), its guide window keeping its own shown flag; a guide that
+-- isn't seen counts as gone, so the box never hangs under one that isn't there. (Not its alpha:
+-- Polestar's guide fades while the cursor is away, guideWindow.idleAlpha, and comes back on hover.)
 local function OnTracker(f, t)
-	if not (Usable(f) and f:IsShown() and f:GetNumPoints() > 0) then return false end
+	if not (Usable(f) and f:IsVisible() and f:GetNumPoints() > 0) then return false end
 	local rel = select(2, f:GetPoint(1))
 	if rel == t.holder or rel == t.list then return true end
 	return Usable(rel) and rel.GetParent and rel:GetParent() == t.holder or false
@@ -665,6 +713,12 @@ local function DockTarget()
 	local t = Tracker()
 	if not t then return nil end
 	local guide = DockedGuide(t)
+	-- (Nothing of the tracker shows: where its top is, the gap under the minimap's panel the same as
+	-- the tracker's. A guide docked on it still counts.)
+	if t.idle and not guide then
+		if not Placed(t.top, "GetTop") then return nil end
+		return { frame = t.top, at = "top", tracker = t, lift = t.lift }
+	end
 	local anchor = guide or t.list
 	if not Placed(anchor, "GetBottom") then
 		-- (The tracker put away with nothing in it: in its place.)
@@ -903,7 +957,7 @@ local function Place(d)
 	end
 	Suspend(true)
 	WatchTracker()   -- (a guide or box that came since: its size changes followed too)
-	bareDock = not target.guide and not (target.tracker and target.tracker.boxed)
+	bareDock = not target.guide and not (target.tracker and (target.tracker.boxed or target.tracker.windowed))
 	local a = target.frame
 	local l, sl = Geo(a, "GetLeft")
 	local r, sr = Geo(a, "GetRight")
@@ -946,7 +1000,9 @@ local function Place(d)
 	local want
 	local mode = "full"
 	if target.at == "top" then
-		want = { { "TOPLEFT", a, "TOPLEFT", 0, 0 }, { "TOPRIGHT", a, "TOPRIGHT", 0, 0 } }
+		-- (Lined up as under it: the minimap panel's edges for a bare list or the game's tracker.)
+		local up = (target.lift or 0) / fs
+		want = { { "TOPLEFT", a, "TOPLEFT", padL, up }, { "TOPRIGHT", a, "TOPRIGHT", padR, up } }
 	else
 		-- Room under it? (Screen pixels; positions are plain numbers.) The whole box, else the strip.
 		local b = Read(a, "GetBottom")
@@ -1461,8 +1517,8 @@ local function DockReport()
 			f:GetEffectiveScale() or 0, f:GetNumPoints() or 0)
 	end
 	local t = target.tracker
-	say(("at=%s guide=%s boxed=%s game=%s own=%s"):format(tostring(target.at), tostring(target.guide ~= nil),
-		tostring(t.boxed), tostring(t.game), tostring(t.own)))
+	say(("at=%s guide=%s boxed=%s game=%s own=%s idle=%s"):format(tostring(target.at), tostring(target.guide ~= nil),
+		tostring(t.boxed), tostring(t.game), tostring(t.own), tostring(t.idle == true)))
 	say("anchor: " .. desc(target.frame))
 	say("list: " .. desc(t.list))
 	say("holder: " .. desc(t.holder))

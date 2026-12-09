@@ -47,8 +47,9 @@ local CALLS = {
 	HUNTER = { 883 },                    -- Call Pet
 	WARLOCK = { 688, 697, 712, 691 },    -- Summon Imp, Voidwalker, Succubus, Felhunter
 }
--- Demonic Sacrifice's buffs (the warlock gave the demon up on purpose).
-local SACRIFICE = { 18789, 18790, 18791, 18792, 35701 }
+-- Demonic Sacrifice's buffs (the warlock gave the demon up on purpose): the four its tooltip names
+-- (Spell 18788's description reads 18789-18792). The Felguard's, 35701, isn't in this client.
+local SACRIFICE = { 18789, 18790, 18791, 18792 }
 
 local frame, body, text, pulse   -- frame: what /dui unlock moves; body: the line, sized by its setting
 local W, H = 220, 30
@@ -58,7 +59,7 @@ local looking = false
 
 local function Known(list)
 	for _, id in ipairs(list or {}) do
-		if (IsPlayerSpell and IsPlayerSpell(id)) or (IsSpellKnown and IsSpellKnown(id)) then return true end
+		if ns.SpellKnown(id) then return true end
 	end
 	return false
 end

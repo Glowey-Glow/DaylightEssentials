@@ -26,8 +26,9 @@ local function SpellName(id)
 end
 
 -- Paladin auras (first ranks: every rank has the name). They aren't forms on this client, so
--- they're read from your own buffs.
-local PALADIN_AURAS = { 465, 7294, 19746, 19876, 19888, 19891, 20218, 32223 }
+-- they're read from your own buffs. (SpellName: Devotion, Retribution, Concentration, Shadow, Frost
+-- and Fire Resistance, Sanctity. Crusader Aura, 32223, isn't in this client.)
+local PALADIN_AURAS = { 465, 7294, 19746, 19876, 19888, 19891, 20218 }
 -- The game may keep your buffs secret (in a fight, on some maps): the aura read last stands until
 -- they can be read again (it's read again as the fight ends), rather than the text going blank.
 local auraNames, lastAura
