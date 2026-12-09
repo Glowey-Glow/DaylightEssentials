@@ -6,11 +6,13 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.17.2
-- **XP Bar:** sits right under the minimap when the quest tracker (or Polestar's, OpenXP's or RestedXP's guide in its place) is empty or hidden; back under it when it shows.
-- **Seal Reminder:** Seal of Martyrdom counts as a seal.
-- **Buff Manners:** Blessing of Salvation and Blessing of Light are gone; the game doesn't have them.
-- **Fixed:** known spells read with the game's current call, so Pet Reminder, Seal Reminder, Buff Manners, Cursor Cooldowns, Casts Left and Loot Sparkles work on every game setup.
+## New in 1.18.0
+- **Repair Reminder:** "Repair: 18%" pulses when the most worn item drops to Warn At (25% to start). Quiet in a fight, at a merchant, dead or flying.
+- **Instance Reset Note:** after the leader resets instances, one group line names them, plus any that couldn't be reset and why.
+- **Graphics Presets:** Performance, Balanced or Quality for the game's graphics settings, with a Now > Preset table and **Put Back**. Raids and battlegrounds get the next lighter preset.
+- **Range Cross:** a cross or dot near the middle of the screen, green while the target is in range of a class spell, red while out.
+- **Marker Keys:** Next World Marker at the pointer, Clear World Markers, and Focus and Mark; set each key on its page.
+- **Buff Manners:** type the Custom thank-you line right on the Thanks card.
 
 ---
 
@@ -101,6 +103,21 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 - **Plays well with others:** while Daylight UI's Show Quest Item Sparkles is on, Daylight UI keeps quest sparkles (**Who Keeps Quest Sparkles** picks Daylight UI or Essentials); while Forever Loot Sparkles - Herbs & Ores is loaded, the glints wait. Every game setting it changes is put back when it's off.
 
 ---
+
+### Repair Reminder (new in 1.18.0)
+"Repair: 18%" pulses in the middle of the screen when the most worn item you wear drops to Warn At (25% to start). Never in a fight, at a merchant, while dead or on a flight; Mute in Towns and Inns, a sound and the size are your choice.
+
+### Instance Reset Note (new in 1.18.0)
+After the group leader resets instances, one party or raid line names them all, plus any that couldn't be reset and why (players inside, someone offline, someone zoning in). Turn it off on its page.
+
+### Graphics Presets (new in 1.18.0)
+Performance, Balanced or Quality for the game's graphics quality settings, with a Now > Preset table on the page. Nothing changes until **Apply Preset**; **Put Back** restores each setting as it was. Raids and battlegrounds get the next lighter preset. Out of a fight only, no restart. Nameplate, camera and Daylight UI's settings are never touched.
+
+### Range Cross (new in 1.18.0)
+A cross or dot near the middle of the screen: green while your target is in range of a class spell (Auto, or pick one), red while out. Hide While in Range, Only in a Fight, shape, size and both colors are your choice. The spell must sit on a shown action bar.
+
+### Marker Keys (new in 1.18.0)
+Keys for **Next World Marker** (drops world markers at the pointer, in the order you set), **Clear World Markers** and **Focus and Mark** (focus and mark the unit under the pointer, else your target). Set each key on its page or in Key Bindings; they work in a fight.
 
 ## How to use it
 

@@ -4,6 +4,11 @@ Move Window button, Seal Reminder) run on Daylight UI's own files, never on a fa
 
     python -I Tools/tests/run.py                every Tools/tests/test_*.lua
     python -I Tools/tests/run.py test_api       one test (name with or without .lua)
+    python -I Tools/tests/run.py standalone_parts   only the run without Daylight UI (below)
+
+After the test_*.lua files, standalone_parts.py runs in its own Python (the new parts with NO Daylight
+UI, on GloweyLib Host's settings window): one PASS / FAIL line like the others, so the guard (which
+runs this file) runs it too. Skipped (SKIP, passes) without the standalone harness.
 
 Each test runs in a fresh Lua 5.1 state (lupa): the standalone harness's wow.lua (a permissive
 stand-in for the client: E:/daylight/standalone-harness, or GLOWEY_HARNESS), stand_in.lua here, then
@@ -21,6 +26,7 @@ import glob
 import io
 import os
 import re
+import subprocess
 import sys
 
 import lupa.lua51 as l51
@@ -98,12 +104,28 @@ def run(test_path, ess_root=ROOT):
     return comp(src, "@" + os.path.basename(test_path))()
 
 
+def standalone():
+    """standalone_parts.py in a fresh Python: (passed, summary)."""
+    script = os.path.join(HERE, "standalone_parts.py")
+    if not os.path.exists(os.path.join(HARNESS, "wow.lua")):
+        return True, "SKIP no standalone harness at %s (set GLOWEY_HARNESS)" % HARNESS
+    p = subprocess.run([sys.executable, "-I", "-X", "utf8", script], capture_output=True, timeout=900,
+                       encoding="utf-8", errors="replace")
+    lines = (p.stdout or "").splitlines()
+    bad = [l for l in lines if l.startswith("FAIL ")]
+    summary = next((l for l in reversed(lines) if re.match(r"^(PASS|FAIL): ", l)), "")
+    if p.returncode != 0 or bad or not summary.startswith("PASS"):
+        return False, " | ".join(bad[:10] or (lines + (p.stderr or "").splitlines())[-10:])
+    return True, "%d checks, 0 failed" % sum(1 for l in lines if l.startswith("PASS "))
+
+
 def main():
     if not os.path.exists(os.path.join(ADDONS, "DaylightUI", "DaylightUI.toc")):
         print("SKIP no Daylight UI at %s (set DAYLIGHTUI_ADDONS)" % ADDONS)
         sys.exit(0)
     wanted = sys.argv[1:]
     tests = sorted(glob.glob(os.path.join(HERE, "test_*.lua")))
+    alone = not wanted or any(w.startswith("standalone_parts") for w in wanted)
     if wanted:
         names = {w if w.endswith(".lua") else w + ".lua" for w in wanted}
         tests = [t for t in tests if os.path.basename(t) in names]
@@ -121,7 +143,12 @@ def main():
         except Exception as err:  # a Lua error is a failed test, never a crash of the runner
             failed += 1
             print("FAIL %-24s %s" % (name, err))
-    print("%d tests, %d failed" % (len(tests), failed))
+    if alone:
+        ok, summary = standalone()
+        if not ok:
+            failed += 1
+        print("%s %-24s %s" % ("PASS" if ok else "FAIL", "standalone_parts.py", summary))
+    print("%d tests, %d failed" % (len(tests) + (1 if alone else 0), failed))
     sys.exit(1 if failed else 0)
 
 

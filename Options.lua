@@ -66,6 +66,7 @@ end)
 -- dropdown, dimmed while Main Spell is Off: nothing to see then).
 local MOVABLE = { combatTimer = true, healerMana = true, enemyNearby = true, stats = true,
 	buffManners = true, combatAlert = true, petReminder = true, sealReminder = true, xpBar = true,
+	repairReminder = true, range = true,
 	castsLeft = { group = L["Main Spell"], after = "castsLeft.main",
 		disabled = function(get) return get("castsLeft.main") == "off" end } }
 
@@ -232,7 +233,7 @@ local ok, err = pcall(function()
 			needs = { 1, 9 },
 			short = L["Essentials"],
 			color = { 0.45, 0.6, 1 },
-			blurb = L["Healer mana, combat timer and alert, pet reminder, cursor cooldowns, enemies nearby, secondary stats, Buff Manners, Halo, nameplate damage."],
+			blurb = L["Healer mana, combat timer and alert, pet and repair reminders, cursor cooldowns, enemies nearby, secondary stats, Buff Manners, Halo, nameplate damage, range cross, marker keys, graphics presets, instance reset note."],
 		},
 		module = { plugin = ADDON, label = L["Essentials"], defaults = ns.defaults, options = { pages = pages } },
 		words = { open = L["Open"], pages = L["Its settings, a page each."] },

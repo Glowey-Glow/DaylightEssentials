@@ -21,4 +21,10 @@
 	</Binding>
 	<Binding name="CLICK DaylightEssentialsHaloButton4:LeftButton" category="ADDONS">
 	</Binding>
+	<Binding name="CLICK DaylightEssentialsMarkerNext:LeftButton" category="ADDONS">
+	</Binding>
+	<Binding name="CLICK DaylightEssentialsMarkerClear:LeftButton" category="ADDONS">
+	</Binding>
+	<Binding name="CLICK DaylightEssentialsMarkerFocus:LeftButton" category="ADDONS">
+	</Binding>
 </Bindings>

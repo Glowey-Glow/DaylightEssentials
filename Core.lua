@@ -342,6 +342,36 @@ function ns.DaylightMedia(file)
 	return ok and type(path) == "string" and path or nil
 end
 
+-- A warning line in the reminders' look (Pet and Seal Reminder's: the "head" text in the look's
+-- warning ink, a gentle alpha pulse on the outer frame, the inner body sized by the part's Size).
+-- Returns frame, body, text, pulse; the frame starts hidden and is placed by its mover.
+-- name: the frame's global name; key/label: the part's (its mover); default: its spot.
+function ns.WarnLine(name, key, label, default, w, h)
+	w, h = w or 220, h or 30
+	local frame = CreateFrame("Frame", name, UIParent)
+	frame:SetSize(w, h)
+	frame:SetFrameStrata("MEDIUM")
+	frame:SetClampedToScreen(true)
+	frame:Hide()
+	local body = CreateFrame("Frame", nil, frame)
+	body:SetSize(w, h)
+	body:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+	local text = API.Text(body, "head", "CENTER")
+	text:SetPoint("CENTER", body, "CENTER", 0, 0)
+	ns.Host.Ink(text, "WARN")
+	local pulse = frame:CreateAnimationGroup()
+	pulse:SetLooping("BOUNCE")
+	local a = pulse:CreateAnimation("Alpha")
+	a:SetFromAlpha(1)
+	a:SetToAlpha(0.45)
+	a:SetDuration(0.9)
+	a:SetSmoothing("IN_OUT")
+	-- (Placed now: after a /reload in a fight, the mover only places it once the fight ends.)
+	frame:SetPoint(unpack(default))
+	ns.me.RegisterMover(frame, key, label, default)
+	return frame, body, text, pulse
+end
+
 -- Runs fn for every part that has it.
 function ns.Each(name, ...)
 	for _, part in ipairs(ns.parts) do

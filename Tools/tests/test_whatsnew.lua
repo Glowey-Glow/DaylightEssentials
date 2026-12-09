@@ -105,7 +105,16 @@ if G then G.newsSeen = "1.11.0" end
 if _G.DaylightUIInstaller then _G.DaylightUIInstaller:Hide() end
 Guide.News(false)
 Advance(0.5)
-check("after the update the news is 1.17.0", G and G.newsSeen == "1.17.0", G and G.newsSeen)
+check("after the update the news is 1.18.0", G and G.newsSeen == "1.18.0", G and G.newsSeen)
+-- 1.18.0's lines: the five new parts, on from the start, Instance Reset Note speaking in group chat.
+local news = ns.NEWS and ns.NEWS[1]
+local newsText = news and table.concat(news.lines, "\n") or ""
+check("1.18.0 is the newest news", news and news.version == "1.18.0", news and news.version)
+for _, part in ipairs({ "Repair Reminder", "Instance Reset Note", "Graphics Presets", "Range Cross", "Marker Keys" }) do
+	check("1.18.0 names " .. part, newsText:find(part, 1, true) ~= nil)
+end
+check("1.18.0 says they're on from the start", newsText:find("all on from the start", 1, true) ~= nil)
+check("1.18.0 says Instance Reset Note posts in group chat", newsText:find("posts in party or raid chat", 1, true) ~= nil)
 local ran = Guide.Run(Guide.NEWS_TOUR, false)
 check("What's New starts the tour", ran == true, (function()
 	local t = {}

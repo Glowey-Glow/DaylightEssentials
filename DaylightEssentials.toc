@@ -3,7 +3,7 @@
 ## Category: Glowey's Addons
 ## IconTexture: Interface\AddOns\DaylightEssentials\Media\icon.png
 ## Group: DaylightEssentials
-## Notes: Works on its own, and integrates with Daylight UI when it's installed (its options window, look and profiles). Small combat aids: your healers' mana, a combat timer and alert, a pet reminder, your taunt and dispel cooldowns at the cursor, a list of enemy players nearby with a Kill on Sight list, your secondary stats, one-click buffs for players who buffed you, and Halo, a ring of your actions at the mouse. Each on its own switch.
+## Notes: Works on its own, and integrates with Daylight UI when it's installed (its options window, look and profiles). Small combat aids: your healers' mana, a combat timer and alert, a pet reminder, your taunt and dispel cooldowns at the cursor, a list of enemy players nearby with a Kill on Sight list, your secondary stats, one-click buffs for players who buffed you, Halo, a ring of your actions at the mouse, a repair reminder, a range cross, keys for world markers, graphics presets undone with one press, and a group chat note after instance resets. Each on its own switch.
 ## Author: Glowey
 ## X-License: All Rights Reserved
 ## X-Curse-Project-ID: 1802092
@@ -42,6 +42,7 @@ CombatTimer.lua
 CombatAlert.lua
 PetReminder.lua
 SealReminder.lua
+RepairReminder.lua
 CastsLeft.lua
 QuickLoot.lua
 CursorCooldowns.lua
@@ -53,5 +54,9 @@ NameplateText.lua
 Stance.lua
 LootSparkles.lua
 XPBar.lua
+InstanceReset.lua
+Graphics.lua
+RangeCross.lua
+MarkerKeys.lua
 Options.lua
 Clashes.lua

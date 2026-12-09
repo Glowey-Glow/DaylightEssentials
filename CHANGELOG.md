@@ -1,5 +1,15 @@
 # Glowey's Essentials
 
+## 1.18.0
+- Five new parts, all on to start. What's New and the welcome list them.
+- Repair Reminder (new): "Repair: 18%" pulses, like Pet and Seal Reminder, when the most worn item you wear drops to Warn At (25% to start). Never in a fight, at a merchant, while dead or on a flight. A gear swap updates it at once. Mute in Towns and Inns, a sound and Size are on its page.
+- Instance Reset Note (new): after the group leader resets instances, one party (or raid) line names them all, plus any that couldn't be reset and why (players inside, someone offline, someone zoning in). It speaks in group chat: turn it off on its page. When the game won't let addons chat, the line shows only to you.
+- Graphics Presets (new; nothing changes until Apply Preset): Performance, Balanced or Quality for the game's graphics quality settings, PBR Liquid Detail and Secondary Lighting included where the game offers them, with a Now > Preset table on the page. Put Back restores each setting as it was before the first Apply that changed it, raid ones added by a later Apply too; Help > Put Everything Back does the same. Raids and battlegrounds get the next lighter preset. Out of a fight only (asked in one, it waits for the end; Apply then Put Back in one fight: the last one asked runs, and chat says so); takes effect at once, no restart. Nameplate, camera and Daylight UI's settings are never touched.
+- Range Cross (new): a cross or dot near the middle of the screen, green while the target is in range of a class spell (Auto, or pick one), red while out. Hide While in Range, Only in a Fight, Shape, Size and both colors; Window Position moves it. The spell must sit on a shown bar: the slot on a shown button counts, and it follows page, form and stance changes. The page says which spell to put there.
+- Marker Keys (new): Next World Marker (drops world markers at the pointer, in the Marker Order set on its page), Clear World Markers and Focus and Mark (the Focus Marker on the unit under the pointer, else the target). Set each key on its page (click its row, press a key; Escape cancels, Clear removes it) or in Key Bindings > AddOns > Glowey's Essentials: the same binding. They work in a fight; keys are set out of one. In a raid, markers need the leader or an assist.
+- Buff Manners: Custom Line on the Thanks card, under What to Say while it's Custom: type the line there ({name} = their name), Enter saves, Escape cancels. /manners line still works and shows in the box.
+- Translations: every new line in all six languages; long Spanish, Russian, Korean and German labels and page lines shortened so nothing is cut off.
+
 ## 1.17.2
 - Buff Manners: Blessing of Salvation and Blessing of Light are gone from Blessing by Class and Buffs to Thank For: the game doesn't have them.
 - Known spells are read with the game's current call: Pet Reminder, Seal Reminder, Buff Manners, Cursor Cooldowns, Casts Left and Loot Sparkles' profession check work on every game setup (they used retired calls that some setups don't have).

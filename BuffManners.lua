@@ -397,12 +397,97 @@ local function FamilyItems()
 	return items
 end
 
--- The lines of thanks ({name} = their name). "custom" is typed with /manners line.
+-- The lines of thanks ({name} = their name). "custom" is typed in Custom Line on the page (under
+-- What to Say, shown while it's Custom) or with /manners line; both save DaylightEssentialsDB.mannersLine.
 local LINES = {
 	thanks = L["Thanks for the buff!"],
 	name = L["Thank you, {name}!"],
 	appreciated = L["Much appreciated!"],
 }
+
+-- The custom line as typed: one line, no links or slash commands, at most 200 bytes ("" = none).
+function P.CleanLine(text)
+	text = tostring(text or ""):gsub("[\r\n|]", ""):gsub("^/+", "")
+	text = text:gsub("^%s+", ""):gsub("%s+$", "")
+	return (ns.CutBytes(text, 200))
+end
+
+function P.CustomLine()
+	local db = _G.DaylightEssentialsDB
+	local text = type(db) == "table" and db.mannersLine or nil
+	return type(text) == "string" and text or ""
+end
+
+-- Custom Line's boxes (one per window it's drawn in: Daylight UI's options, Glowey's settings).
+local lineRows = setmetatable({}, { __mode = "k" })
+local function ShowLine(row)
+	if row.box and not row.box:HasFocus() then row.box:SetText(P.CustomLine()) end
+end
+
+-- Saves the custom line (the box or /manners line); "" removes it (the plain thanks is said then).
+function P.SetCustomLine(text)
+	text = P.CleanLine(text)
+	if type(_G.DaylightEssentialsDB) ~= "table" then _G.DaylightEssentialsDB = {} end
+	_G.DaylightEssentialsDB.mannersLine = text ~= "" and text or nil
+	for row in pairs(lineRows) do ShowLine(row) end
+	return text
+end
+
+-- The Custom Line row, right under What to Say and shown only while it's Custom: a "custom" item
+-- (Daylight UI's Options/Widgets.lua W.custom: build once, update at each paint, height; Glowey's
+-- settings window: Host I.CustomRow), its label on the left with the {name} hint under it, the box
+-- (API.Input: Daylight UI's, or Host's) on the right. Enter or leaving the box saves; Escape puts
+-- back what was saved. Dimmed, the box off, while How to Thank is Off (as What to Say).
+local LINE_H = 44
+local function CustomLineRow()
+	local function Get(get, key)
+		if type(get) == "function" then return get(KEY .. "." .. key) end
+		return G(key)
+	end
+	return { type = "custom", label = L["Custom Line"], desc = L["{name} = their name."],
+		hidden = function(get) return Get(get, "line") ~= "custom" end,
+		disabled = function(get) return Get(get, "say") == "off" end,
+		build = function(row)
+			row.lineLabel = ns.API.Text(row, "body", "LEFT")
+			row.lineLabel:SetText(L["Custom Line"])
+			row.lineLabel:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -6)
+			row.lineHint = ns.API.Text(row, "small", "LEFT")
+			row.lineHint:SetText(L["{name} = their name."])
+			row.lineHint:SetPoint("TOPLEFT", row.lineLabel, "BOTTOMLEFT", 0, -4)
+			ns.Host.Ink(row.lineHint, "TEXT")
+			local box = ns.API.Input(row, { hint = L["Thanks for the buff!"] })
+			box:SetHeight(22)
+			box:SetWidth(220)
+			if box.SetMaxLetters then box:SetMaxLetters(200) end
+			box:SetPoint("TOPRIGHT", row, "TOPRIGHT", 0, -2)
+			row.lineLabel:SetPoint("RIGHT", box, "LEFT", -8, 0)
+			row.lineHint:SetPoint("RIGHT", box, "LEFT", -8, 0)
+			local keep = false   -- (Escape and Enter: the focus leaves without a second save)
+			box:SetScript("OnEnterPressed", function(self)
+				self:SetText(P.SetCustomLine(self:GetText()))
+				keep = true
+				self:ClearFocus()
+				keep = false
+			end)
+			box:SetScript("OnEscapePressed", function(self)
+				keep = true
+				self:ClearFocus()
+				keep = false
+				self:SetText(P.CustomLine())
+			end)
+			box:HookScript("OnEditFocusLost", function(self)
+				if not keep then self:SetText(P.SetCustomLine(self:GetText())) end
+			end)
+			row.box = box
+			lineRows[row] = true
+			ShowLine(row)
+		end,
+		update = function(row)
+			ShowLine(row)
+			if row.box and row.box.SetEnabled then row.box:SetEnabled(G("say") ~= "off") end
+		end,
+		height = function() return LINE_H end }
+end
 
 P.page = { id = KEY, label = L["Buff Manners"],
 	desc = L["One click to buff players who buffed you, and others nearby."],
@@ -487,7 +572,7 @@ P.page = { id = KEY, label = L["Buff Manners"],
 			  tips = { { "thanks", L["Says \"Thanks for the buff!\""] },
 				{ "name", L["Says \"Thank you, Glowey!\" with their name."] },
 				{ "appreciated", L["Says \"Much appreciated!\""] },
-				{ "custom", L["Type /manners line Words ({name} = their name)."] } } },
+				{ "custom", L["Typed in Custom Line below, or /manners line Words."] } } },
 			{ type = "text", label = L["Only buffs of %s or more get a thank-you. Pick a buff below to change that."]:format(ns.Pop(L["30 min"])) },
 			{ type = "dropdown", label = L["Buff"],
 			  desc = L["Buffs received this session, on you now, or listed."],
@@ -516,6 +601,18 @@ P.page = { id = KEY, label = L["Buff Manners"],
 		  desc = L["Always or never thank, per buff, on every character."],
 		  items = FamilyItems() },
 	} }
+
+-- Custom Line under What to Say: Glowey's settings window draws custom rows (Host MINOR 9), Daylight
+-- UI since API 1.22 (older ones: /manners line only, the row left out so the page still validates).
+if ns.standalone or (tonumber(ns.API and ns.API.minor) or 0) >= 22 then
+	local items = P.page.groups[3].items
+	for i, it in ipairs(items) do
+		if it.key == KEY .. ".line" then
+			table.insert(items, i + 1, CustomLineRow())
+			break
+		end
+	end
+end
 
 -- Blessing by Class: on the page for a paladin only (the class is known as the addon loads; a
 -- group of the page can't be hidden, only its rows), after My Buffs.
@@ -1799,14 +1896,14 @@ local function Command(rest)
 	elseif word == "spells" then
 		Say(P.SpellListText())
 	elseif word == "line" then
-		-- One line, no links or slash commands in it.
-		local text = arg:gsub("[\r\n|]", ""):gsub("^/+", "")
-		text = ns.CutBytes(text, 200)
+		-- One line, no links or slash commands in it (the same value Custom Line's box saves; the box
+		-- shows it at once).
+		local text = P.CleanLine(arg)
 		if text == "" then
 			Say(L["line: %s. Change: /manners line Words ({name} = their name)."]:format(Line(L["Name"])))
 		else
 			NeverDB()
-			_G.DaylightEssentialsDB.mannersLine = text
+			P.SetCustomLine(text)
 			Say(L["line set: %s. To use it: %s in What to Say."]:format(text, ns.Pop(L["Custom"])))
 		end
 	else
