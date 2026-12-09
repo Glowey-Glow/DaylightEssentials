@@ -6,13 +6,8 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.18.0
-- **Repair Reminder:** "Repair: 18%" pulses when the most worn item drops to Warn At (25% to start). Quiet in a fight, at a merchant, dead or flying.
-- **Instance Reset Note:** after the leader resets instances, one group line names them, plus any that couldn't be reset and why.
-- **Graphics Presets:** Performance, Balanced or Quality for the game's graphics settings, with a Now > Preset table and **Put Back**. Raids and battlegrounds get the next lighter preset.
-- **Range Cross:** a cross or dot near the middle of the screen, green while the target is in range of a class spell, red while out.
-- **Marker Keys:** Next World Marker at the pointer, Clear World Markers, and Focus and Mark; set each key on its page.
-- **Buff Manners:** type the Custom thank-you line right on the Thanks card.
+## New in 1.18.1
+- **Repair Reminder:** no longer touches or covers Pet or Seal Reminder at any Size. A moved reminder stays put.
 
 ---
 

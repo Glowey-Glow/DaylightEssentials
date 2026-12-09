@@ -51,7 +51,9 @@ P.page = { id = KEY, label = L["Repair Reminder"],
 local FIRST, LAST = 1, 18
 
 local frame, body, text, pulse
-local DEFAULT = { "CENTER", UIParent, "CENTER", 0, 80 }
+-- Held by its top edge (until moved): a bigger Size grows down, away from Pet and Seal Reminder's
+-- line, which stands on its bottom edge 6 px above. The two never touch at any Size.
+local DEFAULT = { "TOP", UIParent, "CENTER", 0, 92 }
 local looking, atMerchant = false, false
 
 -- The lowest share of durability among the worn items (0 to 1), or nil when nothing has any.

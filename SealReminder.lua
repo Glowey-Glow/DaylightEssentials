@@ -62,7 +62,9 @@ local JUDGEMENT = 20271
 
 local frame, body, text, pulse   -- frame: what /dui unlock moves; body: the line, sized by its setting
 local W, H = 220, 30
-local DEFAULT = { "CENTER", UIParent, "CENTER", 0, 110 }
+-- Held by its bottom edge (until moved): a bigger Size grows up, away from Repair Reminder's line,
+-- which hangs by its top edge 6 px below (RepairReminder.lua). The two never touch at any Size.
+local DEFAULT = { "BOTTOM", UIParent, "CENTER", 0, 98 }
 local class
 local looking = false
 

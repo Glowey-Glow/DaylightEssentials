@@ -1,5 +1,8 @@
 # Glowey's Essentials
 
+## 1.18.1
+- Repair Reminder: no longer touches or covers Pet or Seal Reminder at any Size. Repair Reminder grows down and Pet and Seal Reminder grow up, with a gap between. A reminder moved with Move Window stays where it was put.
+
 ## 1.18.0
 - Five new parts, all on to start. What's New and the welcome list them.
 - Repair Reminder (new): "Repair: 18%" pulses, like Pet and Seal Reminder, when the most worn item you wear drops to Warn At (25% to start). Never in a fight, at a merchant, while dead or on a flight. A gear swap updates it at once. Mute in Towns and Inns, a sound and Size are on its page.
