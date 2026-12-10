@@ -43,6 +43,7 @@ CombatAlert.lua
 PetReminder.lua
 SealReminder.lua
 RepairReminder.lua
+CastsLeftSpells.lua
 CastsLeft.lua
 QuickLoot.lua
 CursorCooldowns.lua

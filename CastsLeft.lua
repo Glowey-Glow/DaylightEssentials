@@ -1,7 +1,11 @@
--- Casts Left: for mages, how many more times your mana lets you cast each of your attack and
--- defense spells, as a small number on its button: on Daylight UI's action bars, the game's own
--- bars, Halo's icons and the Cooldown Manager's icons (Daylight UI's, else the game's own). Buffs,
--- armors, conjures, teleports and portals have none.
+-- Casts Left: for every class with mana (mage, priest, paladin, shaman, druid, warlock, hunter:
+-- ChrClassesXPowerTypes PowerType 0 on build 1.60.1.71346; warriors and rogues have none), how many
+-- more times your mana lets you cast each of your attack, heal, control and defense spells, as a
+-- small number on its button: on Daylight UI's action bars, the game's own bars, Halo's icons and
+-- the Cooldown Manager's icons (Daylight UI's, else the game's own). Long buffs, armors, auras,
+-- aspects, forms, conjures, teleports, portals, summons and totems have none.
+-- Mages keep the switch they always had ("enabled", on to start). Every other class has its own,
+-- "on", off to start (Essentials' new parts start off): the page shows the one for your class.
 --   * Colors: the value ink, the warning ink once you're down to Warn At casts, the bad red at 0.
 --   * Only Show When Low: the number stays hidden until you're down to Show at casts.
 --   * Only in a Fight: no numbers out of one.
@@ -24,15 +28,23 @@
 -- Nothing secret is ever looked at here, so it works the same in a fight and out of one. Counts
 -- stop at 99.
 --
--- The spells: Arcane, Fire and Frost spells that cost mana, every rank, read from this client's
--- own tables (SkillLineAbility / SpellName / SpellPower, build 1.60.1.71091): attacks and crowd
--- control, and the defensive ones (Blink, Mana Shield, Ice Barrier, Ice Block, Fire Ward,
--- Frost Ward).
+-- The spells: CastsLeftSpells.lua, made by Tools/castsleft_spells.py from this client's own tables
+-- (SkillLineAbility / SpellName / SpellPower / SpellMisc / SpellDuration / SpellEffect), every rank;
+-- the script's header holds the rule (in: what costs mana and can be cast in a fight; out: long
+-- buffs, toggles, conjures, teleports, summons, resurrections, imbues, friendly dispels, utility).
 --
--- What it costs: nothing for other classes. For a mage: on a mana change, two curve reads by the
--- game per spell on your bars and a text set per button; the curves are made again only when a
--- cost, your maximum mana or a setting changes (a buff, a level, gear, a new spell). What sits on
--- the bars is looked at again when a bar changes. No timers.
+-- Druid forms: the druid keeps her mana in cat and bear form and it still changes (regen, Shifting
+-- Power), so each spell's count stays right in every form. Mana is always asked for by its own
+-- type (UnitPowerPercent / UnitPowerMax with Enum.PowerType.Mana), never the shown power, as Daylight
+-- UI's druid mana strip does (DaylightUI_UnitFrames\UnitFrames.lua UF.UpdateAltMana: UnitPowerMax /
+-- UnitPower("player", MANA) while the shown power is energy or rage). A power update for energy or
+-- rage is skipped. A spell whose cost has no mana entry (a form's own rank, e.g. Sunfire's cat and
+-- bear ranks, energy and rage) has no number: it spends no mana. ("Free" stays for a cost of 0.)
+--
+-- What it costs: nothing for a class without mana, or with it off. With it on: on a mana change,
+-- two curve reads by the game per spell on your bars and a text set per button; the curves are made
+-- again only when a cost, your maximum mana or a setting changes (a buff, a level, gear, a new
+-- spell). What sits on the bars is looked at again when a bar changes. No timers.
 
 -- luacheck: read globals C_ActionBar C_SpellBook
 local _, ns = ...
@@ -48,51 +60,30 @@ local FrameNum = ns.FrameNum   -- (a frame's width, level or scale, plain, else 
 
 local P = ns.Part({ key = KEY, label = L["Casts Left"] })
 
--- The spells, by name (every rank: the name is what the Main Spell picker lists). The first id
--- names it in the game's language.
-local GROUPS = {
-	-- Arcane
-	{ "arcaneMissiles", { 5143, 5144, 5145, 8416, 8417, 10211, 10212, 25345 } },
-	{ "arcaneExplosion", { 1449, 8437, 8438, 8439, 10201, 10202 } },
-	{ "arcaneBlast", { 400574, 1239696, 1239697, 1239699, 1239700 } },
-	{ "arcaneBarrage", { 400610 } },
-	{ "arcaneWrath", { 1326079, 1326080, 1326081, 1326082 } },
-	{ "counterspell", { 2139 } },
-	{ "polymorph", { 118, 12824, 12825, 12826, 28271, 28272 } },
-	{ "polymorphCow", { 28270 } },
-	-- Fire
-	{ "fireball", { 133, 143, 145, 3140, 8400, 8401, 8402, 10148, 10149, 10150, 10151, 25306 } },
-	{ "fireBlast", { 2136, 2137, 2138, 8412, 8413, 10197, 10199, 400616, 400618, 400619, 400620, 400621, 400622, 400623 } },
-	{ "scorch", { 2948, 8444, 8445, 8446, 10205, 10206, 10207 } },
-	{ "pyroblast", { 11366, 12505, 12522, 12523, 12524, 12525, 12526, 18809 } },
-	{ "flamestrike", { 2120, 2121, 8422, 8423, 10215, 10216 } },
-	{ "blastWave", { 11113, 13018, 13019, 13020, 13021 } },
-	{ "livingBomb", { 400613, 400614 } },
-	{ "livingFlame", { 401556, 401558 } },
-	{ "balefireBolt", { 428878 } },
-	{ "frostfireBolt", { 401502, 1237312, 1237313 } },
-	-- Frost
-	{ "frostbolt", { 116, 205, 837, 7322, 8406, 8407, 8408, 10179, 10180, 10181, 25304 } },
-	{ "frostNova", { 122, 865, 6131, 10230 } },
-	{ "coneOfCold", { 120, 8492, 10159, 10160, 10161 } },
-	{ "blizzard", { 10, 6141, 8427, 10185, 10186, 10187 } },
-	{ "iceLance", { 400640, 1240044, 1240045, 1240046, 1240047, 1312002 } },
-	{ "frozenOrb", { 440802, 440809 } },
-	{ "spellfrostBolt", { 412532 } },
-	{ "icyVeins", { 425121 } },
-	-- Defense
-	{ "blink", { 1953 } },
-	{ "manaShield", { 1463, 8494, 8495, 10191, 10192, 10193 } },
-	{ "iceBarrier", { 11426, 13031, 13032, 13033 } },
-	{ "iceBlock", { 11958 } },
-	{ "fireWard", { 543, 8457, 8458, 10223, 10225 } },
-	{ "frostWard", { 6143, 8461, 8462, 10177, 28609 } },
-}
-local TRACKED, GROUP_OF = {}, {}
-for _, g in ipairs(GROUPS) do
-	GROUP_OF[g[1]] = g[2]
-	for _, id in ipairs(g[2]) do TRACKED[id] = true end
+-- The spells, by class and name (every rank: the name is what the Main Spell picker lists), from
+-- CastsLeftSpells.lua. The first id names it in the game's language. Every class's are known (a
+-- saved Main Spell from a profile another class shares still has its name); the picker lists the
+-- player's own class only (MAIN_ORDER).
+local SPELLS = ns.CASTS_LEFT_SPELLS or {}
+local TRACKED, GROUP_OF, CLASS_OF = {}, {}, {}
+for cls, groups in pairs(SPELLS) do
+	for _, g in ipairs(groups) do
+		GROUP_OF[g[1]] = g[2]
+		CLASS_OF[g[1]] = cls
+		for _, id in ipairs(g[2]) do TRACKED[id] = true end
+	end
 end
+
+-- The player's class token, once the game says it (Login; asked again until then).
+local class
+local function ClassNow()
+	if class then return class end
+	local ok, _, token = pcall(UnitClass, "player")
+	if ok and Safe(token) and type(token) == "string" then return token end
+	return nil
+end
+-- A class that spends mana (CastsLeftSpells.lua has its list).
+local function ManaClass(token) return token ~= nil and SPELLS[token] ~= nil end
 
 local function SpellName(id)
 	if C_Spell and C_Spell.GetSpellName then
@@ -102,14 +93,33 @@ local function SpellName(id)
 	return nil
 end
 
--- The Main Spell picker's choices: each spell by its name in the game's language.
+-- The Main Spell picker's choices: each spell by its name in the game's language. MAIN_ORDER (the
+-- list the menu shows, Off first, then the player's class's spells by name) is filled again at
+-- login: the same table, read by Daylight UI's and Host's dropdowns each time they draw.
 local MAIN_VALUES = { off = L["Off"] }
-for _, g in ipairs(GROUPS) do MAIN_VALUES[g[1]] = SpellName(g[2][1]) or g[1] end
+for key, ids in pairs(GROUP_OF) do MAIN_VALUES[key] = SpellName(ids[1]) or key end
+local MAIN_ORDER = {}
+local function FillOrder()
+	wipe(MAIN_ORDER)
+	local token = ClassNow()
+	local keys = {}
+	for key, cls in pairs(CLASS_OF) do
+		if cls == token or not ManaClass(token) then keys[#keys + 1] = key end
+	end
+	table.sort(keys, function(a, b) return tostring(MAIN_VALUES[a]) < tostring(MAIN_VALUES[b]) end)
+	MAIN_ORDER[1] = "off"
+	for _, key in ipairs(keys) do MAIN_ORDER[#MAIN_ORDER + 1] = key end
+end
+FillOrder()
 
 local CORNERS = { TOPLEFT = L["Top Left"], TOPRIGHT = L["Top Right"], BOTTOMLEFT = L["Bottom Left"], CENTER = L["Middle"] }
 
 P.defaults = {
+	-- Mages: the switch they always had, on to start. Every other class with mana: "on", off to
+	-- start (new to them in 1.18.2). Two keys, so a choice saved by either is never changed, and a
+	-- profile a mage and a priest share keeps each one's own.
 	enabled = true,
+	on = false,
 	bars = true,
 	halo = true,
 	cdm = true,
@@ -124,11 +134,16 @@ P.defaults = {
 }
 
 P.page = { id = KEY, label = L["Casts Left"],
-	desc = L["Mages: casts left on current mana, on each spell's button."],
+	desc = L["Mana classes: casts left on current mana, on each spell's button."],
 	groups = {
 		{ label = L["Casts Left"], items = {
+			-- (One On row shows: the mage's switch for a mage, the other one for every other class.)
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"],
-			  desc = L["Attack and defense spells. Red 0: not enough mana."] },
+			  desc = L["Attacks, heals, control and defense. Red 0: not enough mana."],
+			  hidden = function() return ClassNow() ~= "MAGE" end },
+			{ type = "toggle", key = KEY .. ".on", label = L["On"],
+			  desc = L["Attacks, heals, control and defense. Red 0: not enough mana."],
+			  hidden = function() return ClassNow() == "MAGE" end },
 			{ type = "toggle", key = KEY .. ".bars", label = L["On Action Bars"] },
 			{ type = "toggle", key = KEY .. ".halo", label = L["On Halo"] },
 			{ type = "toggle", key = KEY .. ".cdm", label = L["On the Cooldown Manager"],
@@ -145,7 +160,7 @@ P.page = { id = KEY, label = L["Casts Left"],
 			{ type = "slider", key = KEY .. ".lowAt", label = L["Show At (Casts)"], min = 1, max = 20, step = 1 },
 		} },
 		{ label = L["Main Spell"], items = {
-			{ type = "dropdown", key = KEY .. ".main", label = L["Main Spell"], values = MAIN_VALUES,
+			{ type = "dropdown", key = KEY .. ".main", label = L["Main Spell"], values = MAIN_VALUES, order = MAIN_ORDER,
 			  desc = L["One spell's casts left, in a larger line of its own."] },
 			{ type = "slider", key = KEY .. ".mainScale", label = L["Size"], min = 0.7, max = 2, step = 0.05, unit = "%" },
 		} },
@@ -163,7 +178,6 @@ for _, name in ipairs({ "ActionButton", "MultiBarBottomLeftButton", "MultiBarBot
 	BAR_NAMES[#BAR_NAMES + 1] = name
 end
 
-local class
 local driver                                          -- the event frame
 local spots = setmetatable({}, { __mode = "k" })      -- owner -> { fs, spell = id or name, kind, scale }
 local costs = {}                                      -- spell -> its mana cost now (0: free), when known
@@ -173,7 +187,12 @@ local mainFrame, mainText                             -- the Main Spell line
 local MAIN_W, MAIN_H = 200, 30
 local MAIN_DEFAULT = { "CENTER", UIParent, "CENTER", 0, -150 }
 
-local function On() return class == "MAGE" and G("enabled") and true or false end
+-- On: a class with mana, by its own switch (a mage's "enabled", any other class's "on").
+local function On()
+	if not ManaClass(class) then return false end
+	if class == "MAGE" then return G("enabled") and true or false end
+	return G("on") == true
+end
 local function Showing() return On() and not (G("combatOnly") and not InCombatLockdown()) end
 
 -- ---------------------------------------------------------------------------------------------
@@ -181,13 +200,21 @@ local function Showing() return On() and not (G("combatOnly") and not InCombatLo
 -- ---------------------------------------------------------------------------------------------
 
 -- The spell's mana cost now, or nil when the game won't say (as Daylight UI's UnitFrames reads it:
--- the mana entry, unless it asks for an aura you don't have). 0 when it costs nothing just now.
+-- the mana entry, unless it asks for an aura you don't have). 0 when it costs nothing just now (no
+-- cost at all: Clearcasting). nil, too, when it costs only another power (a druid form's rage or
+-- energy rank): it spends no mana, so it has no count, never "Free".
 local function CostOf(spell)
 	local api = C_Spell and C_Spell.GetSpellPowerCost
 	if type(api) ~= "function" then return nil end
 	local ok, list = pcall(api, spell)
 	if not ok then return nil end
 	if type(list) ~= "table" then return 0 end
+	local other = false
+	for _, c in ipairs(list) do
+		if type(c) == "table" and Safe(c.type) and c.type ~= MANA and Safe(c.cost) and type(c.cost) == "number" and c.cost > 0 then
+			other = true
+		end
+	end
 	for _, c in ipairs(list) do
 		if type(c) == "table" and Safe(c.type) and c.type == MANA then
 			local aura, has = c.requiredAuraID, c.hasRequiredAura
@@ -199,6 +226,7 @@ local function CostOf(spell)
 			end
 		end
 	end
+	if other then return nil end
 	return 0
 end
 
@@ -545,7 +573,8 @@ local function PaintMain(cache, showing)
 		return
 	end
 	-- (Named by its first rank: every rank has the name.)
-	local name = SpellName((GROUP_OF[G("main")] or GROUP_OF.frostbolt)[1]) or L["Main Spell"]
+	local ids = GROUP_OF[G("main")] or GROUP_OF[MAIN_ORDER[2]]
+	local name = ids and SpellName(ids[1]) or L["Main Spell"]
 	local scale = G("mainScale") or 1
 	if mainFrame:GetScale() ~= scale then mainFrame:SetScale(scale) end
 	if spell and Write(mainText, Read(spell, cache), name) then
@@ -665,8 +694,8 @@ end
 -- which the game answers for the rank you know.
 
 local GROUP_KEY = {}
-for _, g in ipairs(GROUPS) do
-	for _, id in ipairs(g[2]) do GROUP_KEY[id] = g[1] end
+for key, ids in pairs(GROUP_OF) do
+	for _, id in ipairs(ids) do GROUP_KEY[id] = key end
 end
 
 local CDM_VIEWERS = { "EssentialCooldownViewer", "UtilityCooldownViewer" }
@@ -898,13 +927,15 @@ local EVENTS = { "ACTIONBAR_SLOT_CHANGED", "ACTIONBAR_PAGE_CHANGED", "UPDATE_BON
 	"SPELLS_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }
 local UNIT_EVENTS = { "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_AURA" }
 
--- Heard only by a mage with it on.
+-- Heard only by a class with mana, with it on. (The Cooldown Manager's watch starts the first time
+-- it's on: nothing at all is set up for a class that leaves it off.)
 local listening = false
 local function Listen()
 	local on = On()
 	if not driver or on == listening then return end
 	listening = on
 	if on then
+		StartCdm()
 		for _, e in ipairs(EVENTS) do pcall(driver.RegisterEvent, driver, e) end
 		for _, e in ipairs(UNIT_EVENTS) do pcall(driver.RegisterUnitEvent, driver, e, "player") end
 	else
@@ -916,9 +947,10 @@ end
 function P.Login()
 	local _, token = UnitClass("player")
 	class = Safe(token) and token or nil
+	FillOrder()
 	-- (Its Main Spell line can be placed from any character in unlock mode.)
 	ns.me.RegisterTestPart(KEY, L["Casts Left"])
-	if class ~= "MAGE" then
+	if not ManaClass(class) then
 		if ns.Previewing(KEY) then
 			BuildMain()
 			PaintMain({}, false)
@@ -929,8 +961,7 @@ function P.Login()
 	driver = CreateFrame("Frame")
 	driver:SetScript("OnEvent", OnEvent)
 	Listen()
-	StartCdm()
-	ScanSoon()
+	if On() then ScanSoon() end
 end
 
 function P.Setting()

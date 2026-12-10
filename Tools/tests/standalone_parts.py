@@ -322,10 +322,51 @@ def load(before=""):
     return L, comp
 
 
+# Casts Left without Daylight UI (1.18.2: every class with mana): on Host's window, one On row shows
+# on the Casts Left page, the class's own switch; for a priest it starts off and a real click on the
+# row's switch turns it on; for a mage it starts on (as before) and a click turns it off.
+CASTS_CHECK = r"""
+local ADDON = "DaylightEssentials"
+local out, fails = {}, 0
+local function check(tag, ok, detail)
+	out[#out + 1] = (ok and "PASS " or "FAIL ") .. tag .. (detail ~= nil and ("  [" .. tostring(detail) .. "]") or "")
+	if not ok then fails = fails + 1 end
+end
+local lib = GloweyHost
+local I, S = lib.impl, lib.state
+local _, CLASS = UnitClass("player")
+local KEY = CLASS == "MAGE" and "castsLeft.enabled" or "castsLeft.on"
+I.OpenOptions(ADDON)
+RunTimers(1)
+S.page = ADDON .. ".castsLeft"
+if not S.win:IsShown() then S.win:Show() end
+I.Repaint()
+RunTimers(1)
+local ons = {}
+for kind, pool in pairs(S.win.pools) do
+	for i = 1, pool.n do
+		local f = pool[i]
+		if f:IsShown() and kind == "toggle" and f.label and f.label:GetText() == "On" then ons[#ons + 1] = f end
+	end
+end
+check(CLASS .. " standalone: one On row shown on the Casts Left page", #ons == 1, #ons)
+local start = CLASS == "MAGE"
+check(CLASS .. " standalone: its switch starts " .. (start and "on" or "off"), I.Get(ADDON, KEY) == start, tostring(I.Get(ADDON, KEY)))
+if ons[1] then ons[1].switch:Click() RunTimers(1) end
+check(CLASS .. " standalone: a click on that row turns it " .. (start and "off" or "on"), I.Get(ADDON, KEY) == not start, tostring(I.Get(ADDON, KEY)))
+return table.concat(out, "\n"), fails
+"""
+
+
 def main():
     L, comp = load()
     report, fails = comp(CHECK, "@standalone_parts")()
     print(report)
+    for cls in ("PRIEST", "MAGE"):
+        L, comp = load('UnitClass = function() return "%s", "%s", 2 end' % (cls.title(), cls))
+        report2, fails2 = comp(CASTS_CHECK, "@standalone_parts(castsLeft %s)" % cls)()
+        print(report2)
+        fails += fails2
     for sv, chk, tag in ((MIGRATE_SV, MIGRATE_CHECK, "migrate"), (MIGRATE_SV_B, MIGRATE_CHECK_B, "migrate-dui-copy")):
         L, comp = load(sv)
         report2, fails2 = comp(chk, "@standalone_parts(%s)" % tag)()
