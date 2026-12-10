@@ -62,7 +62,60 @@ def toc_files(folder, name):
     return out
 
 
+# Saved variables carried from one session to the next (run_sessions): a Lua value as Lua source.
+DUMP = r"""function(v)
+  local out, seen = {}, {}
+  local function put(x)
+    local t = type(x)
+    if t == "string" then out[#out + 1] = string.format("%q", x)
+    elseif t == "number" or t == "boolean" or t == "nil" then out[#out + 1] = tostring(x)
+    elseif t == "table" and not seen[x] then
+      seen[x] = true
+      out[#out + 1] = "{"
+      for k, w in pairs(x) do
+        local kt, wt = type(k), type(w)
+        if (kt == "string" or kt == "number" or kt == "boolean") and wt ~= "function" and wt ~= "userdata" then
+          out[#out + 1] = "["
+          put(k)
+          out[#out + 1] = "]="
+          put(w)
+          out[#out + 1] = ","
+        end
+      end
+      out[#out + 1] = "}"
+    else out[#out + 1] = "nil" end
+  end
+  put(v)
+  return table.concat(out)
+end"""
+SAVED = ("DaylightEssentialsDB", "DaylightEssentialsSettings")
+
+
 def run(test_path, ess_root=ROOT):
+    """One test. A test with "-- sessions: MAGE,WARRIOR,..." runs once per class, each a fresh game
+    whose saved variables are the ones the session before it left at PLAYER_LOGOUT (one account,
+    several characters): SESSION and SESSION_CLASS say which; its report is each session's, then one
+    summary."""
+    src = text(test_path)
+    m = re.search(r"^--\s*sessions:\s*([A-Z,]+)\s*$", src, re.M)
+    if not m:
+        return run_one(test_path, ess_root)
+    saved, reports, checks, failed, errors = None, [], 0, 0, 0
+    for i, cls in enumerate(m.group(1).split(","), 1):
+        report, saved = run_one(test_path, ess_root, cls=cls, session=i, saved=saved)
+        report = str(report)
+        s = re.search(r"^(PASS|FAIL): (\d+) checks, (\d+) failed", report, re.M)
+        o = re.search(r"^other errors: (\d+)", report, re.M)
+        checks += int(s.group(2)) if s else 0
+        failed += int(s.group(3)) if s else 1
+        errors += int(o.group(1)) if o else 1
+        body = "\n".join(l for l in report.splitlines() if not re.match(r"^(PASS|FAIL): |^other errors: ", l))
+        reports.append("-- session %d (%s)\n%s" % (i, cls, body))
+    return "\n".join(reports) + "\n%s: %d checks, %d failed\nother errors: %d" % (
+        "PASS" if failed == 0 else "FAIL", checks, failed, errors)
+
+
+def run_one(test_path, ess_root=ROOT, cls=None, session=None, saved=None):
     src = text(test_path)
     m = re.match(r"--\s*mods:\s*([\w,]+)", src)
     mods = tuple(m.group(1).split(",")) if m else MODS
@@ -73,8 +126,14 @@ def run(test_path, ess_root=ROOT):
     comp(text(os.path.join(HERE, "stand_in.lua")), "@stand_in.lua")()
     # (A test can be a class from the start, as the files load: "-- class: PALADIN" on a line.)
     c = re.search(r"^--\s*class:\s*([A-Z]+)\s*$", src, re.M)
-    if c:
-        L.execute('UnitClass = function() return "%s", "%s", 2 end' % (c.group(1).title(), c.group(1)))
+    cls = cls or (c and c.group(1))
+    if cls:
+        L.execute('UnitClass = function() return "%s", "%s", 2 end' % (cls.title(), cls))
+    # (A session after the first: the saved variables the one before left, as the client loads them.)
+    if session:
+        L.execute("SESSION, SESSION_CLASS = %d, %r" % (session, cls))
+        for name, code in (saved or {}).items():
+            L.execute("%s = %s" % (name, code))
     # (And game globals set before any addon loads, as the client has them: a "--[==[before" block,
     # closed by "]==]", run first.)
     b = re.search(r"--\[==\[before\n(.*?)\]==\]", src, re.S)
@@ -106,7 +165,13 @@ def run(test_path, ess_root=ROOT):
     loaderr = list(g.LOADERR.values())
     if loaderr:
         raise RuntimeError("files failed to load: " + "; ".join(loaderr))
-    return comp(src, "@" + os.path.basename(test_path))()
+    report = comp(src, "@" + os.path.basename(test_path))()
+    if not session:
+        return report
+    # (The session ends as the client ends one: PLAYER_LOGOUT, then the saved variables are written.)
+    L.execute('Fire("PLAYER_LOGOUT")')
+    dump = L.eval(DUMP)
+    return report, {name: dump(g[name]) for name in SAVED if g[name] is not None}
 
 
 def standalone():

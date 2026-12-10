@@ -53,6 +53,21 @@ check("CHANGELOG: no \"Nothing changes for a new install\"", changelog:find("Not
 check("CHANGELOG: a new install and a player from 1.17 start with the five off",
 	changelog:find("A new install or a player coming from 1.17 starts with all five off", 1, true) ~= nil)
 check("CURSEFORGE.md: no \"on on \"", curse:find("on on ", 1, true) == nil, curse:match("[^\n]*on on [^\n]*"))
+-- ("go" read as "keep going" or "disappear": the numbers hide.)
+for _, pair in ipairs({ { "CHANGELOG.md", changelog }, { "CURSEFORGE.md", curse } }) do
+	check(pair[1] .. ": no \"numbers go\"", pair[2]:find("numbers go", 1, true) == nil, pair[2]:match("[^\n]*numbers go[^\n]*"))
+	check(pair[1] .. ": in cat or bear form the numbers hide",
+		pair[2]:find("In cat or bear form the numbers hide until a form with mana.", 1, true) ~= nil)
+end
+-- (The reason for the minor bump has its own section under What's in it, and every part that starts
+-- off says so in its own section.)
+local castsLeft = curse:match("\n### Casts Left[^\n]*\r?\n([^\n]+)")
+check("CURSEFORGE.md: What's in it has a Casts Left section", castsLeft ~= nil)
+check("CURSEFORGE.md: the Casts Left section says it starts off",
+	castsLeft and castsLeft:find("Off until turned on from its page", 1, true) ~= nil, castsLeft)
+for name, body in curse:gmatch("\n### ([^\n]-) %(new in 1%.18%.0%)\r?\n([^\n]+)") do
+	check("CURSEFORGE.md: " .. name .. " says it starts off", body:find("Off until turned on from its page.", 1, true) ~= nil, body)
+end
 
 -- What's New for players on 1.17 and 1.18 (and the owner's unreleased 1.18.2 build): the card shows
 -- the entries newer than what was read, and marks 1.19.0 read.

@@ -138,6 +138,35 @@ local NEWS = {
 if noMana then table.remove(NEWS, 1) end
 ns.NEWS = NEWS   -- (for Tools/tests/test_whatsnew.lua)
 
+-- The newest What's New read is never moved back. DaylightEssentialsDB is account-wide and a class
+-- without mana's newest entry is 1.18.0, while GloweyLib's Guide.News marks NEWS[1] read even when
+-- the saved one is newer (Guide.lua :1560-1563): a warrior's login turned a mage's 1.19.0 back into
+-- 1.18.0, and the next mage login showed the 1.19.0 card again (Tools/tests/test_whatsnew_alts.lua).
+-- (Guide is this addon's own copy: Guide.lua makes one per plugin; Greet and Help call it by field.)
+local function Newer(a, b)
+	if type(a) ~= "string" or type(b) ~= "string" then return false end
+	local pa, pb = {}, {}
+	for d in a:gmatch("%d+") do pa[#pa + 1] = tonumber(d) end
+	for d in b:gmatch("%d+") do pb[#pb + 1] = tonumber(d) end
+	if #pa == 0 or #pb == 0 then return false end
+	for i = 1, math.max(#pa, #pb) do
+		local x, y = pa[i] or 0, pb[i] or 0
+		if x ~= y then return x > y end
+	end
+	return false
+end
+local News = Guide.News
+if type(News) == "function" then
+	Guide.News = function(all)
+		local db = _G.DaylightEssentialsDB
+		local g = type(db) == "table" and type(db.guide) == "table" and db.guide
+		local was = g and g.newsSeen
+		local r = News(all)
+		if g and Newer(was, g.newsSeen) then g.newsSeen = was end
+		return r
+	end
+end
+
 -- The welcome's list (ns.WelcomeTakes: for Tools/tests).
 function ns.WelcomeTakes()
 	local t = {

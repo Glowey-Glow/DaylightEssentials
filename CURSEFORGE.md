@@ -7,7 +7,7 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 ---
 
 ## New in 1.19.0
-- **Casts Left for every class with mana:** casts left on current mana on each attack, heal, control and defense spell's button, combat totems and the healers' dispels included. Off until turned on from its page; mages keep it on. In cat or bear form the numbers go until a form with mana.
+- **Casts Left for every class with mana:** casts left on current mana on each attack, heal, control and defense spell's button, combat totems and the healers' dispels included. Off until turned on from its page; mages keep it on. In cat or bear form the numbers hide until a form with mana.
 - **New parts start off:** Repair Reminder, Instance Reset Note, Graphics Presets, Range Cross and Marker Keys are off until turned on from their pages. One already on and used stays on, in every Daylight UI profile, with or without Daylight UI.
 - **Range Cross:** with the spell only on a hidden bar, it updates on a target change and when you start or stop moving; the page says so and names the limit.
 
@@ -26,6 +26,9 @@ How long you've been fighting, and the last fight's length for a few seconds aft
 
 ### Pet Reminder
 For hunters and warlocks: "No pet" or "Pet is passive" until it's sorted. Quiet while you're mounted, flying, dead, resting in a town (your choice) or under Demonic Sacrifice. Its sample shows on every character in test mode, so you can place it from anyone. **New in 1.4.0:** it glows while it shows.
+
+### Casts Left (every class with mana since 1.19.0)
+Casts left on current mana, on the button of each attack, heal, control and defense spell, combat totems and the healers' dispels included: in the warning color at **Warn At**, a red 0 when there isn't mana for one. **On Halo**, **On the Cooldown Manager** and a larger **Main Spell** line too. In cat or bear form the numbers hide until a form with mana. Off until turned on from its page; mages: on from the start. Warriors and rogues don't see the page.
 
 ### Seal Reminder
 For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse as the Pet Reminder. Quiet while you're mounted, flying, dead or resting in a town (your choice), and it can wait for a fight (Only in a Fight). In a fight the game hides your buffs from addons, so there it goes by whether Judgement can be used.
@@ -102,23 +105,23 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 ---
 
 ### Repair Reminder (new in 1.18.0)
-"Repair: 18%" pulses in the middle of the screen when the most worn item you wear drops to Warn At (25% to start). Never in a fight, at a merchant, while dead or on a flight; Mute in Towns and Inns, a sound and the size are your choice.
+"Repair: 18%" pulses in the middle of the screen when the most worn item you wear drops to Warn At (25% to start). Never in a fight, at a merchant, while dead or on a flight; Mute in Towns and Inns, a sound and the size are your choice. Off until turned on from its page.
 
 ### Instance Reset Note (new in 1.18.0)
 After the group leader resets instances, one party or raid line names them all, plus any that couldn't be reset and why (players inside, someone offline, someone zoning in). Off until turned on from its page.
 
 ### Graphics Presets (new in 1.18.0)
-Performance, Balanced or Quality for the game's graphics quality settings, with a Now > Preset table on the page. Nothing changes until **Apply Preset**; **Put Back** restores each setting as it was. Raids and battlegrounds get the next lighter preset. Out of a fight only, no restart. Nameplate, camera and Daylight UI's settings are never touched.
+Performance, Balanced or Quality for the game's graphics quality settings, with a Now > Preset table on the page. Nothing changes until **Apply Preset**; **Put Back** restores each setting as it was. Raids and battlegrounds get the next lighter preset. Out of a fight only, no restart. Nameplate, camera and Daylight UI's settings are never touched. Off until turned on from its page.
 
 ### Range Cross (new in 1.18.0)
-A cross or dot near the middle of the screen: green while your target is in range of a class spell (Auto, or pick one), red while out. Hide While in Range, Only in a Fight, shape, size and both colors are your choice. The spell should sit on a shown action bar; on a hidden bar alone, it updates on a target change or when you start or stop moving.
+A cross or dot near the middle of the screen: green while your target is in range of a class spell (Auto, or pick one), red while out. Hide While in Range, Only in a Fight, shape, size and both colors are your choice. The spell should sit on a shown action bar; on a hidden bar alone, it updates on a target change or when you start or stop moving. Off until turned on from its page.
 
 ### Marker Keys (new in 1.18.0)
-Keys for **Next World Marker** (drops world markers at the pointer, in the order you set), **Clear World Markers** and **Focus and Mark** (focus and mark the unit under the pointer, else your target). Set each key on its page or in Key Bindings; they work in a fight.
+Keys for **Next World Marker** (drops world markers at the pointer, in the order you set), **Clear World Markers** and **Focus and Mark** (focus and mark the unit under the pointer, else your target). Set each key on its page or in Key Bindings; they work in a fight. Off until turned on from its page.
 
 ## How to use it
 
-- Most parts are on from the start and show themselves when needed. The five added in 1.18.0 start off, each turned on from its page.
+- Most parts are on from the start and show themselves when needed. Casts Left (except for mages) and the five added in 1.18.0 start off, each turned on from its page.
 - **Move things:** **Move Window** (Window Position, on each part's page) shows samples to place; press **Lock Windows** when you're done. `/dui test` shows them too.
 - **Settings:** Daylight UI options > **Plugins > Essentials**, one page per part.
 - **Key bindings:** Key Bindings > AddOns > Glowey's Essentials (Buff Manners, Enemy Nearby and Halo).

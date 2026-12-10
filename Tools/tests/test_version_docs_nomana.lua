@@ -4,7 +4,10 @@
 -- What's New for a class without mana (test_version_docs.lua covers a class with mana): 1.19.0 is
 -- only Casts Left for every class with mana, so its entry is gone and the newest is 1.18.0. A player
 -- from 1.17 sees 1.18.0; from 1.18.x (the owner's unreleased 1.18.2 build too) no card; from 1.16 no
--- Casts Left anywhere in the card. Each run marks 1.18.0 read, so nothing is asked again.
+-- Casts Left anywhere in the card. Each run marks 1.18.0 read, so nothing is asked again, but never
+-- moves a newer one back: 1.18.1 stays, and so does 1.19.0, which a mage on the same account (the
+-- saved variables are account-wide) writes; moved back, the mage's next login showed the 1.19.0 card
+-- again (test_whatsnew_alts.lua plays the whole round).
 Login()
 Advance(3)
 if _G.DaylightUIInstaller then _G.DaylightUIInstaller:Hide() end
@@ -29,9 +32,9 @@ local function Card()
 		if c.body and c.main and c:IsShown() then return c end
 	end
 end
-for _, case in ipairs({ { "1.16.0", { "1.18.0", "1.17.0" } }, { "1.17.2", { "1.18.0" } }, { "1.18.0", {} },
-		{ "1.18.1", {} }, { "1.18.2", {} } }) do
-	local seen, want = case[1], case[2]
+for _, case in ipairs({ { "1.16.0", { "1.18.0", "1.17.0" }, "1.18.0" }, { "1.17.2", { "1.18.0" }, "1.18.0" },
+		{ "1.18.0", {}, "1.18.0" }, { "1.18.1", {}, "1.18.1" }, { "1.18.2", {}, "1.18.2" }, { "1.19.0", {}, "1.19.0" } }) do
+	local seen, want, read = case[1], case[2], case[3]
 	if G then G.newsSeen = seen end
 	if _G.DaylightUIInstaller then _G.DaylightUIInstaller:Hide() end
 	ns.Guide.News(false)
@@ -45,7 +48,7 @@ for _, case in ipairs({ { "1.16.0", { "1.18.0", "1.17.0" } }, { "1.17.2", { "1.1
 	check("from " .. seen .. ": What's New " .. label, table.concat(listed, ",") == table.concat(want, ",")
 		and (#want > 0) == (card ~= nil), table.concat(listed, ","))
 	check("from " .. seen .. ": no Casts Left in the card", body:find("Casts Left", 1, true) == nil)
-	check("from " .. seen .. ": 1.18.0 marked read", G and G.newsSeen == "1.18.0", G and G.newsSeen)
+	check("from " .. seen .. ": " .. read .. " the newest read", G and G.newsSeen == read, G and G.newsSeen)
 	if card then card:Hide() end
 	Advance(0.5)
 end
