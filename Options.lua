@@ -421,7 +421,9 @@ local pages = {}
 for _, part in ipairs(ns.parts) do
 	ns.defaults[part.key] = part.defaults or {}
 	-- (A part that lives on Daylight UI's own frames has no page without it.)
-	if part.page and not (part.daylightOnly and ns.standalone) then pages[#pages + 1] = part.page end
+	-- (Casts Left: no page for a class without mana, warrior or rogue: CastsLeftSpells.lua ns.HasMana.)
+	local noPage = part.key == "castsLeft" and ns.HasMana() == false
+	if part.page and not noPage and not (part.daylightOnly and ns.standalone) then pages[#pages + 1] = part.page end
 end
 -- (The page the welcome's Open Options shows: EssentialsGuide.lua.)
 ns.firstPage = pages[1] and pages[1].id

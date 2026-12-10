@@ -34,6 +34,7 @@ Libs\GloweyLib\Settings.lua
 Libs\GloweyLib\Handover.lua
 Libs\GloweyLib\Notices.lua
 Libs\GloweyLib\Clash.lua
+CastsLeftSpells.lua
 EssentialsGuide.lua
 Core.lua
 Choose.lua
@@ -43,7 +44,6 @@ CombatAlert.lua
 PetReminder.lua
 SealReminder.lua
 RepairReminder.lua
-CastsLeftSpells.lua
 CastsLeft.lua
 QuickLoot.lua
 CursorCooldowns.lua

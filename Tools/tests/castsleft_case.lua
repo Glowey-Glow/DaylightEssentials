@@ -6,7 +6,6 @@
 -- The test file sets, before this runs:
 --   CL_SPELL  a key of CastsLeftSpells.lua for the class (its highest rank goes on the bars)
 --   CL_COST   that spell's mana cost   CL_MAX  maximum mana   CL_MANA  mana now
---   CL_FORM   (optional) the shown power while it runs: 3 = energy (cat form), 1 = rage (bear form)
 --
 -- The game's secret-safe reads, as stand-ins that work like the client's (Blizzard_APIDocumentation
 -- Generated, UnitDocumentation.lua UnitPowerPercent / UnitPowerMax, CurveUtil): UnitPowerPercent(unit,
@@ -28,7 +27,7 @@
 Enum.PowerType = { Mana = 0, Rage = 1, Focus = 2, Energy = 3 }
 Enum.LuaCurveType = { Linear = 0, Step = 1 }
 local TOKEN = { [0] = "MANA", [1] = "RAGE", [3] = "ENERGY" }
-SHOWN = CL_FORM or 0
+SHOWN = 0
 POWER = { [0] = { cur = CL_MANA, max = CL_MAX }, [1] = { cur = 0, max = 100 }, [3] = { cur = 100, max = 100 } }
 PCT_TYPES = {}
 UnitPowerType = function() return SHOWN, TOKEN[SHOWN] end
@@ -171,7 +170,8 @@ check("the other class kind's On row is hidden", other and O.IsHidden(page, othe
 local bad = {}
 if page then O.ValidatePage(page, bad) end
 check("the page passes Options.ValidatePage", page and #bad == 0, table.concat(bad, "; "))
-check("the page says mana classes, not mages", page and tostring(page.desc):find("Mana classes", 1, true) ~= nil, page and page.desc)
+check("the page speaks of mana, not mages", page and tostring(page.desc):find("current mana", 1, true) ~= nil
+	and not tostring(page.desc):find("Mage", 1, true), page and page.desc)
 -- A real click on Daylight UI's switch widget (no such row: the setting set directly, so the counts
 -- below are still checked).
 local sw
@@ -270,6 +270,24 @@ CL_ADD = check
 CL_TEXT, CL_NUMBER, CL_PAINT, CL_WANT = Text, NumberOn, Paint, want
 CL_BTN = duiBtn
 CL_ID = ID
+CL_SHOWN = Shown
+-- Every count the player could see: the two bar buttons, Halo's icon, the game Cooldown Manager
+-- icon and the Main Spell line (its text, or nil while the line is hidden).
+function CL_ALL()
+	local function mainText()
+		if not (main and main:IsShown()) then return nil end
+		local t
+		for _, r in ipairs(main.__regions or {}) do if r.GetText and r:GetText() then t = r:GetText() end end
+		for _, k in ipairs(main.__kids or {}) do
+			for _, r in ipairs(k.__regions or {}) do if r.GetText and r:GetText() then t = r:GetText() end end
+		end
+		if t == "" then return nil end
+		return t
+	end
+	local function vis(f) if Shown(f) then return Text(f) end return nil end
+	return { dui = vis(NumberOn(duiBtn)), game = vis(NumberOn(gameBtn)), halo = vis(NumberOn(tile, tile)),
+		cdm = vis(cfs), main = mainText() }
+end
 function CL_REPORT()
 	local errs = {} for i = 1, #ERRORS do if not ERRORS[i]:find("SecureHandlerExecute", 1, true) then errs[#errs + 1] = ERRORS[i]:sub(1, 400) end end
 	return table.concat(out, "\n") .. string.format("\n%s: %d checks, %d failed%s\nother errors: %d\n%s",

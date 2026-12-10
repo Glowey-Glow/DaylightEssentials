@@ -1,27 +1,79 @@
 -- class: DRUID
 -- luacheck: ignore 111 112 113 121 122 131 142 143 (the game stand-in's globals, set and read here)
--- Casts Left for a druid in cat form the whole time (the shown power is energy; Healing Touch: cost
--- 800, 2500 of 3000 mana = 3 casts). castsleft_case.lua checks the defaults, the page and the counts
--- (mana read as mana, by type). Then, the forms:
---   * an energy update doesn't repaint (the count stays the mana's), a mana update does;
+-- Casts Left for a druid (Healing Touch: cost 800, 2500 of 3000 mana = 3 casts). castsleft_case.lua
+-- checks the defaults, the page and the counts in caster form. Then the forms, as the player sees
+-- them on every place a count shows (both bar buttons, Halo, the game Cooldown Manager, Main Spell):
+--   * in a fight, cat form (energy shown): every count is gone, and a mana update brings none back;
+--   * caster form again: every count is back;
+--   * bear form (rage shown) and dire bear: gone; moonkin, tree, travel (mana shown): back;
+--   * should UnitPowerType ever fail, the form id decides (GetShapeshiftFormID: 1 cat, 5 bear,
+--     8 dire bear off; 31 moonkin on);
 --   * a spell whose cost is only energy (Sunfire's caster rank 414684 as the game might cost it in a
---     form) shows no number, never "Free"; Sunfire's cat rank 414689 isn't tracked at all;
---   * bear form (rage shown): the count is still the mana's.
-CL_SPELL, CL_COST, CL_MAX, CL_MANA, CL_FORM = "healingTouch", 800, 3000, 2500, 3
+--     form) shows no number, never "Free"; Sunfire's cat rank 414689 isn't tracked at all.
+CL_SPELL, CL_COST, CL_MAX, CL_MANA = "healingTouch", 800, 3000, 2500
 local f = assert(io.open(ADDON_ROOT .. "/Tools/tests/castsleft_case.lua", "rb"))
 local src = f:read("*a") f:close()
 assert(loadstring(src, "@castsleft_case.lua"))()
 local check, Text, NumberOn, Paint = CL_ADD, CL_TEXT, CL_NUMBER, CL_PAINT
-local fs = NumberOn(CL_BTN)
+local want = tostring(CL_WANT)
 
--- An energy tick with less mana behind it: not repainted (it isn't a mana change)...
-POWER[0].cur = CL_COST
-POWER[3].cur = 40
-Fire("UNIT_POWER_UPDATE", "player", "ENERGY") Advance(0.2)
-check("cat form: an energy update leaves the count", Text(fs) == tostring(CL_WANT), Text(fs))
--- ... a mana update is.
-Fire("UNIT_POWER_UPDATE", "player", "MANA") Advance(0.2)
-check("cat form: a mana update repaints (1 cast left)", Text(fs) == "1", Text(fs))
+local PLACES = { "dui", "game", "halo", "cdm", "main" }
+local function every(expect)
+	local a = CL_ALL()
+	local bad = {}
+	for _, k in ipairs(PLACES) do
+		local v = a[k]
+		local ok
+		if expect == nil then ok = v == nil else ok = v ~= nil and (v == expect or v:find(expect, 1, true) ~= nil) end
+		if not ok then bad[#bad + 1] = k .. "=" .. tostring(v) end
+	end
+	return #bad == 0, table.concat(bad, " ")
+end
+-- The Main Spell line on, so all five places are checked.
+DaylightUI:Set("DaylightEssentials", "castsLeft.main", CL_SPELL) Advance(0.5)
+Paint()
+check("caster: a count on every place", every(want))
+
+local function shift(power, form)
+	SHOWN = power
+	FORM = form
+	Fire("UPDATE_SHAPESHIFT_FORM")
+	Fire("UNIT_DISPLAYPOWER", "player")
+	Advance(0.2)
+end
+GetShapeshiftFormID = function() return FORM end
+
+-- Mid-fight: into cat form.
+COMBAT = true Fire("PLAYER_REGEN_DISABLED") Advance(0.2)
+shift(3, 1)
+check("fight, cat form: no count anywhere", every(nil))
+Paint()
+check("fight, cat form: a mana update brings none back", every(nil))
+shift(0, nil)
+check("fight, back to caster: every count back", every(want))
+shift(1, 5)
+check("bear form: no count anywhere", every(nil))
+shift(1, 8)
+check("dire bear form: no count anywhere", every(nil))
+shift(0, 31)
+check("moonkin form (mana shown): every count back", every(want))
+shift(0, 2)
+check("tree form (mana shown): every count", every(want))
+shift(0, 3)
+check("travel form (mana shown): every count", every(want))
+COMBAT = false Fire("PLAYER_REGEN_ENABLED") Advance(0.2)
+
+-- UnitPowerType failing: the form id decides.
+local upt = UnitPowerType
+UnitPowerType = function() error("no") end
+shift(3, 1)
+check("no power type, form 1 (cat): no count", every(nil))
+shift(1, 8)
+check("no power type, form 8 (dire bear): no count", every(nil))
+shift(0, 31)
+check("no power type, form 31 (moonkin): every count", every(want))
+UnitPowerType = upt
+shift(0, nil)
 
 -- Sunfire: its caster rank costed only in energy, and its cat rank.
 local SPELLS = NSOF.DaylightEssentials.CASTS_LEFT_SPELLS.DRUID
@@ -42,12 +94,6 @@ Paint()
 local t3 = Text(NumberOn(b3))
 check("a cost of energy only: no number (not Free)", t3 == nil or t3 == "", t3)
 check("Sunfire's cat rank: no number", (Text(NumberOn(b4)) or "") == "", Text(NumberOn(b4)))
-
--- Bear form: rage shown, the count is still the mana's.
-SHOWN = 1
-POWER[0].cur = CL_MANA
-Fire("UPDATE_SHAPESHIFT_FORM") Paint()
-check("bear form: the count is the mana's", Text(fs) == tostring(CL_WANT), Text(fs))
 local allMana = true
 for _, t in ipairs(PCT_TYPES) do if t ~= 0 then allMana = false end end
 check("in every form, mana was asked for by type", allMana)

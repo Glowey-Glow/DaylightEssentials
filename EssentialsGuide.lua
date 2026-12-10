@@ -53,7 +53,11 @@ local TOUR = {
 		  close = LeaveOptions },
 		{ title = L["Window Position"], options = true,
 		  text = function() return L["%s unlocks the windows: drag a handle, right-click it to reset."]:format(Pop(L["Move Window"])) end,
-		  key = L["Every page with a window has one, Casts Left too."],
+		  key = function()
+			-- (A class without mana has no Casts Left page: CastsLeftSpells.lua ns.HasMana.)
+			if ns.HasMana() == false then return L["Every page with a window has one."] end
+			return L["Every page with a window has one, Casts Left too."]
+		  end,
 		  open = function() ShowRow("xpBar", "xpBar.enabled", L["Window Position"]) end,
 		  target = function() return Guide.OptionRow(nil, L["Window Position"]) end,
 		  close = LeaveOptions },
@@ -99,6 +103,8 @@ ns.WhatsNewTour = TOUR   -- (for Tools/tests/test_whatsnew.lua)
 
 -- What changed, newest first: shown once after an update ("What's New" in the options shows them
 -- again).
+-- (A class without mana never sees Casts Left: no 1.18.2 entry, and no mention in 1.17.0's.)
+local noMana = ns.HasMana() == false
 local NEWS = {
 	{ version = "1.18.2", lines = {
 		L["%s for every class with mana, off until turned on from its page (mages: on as before)."]:format(Pop(L["Casts Left"])),
@@ -117,7 +123,7 @@ local NEWS = {
 		L["New keys (Key Bindings, AddOns): %s, %s, %s, %s."]:format(Pop(L["Buff Manners: Never Offer"]),
 			Pop(L["Buff Manners: Choose a Row"]), Pop(L["Enemy Nearby: Choose a Name"]), Pop(L["Enemy Nearby: Target the Top Name"])),
 		L["The Choose keys on a controller: %s steps the rows, %s uses one, %s opens its menu, %s ends."]:format(Pop("D-pad"), Pop("A"), Pop("Y"), Pop("B")),
-		L["%s on each page with a window, Casts Left included."]:format(Pop(L["Window Position"])),
+		(noMana and L["%s on each page with a window."] or L["%s on each page with a window, Casts Left included."]):format(Pop(L["Window Position"])),
 		L["%s on the Loot Sparkles page: Daylight UI or Essentials."]:format(Pop(L["Who Keeps Quest Sparkles"])),
 		L["Options: short texts, with a line for each choice."],
 		L["XP Bar under the minimap no longer widens when Daylight UI's meter slides out."],
@@ -129,7 +135,25 @@ local NEWS = {
 		L["Quick Loot (off by default): takes everything as the loot window opens."],
 	} },
 }
+if noMana then table.remove(NEWS, 1) end
 ns.NEWS = NEWS   -- (for Tools/tests/test_whatsnew.lua)
+
+-- The welcome's list (ns.WelcomeTakes: for Tools/tests).
+function ns.WelcomeTakes()
+	local t = {
+		L["On from the start: Healer Mana, Combat Timer, Combat Alert, Pet Reminder (hunters, warlocks), Cursor Cooldowns, Enemy Nearby, Secondary Stats. Windows move with Move Window on their page."],
+		L["Off from the start, each turned on from its page: %s, %s, %s, %s, %s."]:format(L["Repair Reminder"], L["Instance Reset Note"],
+			L["Graphics Presets"], L["Range Cross"], L["Marker Keys"]),
+		L["Buff Manners: one click buffs who buffed you and players nearby, several at once, plus a rebuff before yours run out."],
+		L["Halo: hold a key for a ring of actions; point and let go to use one. Set the key on the Halo page first."],
+		L["Nameplate Damage (off by default): damage numbers off enemy nameplates. When on, it replaces Daylight UI's combat text and the game's floating numbers."],
+	}
+	-- (A class without mana has no Casts Left: CastsLeftSpells.lua ns.HasMana.)
+	if ns.HasMana() ~= false then
+		table.insert(t, 3, L["Casts Left: on for mages; other classes with mana turn it on from its page."])
+	end
+	return t
+end
 
 Guide.Setup({
 	name = "Glowey's Essentials",
@@ -147,17 +171,7 @@ Guide.Setup({
 	intro = ns.standalone and L["Small screen extras. Each has a page in Glowey's settings (/glowey): live preview, settings, on/off switch."]
 		or L["Small screen extras. Each has a page in Daylight UI's options (Plugins > Essentials): live preview, settings, on/off switch."],
 	heading = L["What It Adds:"],
-	takes = function()
-		return {
-			L["On from the start: Healer Mana, Combat Timer, Combat Alert, Pet Reminder (hunters, warlocks), Cursor Cooldowns, Enemy Nearby, Secondary Stats. Windows move with Move Window on their page."],
-			L["Off from the start, each turned on from its page: %s, %s, %s, %s, %s."]:format(L["Repair Reminder"], L["Instance Reset Note"],
-				L["Graphics Presets"], L["Range Cross"], L["Marker Keys"]),
-			L["Casts Left: on for mages; other classes with mana turn it on from its page."],
-			L["Buff Manners: one click buffs who buffed you and players nearby, several at once, plus a rebuff before yours run out."],
-			L["Halo: hold a key for a ring of actions; point and let go to use one. Set the key on the Halo page first."],
-			L["Nameplate Damage (off by default): damage numbers off enemy nameplates. When on, it replaces Daylight UI's combat text and the game's floating numbers."],
-		}
-	end,
+	takes = function() return ns.WelcomeTakes() end,
 	-- (2026-11-16: everyone gets the welcome once more with this release.)
 	reset = "2026-11-16",
 	news = NEWS,

@@ -357,6 +357,42 @@ check(CLASS .. " standalone: a click on that row turns it " .. (start and "off" 
 return table.concat(out, "\n"), fails
 """
 
+# A class without mana (warrior, rogue): no Casts Left at all without Daylight UI: no page in Host's
+# list (/glowey), opening it by id lands elsewhere, no Casts Left in the welcome, the 1.17.0 note or
+# the tour, no 1.18.2 note, no unlock-mode line, no window.
+NOMANA_CHECK = r"""
+local ADDON = "DaylightEssentials"
+local out, fails = {}, 0
+local function check(tag, ok, detail)
+	out[#out + 1] = (ok and "PASS " or "FAIL ") .. tag .. (detail ~= nil and ("  [" .. tostring(detail) .. "]") or "")
+	if not ok then fails = fails + 1 end
+end
+local lib = GloweyHost
+local I, S = lib.impl, lib.state
+local _, CLASS = UnitClass("player")
+local ns = ESS_NS
+local rec = S.addons[ADDON]
+local pages = rec and rec.module and rec.module.options and rec.module.options.pages or {}
+local found
+for _, p in ipairs(pages) do if p.id == "castsLeft" then found = true end end
+check(CLASS .. " standalone: Essentials' pages are listed", #pages > 0, #pages)
+check(CLASS .. " standalone: no Casts Left page in /glowey", not found)
+I.OpenOptions(ADDON, "castsLeft")
+RunTimers(1)
+check(CLASS .. " standalone: asking for it opens another page", S.page ~= ADDON .. ".castsLeft", S.page)
+local text = {}
+for _, n in ipairs(ns.NEWS or {}) do for _, l in ipairs(n.lines or {}) do text[#text + 1] = l end end
+local news = table.concat(text, "\n")
+check(CLASS .. " standalone: no 1.18.2 note", ns.NEWS[1] and ns.NEWS[1].version ~= "1.18.2", ns.NEWS[1] and ns.NEWS[1].version)
+check(CLASS .. " standalone: What's New never names Casts Left", not news:find("Casts Left", 1, true))
+local key = ns.WhatsNewTour.steps[2].key
+if type(key) == "function" then key = key() end
+check(CLASS .. " standalone: the tour's Window Position point doesn't name it", type(key) == "string" and not key:find("Casts Left", 1, true), key)
+check(CLASS .. " standalone: no Casts Left window", _G.DaylightEssentialsCastsLeft == nil)
+check(CLASS .. " standalone: the spell code is idle (no list for the class)", (ns.HasMana and ns.HasMana()) == false)
+return table.concat(out, "\n"), fails
+"""
+
 
 def main():
     L, comp = load()
@@ -365,6 +401,11 @@ def main():
     for cls in ("PRIEST", "MAGE"):
         L, comp = load('UnitClass = function() return "%s", "%s", 2 end' % (cls.title(), cls))
         report2, fails2 = comp(CASTS_CHECK, "@standalone_parts(castsLeft %s)" % cls)()
+        print(report2)
+        fails += fails2
+    for cls in ("WARRIOR", "ROGUE"):
+        L, comp = load('UnitClass = function() return "%s", "%s", 1 end' % (cls.title(), cls))
+        report2, fails2 = comp(NOMANA_CHECK, "@standalone_parts(no mana %s)" % cls)()
         print(report2)
         fails += fails2
     for sv, chk, tag in ((MIGRATE_SV, MIGRATE_CHECK, "migrate"), (MIGRATE_SV_B, MIGRATE_CHECK_B, "migrate-dui-copy")):

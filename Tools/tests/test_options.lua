@@ -1,3 +1,5 @@
+-- class: MAGE
+-- (A class with mana: Casts Left has a page; a warrior has none, test_castsleft_warrior.lua.)
 -- luacheck: ignore 111 112 113 121 122 131 142 143 (the game stand-in's globals, set and read here)
 -- Claim 7: the "Window Position" row on Essentials' pages, drawn by Daylight UI 2.5.4's real options
 -- widget (Options/Widgets.lua W.button, which reads item.text as a function on each Paint): the

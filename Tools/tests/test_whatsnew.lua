@@ -1,4 +1,6 @@
 -- mods: InfoPanel,Buffs,Chat,QoL
+-- class: MAGE
+-- (A class with mana: Casts Left has a page and its notes; a warrior has none, test_castsleft_warrior.lua.)
 -- luacheck: ignore 111 112 113 121 122 131 142 143 (the game stand-in's globals, set and read here)
 -- The 1.17.0 What's New tour (EssentialsGuide.lua) on Daylight UI's real options and the real parts:
 -- the news entry carries it; each step's words are there (Title Case title, a key point of 10-90

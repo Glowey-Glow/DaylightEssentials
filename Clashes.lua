@@ -96,7 +96,10 @@ local FRAMES = {
 	{ "enemyNearby", L["Enemy Nearby"], "DaylightEssentialsEnemyAlert", { "GLOWEYKOS" } },
 }
 for _, f in ipairs(FRAMES) do
-	Clash.Declare(ADDON, { id = f[1], label = f[2], page = f[1], frames = { f[3] }, slash = f[4] })
+	-- (No Casts Left for a class without mana: nothing of it to guard.)
+	if not (f[1] == "castsLeft" and ns.HasMana() == false) then
+		Clash.Declare(ADDON, { id = f[1], label = f[2], page = f[1], frames = { f[3] }, slash = f[4] })
+	end
 end
 
 Clash.Declare(ADDON, {

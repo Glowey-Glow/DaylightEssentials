@@ -4,7 +4,15 @@
 -- inclusion rule. Per class: { key, { every rank's id } }, by English name; the first id names it
 -- in the game's language. Left out, per class, at the end of each list (with the reason).
 local _, ns = ...
-if ns.off then return end
+
+-- Whether the player's class spends mana: true, false (no list: warrior, rogue), nil while the
+-- game hasn't said which class (loaded before EssentialsGuide.lua, Options.lua and CastsLeft.lua).
+function ns.HasMana()
+	local ok, _, token = pcall(UnitClass, "player")
+	if not ok or type(token) ~= "string" or token == "" then return nil end
+	if issecretvalue and issecretvalue(token) then return nil end
+	return ns.CASTS_LEFT_SPELLS[token] ~= nil
+end
 
 ns.CASTS_LEFT_SPELLS = {
 	MAGE = {
@@ -19,7 +27,6 @@ ns.CASTS_LEFT_SPELLS = {
 		{ "blizzard", { 10, 6141, 8427, 10185, 10186, 10187 } },   -- Blizzard
 		{ "coneOfCold", { 120, 8492, 10159, 10160, 10161 } },   -- Cone of Cold
 		{ "counterspell", { 2139 } },   -- Counterspell
-		{ "felfire", { 24530 } },   -- Felfire
 		{ "fireBlast", { 2136, 2137, 2138, 8412, 8413, 10197, 10199, 400616, 400618, 400619, 400620, 400621, 400622, 400623 } },   -- Fire Blast
 		{ "fireWard", { 543, 8457, 8458, 10223, 10225 } },   -- Fire Ward
 		{ "fireball", { 133, 143, 145, 3140, 8400, 8401, 8402, 10148, 10149, 10150, 10151, 25306 } },   -- Fireball
@@ -47,6 +54,7 @@ ns.CASTS_LEFT_SPELLS = {
 		--   Ice Armor, Mage Armor
 		-- Out (conjure): Conjure Food, Conjure Mana Agate, Conjure Mana Citrine, Conjure Mana Jade,
 		--   Conjure Mana Ruby, Conjure Water
+		-- Out (may not be learnable on Forever): Felfire
 		-- Out (out of a fight only): Portal: Darnassus, Portal: Ironforge, Portal: Orgrimmar, Portal: Stormwind,
 		--   Portal: Thunder Bluff, Portal: Undercity, Teleport: Dalaran, Teleport: Darnassus, Teleport: Ironforge,
 		--   Teleport: Orgrimmar, Teleport: Stormwind, Teleport: Thunder Bluff, Teleport: Undercity
@@ -54,10 +62,13 @@ ns.CASTS_LEFT_SPELLS = {
 		-- Out (utility): Slow Fall
 	},
 	PRIEST = {
+		{ "abolishDisease", { 552 } },   -- Abolish Disease
 		{ "chastise", { 1277331, 1277332, 1277333, 1277334, 1277335 } },   -- Chastise
 		{ "circleOfHealing", { 401946 } },   -- Circle of Healing
 		{ "confoundingFlash", { 1277455 } },   -- Confounding Flash
+		{ "cureDiseasePRIEST", { 528 } },   -- Cure Disease
 		{ "devouringPlague", { 2944, 19276, 19277, 19278, 19279, 19280 } },   -- Devouring Plague
+		{ "dispelMagic", { 527, 988 } },   -- Dispel Magic
 		{ "elunesGrace", { 2651 } },   -- Elune's Grace
 		{ "fade", { 586, 9578, 9579, 9592, 10941, 10942 } },   -- Fade
 		{ "feedback", { 13896, 19271, 19273, 19274, 19275 } },   -- Feedback
@@ -66,22 +77,22 @@ ns.CASTS_LEFT_SPELLS = {
 		{ "heal", { 2054, 2055, 6063, 6064 } },   -- Heal
 		{ "hexOfWeakness", { 9035, 19281, 19282, 19283, 19284, 19285 } },   -- Hex of Weakness
 		{ "holyFire", { 14914, 15261, 15262, 15263, 15264, 15265, 15266, 15267 } },   -- Holy Fire
-		{ "holyNova", { 15237, 15430, 15431, 23455, 23458, 23459, 27799, 27800, 27801, 27803, 27804, 27805 } },   -- Holy Nova
+		{ "holyNova", { 15237, 15430, 15431, 27799, 27800, 27801 } },   -- Holy Nova
 		{ "lesserHeal", { 2050, 2052, 2053 } },   -- Lesser Heal
 		{ "lightwell", { 724, 27870, 27871 } },   -- Lightwell
 		{ "manaBurn", { 8129, 8131, 10874, 10875, 10876 } },   -- Mana Burn
 		{ "mindBlast", { 8092, 8102, 8103, 8104, 8105, 8106, 10945, 10946, 10947 } },   -- Mind Blast
 		{ "mindControl", { 605, 10911, 10912 } },   -- Mind Control
 		{ "mindFlay", { 15407, 17311, 17312, 17313, 17314, 18807 } },   -- Mind Flay
-		{ "mindSear", { 413259, 413260 } },   -- Mind Sear
+		{ "mindSear", { 413259 } },   -- Mind Sear
 		{ "mindSpike", { 431655 } },   -- Mind Spike
 		{ "painSuppression", { 402004 } },   -- Pain Suppression
-		{ "penance", { 402174, 402284, 402289, 1240720, 1240721, 1240723, 1240724, 1240727, 1240730, 1316991, 1316993, 1316995 } },   -- Penance
+		{ "penance", { 402174, 1240720, 1240721, 1316995 } },   -- Penance
 		{ "powerInfusion", { 10060 } },   -- Power Infusion
 		{ "powerWordBarrier", { 425207 } },   -- Power Word: Barrier
 		{ "powerWordShield", { 17, 592, 600, 3747, 6065, 6066, 10898, 10899, 10900, 10901 } },   -- Power Word: Shield
 		{ "prayerOfHealing", { 596, 996, 10960, 10961, 25316 } },   -- Prayer of Healing
-		{ "prayerOfMending", { 401859, 401863, 1240826, 1240827 } },   -- Prayer of Mending
+		{ "prayerOfMending", { 401859, 1240826, 1240827 } },   -- Prayer of Mending
 		{ "psychicScream", { 8122, 8124, 10888, 10890 } },   -- Psychic Scream
 		{ "renew", { 139, 6074, 6075, 6076, 6077, 6078, 10927, 10928, 10929, 25315, 425268, 425269, 425270, 425271, 425272, 425273, 425274, 425275, 425276, 425277 } },   -- Renew
 		{ "shackleUndead", { 9484, 9485, 10955 } },   -- Shackle Undead
@@ -93,7 +104,6 @@ ns.CASTS_LEFT_SPELLS = {
 		{ "vampiricEmbrace", { 15286 } },   -- Vampiric Embrace
 		{ "vampiricTouch", { 402668 } },   -- Vampiric Touch
 		{ "voidPlague", { 425204 } },   -- Void Plague
-		-- Out (friendly dispel): Abolish Disease, Cure Disease, Dispel Magic
 		-- Out (long buff): Divine Spirit, Fear Ward, Inner Fire, Levitate, Power Word: Fortitude,
 		--   Prayer of Fortitude, Prayer of Shadow Protection, Prayer of Spirit, Shadow Protection, Shadowguard,
 		--   Touch of Weakness
@@ -107,24 +117,26 @@ ns.CASTS_LEFT_SPELLS = {
 		{ "blessingOfFreedom", { 1044 } },   -- Blessing of Freedom
 		{ "blessingOfProtection", { 1022, 5599, 10278 } },   -- Blessing of Protection
 		{ "blessingOfSacrifice", { 6940, 20729 } },   -- Blessing of Sacrifice
+		{ "cleanse", { 4987 } },   -- Cleanse
 		{ "consecration", { 20116, 20922, 20923, 20924, 26573 } },   -- Consecration
 		{ "divineFavor", { 20216 } },   -- Divine Favor
 		{ "divineLight", { 458856 } },   -- Divine Light
 		{ "divineProtection", { 498, 5573 } },   -- Divine Protection
 		{ "divineShield", { 642, 1020 } },   -- Divine Shield
-		{ "divineStorm", { 407778, 407784 } },   -- Divine Storm
+		{ "divineStorm", { 407778 } },   -- Divine Storm
 		{ "exorcism", { 879, 5614, 5615, 10312, 10313, 10314, 415068, 415069, 415070, 415071, 415072, 415073 } },   -- Exorcism
-		{ "flashOfLight", { 19750, 19939, 19940, 19941, 19942, 19943, 19993, 412020, 1313342, 1313343, 1313344, 1313345, 1313346 } },   -- Flash of Light
+		{ "flashOfLight", { 19750, 19939, 19940, 19941, 19942, 19943 } },   -- Flash of Light
 		{ "hammerOfJustice", { 853, 5588, 5589, 10308 } },   -- Hammer of Justice
 		{ "hammerOfWrath", { 24239, 24274, 24275 } },   -- Hammer of Wrath
 		{ "hammerOfTheRighteous", { 407632 } },   -- Hammer of the Righteous
-		{ "holyLight", { 635, 639, 647, 1026, 1042, 3472, 10328, 10329, 19968, 19980, 19981, 19982, 25292, 1313348, 1313349, 1313350, 1313351, 1313352 } },   -- Holy Light
+		{ "holyLight", { 635, 639, 647, 1026, 1042, 3472, 10328, 10329, 25292 } },   -- Holy Light
 		{ "holyShield", { 20925, 20927, 20928, 1239570 } },   -- Holy Shield
-		{ "holyShock", { 20473, 20929, 20930, 25902, 25903, 25911, 25912, 25913, 25914, 1311606 } },   -- Holy Shock
+		{ "holyShock", { 20473, 20929, 20930, 1311606 } },   -- Holy Shock
 		{ "holyStrike", { 678, 679, 680, 1866, 2495, 5569, 10332, 10333 } },   -- Holy Strike
 		{ "holyWrath", { 2812, 10318 } },   -- Holy Wrath
 		{ "judgement", { 20271 } },   -- Judgement
 		{ "lightsVigil", { 1310911, 1311590, 1311595 } },   -- Light's Vigil
+		{ "purify", { 1152 } },   -- Purify
 		{ "rebuke", { 425609 } },   -- Rebuke
 		{ "repentance", { 20066 } },   -- Repentance
 		{ "sacredShield", { 412019 } },   -- Sacred Shield
@@ -132,7 +144,7 @@ ns.CASTS_LEFT_SPELLS = {
 		{ "sealOfFury", { 20163, 20419, 20421, 20422, 20423, 1311649, 1311656 } },   -- Seal of Fury
 		{ "sealOfJustice", { 20164 } },   -- Seal of Justice
 		{ "sealOfLight", { 20165, 20347, 20348, 20349 } },   -- Seal of Light
-		{ "sealOfMartyrdom", { 407798, 407799 } },   -- Seal of Martyrdom
+		{ "sealOfMartyrdom", { 407798 } },   -- Seal of Martyrdom
 		{ "sealOfRighteousness", { 20154, 20287, 20288, 20289, 20290, 20291, 20292, 20293, 21084 } },   -- Seal of Righteousness
 		{ "sealOfWisdom", { 20166, 20356, 20357 } },   -- Seal of Wisdom
 		{ "sealOfTheCrusader", { 20162, 20305, 20306, 20307, 20308, 21082 } },   -- Seal of the Crusader
@@ -142,40 +154,76 @@ ns.CASTS_LEFT_SPELLS = {
 		-- Out (long buff): Blessing of Kings, Blessing of Might, Blessing of Wisdom, Greater Blessing of Kings,
 		--   Greater Blessing of Might, Greater Blessing of Wisdom, Horn of Lordaeron, Inspiration Exemplar,
 		--   Oath of Light, Righteous Fury
-		-- Out (friendly dispel): Cleanse, Purify
 		-- Out (out of a fight only): Redemption
 	},
 	SHAMAN = {
 		{ "chainHeal", { 1064, 10622, 10623 } },   -- Chain Heal
-		{ "chainLightning", { 421, 930, 2860, 10605, 408479, 408481, 408482, 408484 } },   -- Chain Lightning
-		{ "earthShield", { 408514, 408519 } },   -- Earth Shield
+		{ "chainLightning", { 421, 930, 2860, 10605 } },   -- Chain Lightning
+		{ "cureDiseaseSHAMAN", { 2870 } },   -- Cure Disease
+		{ "curePoisonSHAMAN", { 526 } },   -- Cure Poison
+		{ "decoyTotem", { 425874 } },   -- Decoy Totem
+		{ "diseaseCleansingTotem", { 8170 } },   -- Disease Cleansing Totem
+		{ "earthShield", { 408514 } },   -- Earth Shield
 		{ "earthShock", { 8042, 8044, 8045, 8046, 10412, 10413, 10414 } },   -- Earth Shock
+		{ "earthbindTotem", { 2484 } },   -- Earthbind Totem
 		{ "fireNova", { 408341, 408342, 408343, 408344, 408345 } },   -- Fire Nova
 		{ "flameShock", { 8050, 8052, 8053, 10447, 10448, 29228 } },   -- Flame Shock
 		{ "frostShock", { 8056, 8058, 10472, 10473 } },   -- Frost Shock
-		{ "healingRain", { 415236, 415242 } },   -- Healing Rain
+		{ "groundingTotem", { 8177 } },   -- Grounding Totem
+		{ "healingRain", { 415236 } },   -- Healing Rain
+		{ "healingStreamTotem", { 5394, 6375, 6377, 10462, 10463 } },   -- Healing Stream Totem
 		{ "healingWave", { 331, 332, 547, 913, 939, 959, 8005, 10395, 10396, 25357 } },   -- Healing Wave
 		{ "lavaLash", { 408507 } },   -- Lava Lash
 		{ "lesserHealingWave", { 8004, 8008, 8010, 10466, 10467, 10468 } },   -- Lesser Healing Wave
-		{ "lightningBolt", { 403, 529, 548, 915, 943, 6041, 10391, 10392, 15207, 15208, 408439, 408440, 408441, 408442, 408443, 408472, 408473, 408474, 408475, 408477 } },   -- Lightning Bolt
+		{ "lightningBolt", { 403, 529, 548, 915, 943, 6041, 10391, 10392, 15207, 15208 } },   -- Lightning Bolt
+		{ "magmaTotem", { 8190, 10585, 10586, 10587 } },   -- Magma Totem
+		{ "manaSpringTotem", { 5675, 10495, 10496, 10497 } },   -- Mana Spring Totem
+		{ "manaTideTotem", { 16190, 17354, 17359, 1325256 } },   -- Mana Tide Totem
 		{ "moltenBlast", { 425339 } },   -- Molten Blast
+		{ "poisonCleansingTotem", { 8166 } },   -- Poison Cleansing Totem
 		{ "purge", { 370, 8012 } },   -- Purge
 		{ "riptide", { 408521, 1239242, 1239243 } },   -- Riptide
+		{ "searingTotem", { 3599, 6363, 6364, 6365, 10437, 10438 } },   -- Searing Totem
+		{ "stoneclawTotem", { 5730, 6390, 6391, 6392, 10427, 10428 } },   -- Stoneclaw Totem
+		{ "stoneskinTotem", { 8071, 8154, 8155, 10406, 10407, 10408 } },   -- Stoneskin Totem
 		{ "stormstrike", { 17364 } },   -- Stormstrike
+		{ "tremorTotem", { 8143 } },   -- Tremor Totem
+		{ "windwallTotem", { 15107, 15111, 15112 } },   -- Windwall Totem
+		-- Totems (TOTEM RULE in the script):
+		--   IN  Decoy Totem: protection (436391 Decoy Totem)
+		--   IN  Disease Cleansing Totem: dispel (8171 Disease Cleansing Totem Effect)
+		--   IN  Earthbind Totem: enemy control (3600 Earthbind)
+		--   OUT Fire Resistance Totem: long buff or utility: no damage, control, heal, protection, dispel or mana in 8185 Fire Resistance
+		--   OUT Flametongue Totem: long buff or utility: no damage, control, heal, protection, dispel or mana in 8230 Flametongue Totem, 8253 Flametongue Totem Proc
+		--   OUT Frost Resistance Totem: long buff or utility: no damage, control, heal, protection, dispel or mana in 8182 Frost Resistance
+		--   OUT Grace of Air Totem: long buff or utility: no damage, control, heal, protection, dispel or mana in 8836 Grace of Air
+		--   IN  Grounding Totem: protection (8178 Grounding Totem)
+		--   IN  Healing Stream Totem: heal (5672 Healing Stream)
+		--   IN  Magma Totem: damage (8187 Magma Totem)
+		--   IN  Mana Spring Totem: mana restored (5677 Mana Spring)
+		--   IN  Mana Tide Totem: mana restored (16191 Mana Tide)
+		--   OUT Nature Resistance Totem: long buff or utility: no damage, control, heal, protection, dispel or mana in 10596 Nature Resistance
+		--   IN  Poison Cleansing Totem: dispel (8168 Poison Cleansing Totem Effect)
+		--   IN  Searing Totem: damage (3606 Attack)
+		--   OUT Sentry Totem: long buff or utility: no damage, control, heal, protection, dispel or mana in its tooltip
+		--   IN  Stoneclaw Totem: enemy control (5729 Stoneclaw Totem Effect)
+		--   IN  Stoneskin Totem: protection (8072 Stoneskin)
+		--   OUT Strength of Earth Totem: long buff or utility: no damage, control, heal, protection, dispel or mana in 8076 Strength of Earth
+		--   IN  Tremor Totem: dispel (8146 Tremor Totem Effect)
+		--   OUT Windfury Totem: long buff or utility: no damage, control, heal, protection, dispel or mana in 8515 Windfury Totem
+		--   IN  Windwall Totem: protection (15108 Windwall)
 		-- Out (out of a fight only): Ancestral Spirit, Astral Recall
-		-- Out (friendly dispel): Cure Disease, Cure Poison
-		-- Out (summon): Decoy Totem, Disease Cleansing Totem, Earthbind Totem, Fire Resistance Totem,
-		--   Flametongue Totem, Frost Resistance Totem, Grace of Air Totem, Grounding Totem, Healing Stream Totem,
-		--   Magma Totem, Mana Spring Totem, Mana Tide Totem, Nature Resistance Totem, Poison Cleansing Totem,
-		--   Searing Totem, Sentry Totem, Stoneclaw Totem, Stoneskin Totem, Strength of Earth Totem, Tremor Totem,
-		--   Windfury Totem, Windwall Totem
 		-- Out (sight): Far Sight
+		-- Out (totem: long buff or utility): Fire Resistance Totem, Flametongue Totem, Frost Resistance Totem,
+		--   Grace of Air Totem, Nature Resistance Totem, Sentry Totem, Strength of Earth Totem, Windfury Totem
 		-- Out (weapon imbue): Flametongue Weapon, Frostbrand Weapon, Rockbiter Weapon, Windfury Weapon
 		-- Out (toggle (no end)): Ghost Wolf
 		-- Out (long buff): Lightning Shield, Spirit of the Alpha, Water Breathing, Water Walking
 		-- Out (totem utility): Totemic Call
 	},
 	DRUID = {
+		{ "abolishPoison", { 2893 } },   -- Abolish Poison
+		{ "curePoisonDRUID", { 8946 } },   -- Cure Poison
 		{ "entanglingRoots", { 339, 1062, 5195, 5196, 9852, 9853 } },   -- Entangling Roots
 		{ "faerieFire", { 770, 778, 9749, 9907 } },   -- Faerie Fire
 		{ "healingTouch", { 5185, 5186, 5187, 5188, 5189, 6778, 8903, 9758, 9888, 9889, 25297 } },   -- Healing Touch
@@ -183,21 +231,21 @@ ns.CASTS_LEFT_SPELLS = {
 		{ "hurricane", { 16914, 17401, 17402 } },   -- Hurricane
 		{ "innervate", { 29166 } },   -- Innervate
 		{ "insectSwarm", { 5570, 24974, 24975, 24976, 24977 } },   -- Insect Swarm
-		{ "lifebloom", { 408124, 408245 } },   -- Lifebloom
+		{ "lifebloom", { 408124 } },   -- Lifebloom
 		{ "moonfire", { 8921, 8924, 8925, 8926, 8927, 8928, 8929, 9833, 9834, 9835 } },   -- Moonfire
 		{ "naturesGrasp", { 16689, 16810, 16811, 16812, 16813, 17329 } },   -- Nature's Grasp
 		{ "nourish", { 408247 } },   -- Nourish
 		{ "regrowth", { 8936, 8938, 8939, 8940, 8941, 9750, 9856, 9857, 9858 } },   -- Regrowth
 		{ "rejuvenation", { 774, 1058, 1430, 2090, 2091, 3627, 8910, 9839, 9840, 9841, 25299 } },   -- Rejuvenation
+		{ "removeCurse", { 2782 } },   -- Remove Curse
 		{ "shiftingPower", { 1322605 } },   -- Shifting Power
-		{ "starfall", { 439748, 439753, 439756 } },   -- Starfall
+		{ "starfall", { 439748 } },   -- Starfall
 		{ "starfire", { 2912, 8949, 8950, 8951, 9875, 9876, 25298 } },   -- Starfire
 		{ "sunfire", { 414684 } },   -- Sunfire
 		{ "swiftmend", { 18562 } },   -- Swiftmend
 		{ "tranquility", { 740, 8918, 9862, 9863 } },   -- Tranquility
 		{ "wildGrowth", { 408120, 1238214, 1238215 } },   -- Wild Growth
 		{ "wrath", { 5176, 5177, 5178, 5179, 5180, 6780, 8905, 9912 } },   -- Wrath
-		-- Out (friendly dispel): Abolish Poison, Cure Poison, Remove Curse
 		-- Out (toggle (no end)): Aquatic Form, Bear Form, Cat Form, Dire Bear Form, Moonkin Form, Travel Form
 		-- Out (long buff): Gift of the Wild, Mark of the Wild, Thorns
 		-- Out (resurrection): Rebirth
@@ -234,7 +282,7 @@ ns.CASTS_LEFT_SPELLS = {
 		{ "shadowCleave", { 403835, 403839, 403840, 403841, 403842, 403843, 403844, 403848, 403851, 403852 } },   -- Shadow Cleave
 		{ "shadowWard", { 6229, 11739, 11740, 28610 } },   -- Shadow Ward
 		{ "shadowburn", { 17877, 18867, 18868, 18869, 18870, 18871 } },   -- Shadowburn
-		{ "shadowflame", { 426320, 426325 } },   -- Shadowflame
+		{ "shadowflame", { 426320 } },   -- Shadowflame
 		{ "siphonLife", { 18265, 18879, 18880, 18881 } },   -- Siphon Life
 		{ "soulFire", { 6353, 17924 } },   -- Soul Fire
 		{ "subjugateDemon", { 1098, 11725, 11726 } },   -- Subjugate Demon
@@ -259,13 +307,13 @@ ns.CASTS_LEFT_SPELLS = {
 		{ "counterattack", { 19306, 20909, 20910, 1242634 } },   -- Counterattack
 		{ "disengage", { 781, 14272, 14273 } },   -- Disengage
 		{ "distractingShot", { 14274, 15629, 15630, 15631, 15632, 20736 } },   -- Distracting Shot
-		{ "explosiveTrap", { 13812, 13813, 14314, 14315, 14316, 14317 } },   -- Explosive Trap
+		{ "explosiveTrap", { 13813, 14316, 14317 } },   -- Explosive Trap
 		{ "feignDeath", { 5384 } },   -- Feign Death
 		{ "flankingStrike", { 415320 } },   -- Flanking Strike
 		{ "freezingTrap", { 1499, 14310, 14311 } },   -- Freezing Trap
 		{ "frostTrap", { 13809 } },   -- Frost Trap
 		{ "huntersMark", { 1130, 14323, 14324, 14325 } },   -- Hunter's Mark
-		{ "immolationTrap", { 13795, 13797, 14298, 14299, 14300, 14301, 14302, 14303, 14304, 14305 } },   -- Immolation Trap
+		{ "immolationTrap", { 13795, 14302, 14303, 14304, 14305 } },   -- Immolation Trap
 		{ "intimidation", { 19577 } },   -- Intimidation
 		{ "killCommand", { 409379 } },   -- Kill Command
 		{ "lacerate", { 24118, 24119, 24120, 1299332 } },   -- Lacerate
@@ -273,11 +321,11 @@ ns.CASTS_LEFT_SPELLS = {
 		{ "mongooseBite", { 1495, 14269, 14270, 14271 } },   -- Mongoose Bite
 		{ "multiShot", { 2643 } },   -- Multi-Shot
 		{ "rapidFire", { 3045 } },   -- Rapid Fire
-		{ "raptorStrike", { 2973, 14260, 14261, 14262, 14263, 14264, 14265, 14266, 409691, 409693, 409748, 409750, 409751, 409752, 409754, 409755, 415335, 415336, 415337, 415338, 415340, 415341, 415342, 415343 } },   -- Raptor Strike
+		{ "raptorStrike", { 2973, 14260, 14261, 14262, 14263, 14264, 14265, 14266, 415335, 415336, 415337, 415338, 415340, 415341, 415342, 415343 } },   -- Raptor Strike
 		{ "scareBeast", { 1513, 14326, 14327 } },   -- Scare Beast
 		{ "scatterShot", { 19503 } },   -- Scatter Shot
 		{ "scorpidSting", { 3043 } },   -- Scorpid Sting
-		{ "serpentSting", { 1978, 13549, 13550, 13551, 13552, 13553, 13554, 13555, 25295, 425728, 425729, 425730, 425732, 425733, 425734, 425735, 425736, 425737 } },   -- Serpent Sting
+		{ "serpentSting", { 1978, 13549, 13550, 13551, 13552, 13553, 13554, 13555, 25295 } },   -- Serpent Sting
 		{ "sniperShot", { 1310687, 1310785, 1310786 } },   -- Sniper Shot
 		{ "striderKick", { 1317257 } },   -- Strider Kick
 		{ "summonHawk", { 1293241, 1293525, 1293526, 1293527 } },   -- Summon Hawk

@@ -3,7 +3,7 @@
 -- more times your mana lets you cast each of your attack, heal, control and defense spells, as a
 -- small number on its button: on Daylight UI's action bars, the game's own bars, Halo's icons and
 -- the Cooldown Manager's icons (Daylight UI's, else the game's own). Long buffs, armors, auras,
--- aspects, forms, conjures, teleports, portals, summons and totems have none.
+-- aspects, forms, conjures, teleports, portals, summons and utility totems have none.
 -- Mages keep the switch they always had ("enabled", on to start). Every other class has its own,
 -- "on", off to start (Essentials' new parts start off): the page shows the one for your class.
 --   * Colors: the value ink, the warning ink once you're down to Warn At casts, the bad red at 0.
@@ -31,22 +31,24 @@
 -- The spells: CastsLeftSpells.lua, made by Tools/castsleft_spells.py from this client's own tables
 -- (SkillLineAbility / SpellName / SpellPower / SpellMisc / SpellDuration / SpellEffect), every rank;
 -- the script's header holds the rule (in: what costs mana and can be cast in a fight; out: long
--- buffs, toggles, conjures, teleports, summons, resurrections, imbues, friendly dispels, utility).
+-- buffs, toggles, conjures, teleports, summons, utility totems, resurrections, imbues, utility;
+-- friendly dispels for the healer classes only).
 --
--- Druid forms: the druid keeps her mana in cat and bear form and it still changes (regen, Shifting
--- Power), so each spell's count stays right in every form. Mana is always asked for by its own
--- type (UnitPowerPercent / UnitPowerMax with Enum.PowerType.Mana), never the shown power, as Daylight
--- UI's druid mana strip does (DaylightUI_UnitFrames\UnitFrames.lua UF.UpdateAltMana: UnitPowerMax /
--- UnitPower("player", MANA) while the shown power is energy or rage). A power update for energy or
--- rage is skipped. A spell whose cost has no mana entry (a form's own rank, e.g. Sunfire's cat and
--- bear ranks, energy and rage) has no number: it spends no mana. ("Free" stays for a cost of 0.)
+-- Druid forms (owner's call, 1.18.2): in a form whose shown power isn't mana (cat: energy; bear and
+-- dire bear: rage) every count goes, on the bars, Halo, the Cooldown Manager and the Main Spell line,
+-- and comes back in caster form or a form that shows mana (moonkin, tree, travel, aquatic). Told on
+-- UPDATE_SHAPESHIFT_FORM and UNIT_DISPLAYPOWER, no polling (ReadManaShown below). Mana itself is
+-- always asked for by its own type (UnitPowerPercent with Enum.PowerType.Mana), never the shown
+-- power; a power update for energy or rage is skipped. A spell whose cost has no mana entry (a
+-- form's own rank, e.g. Sunfire's cat and bear ranks) has no number: it spends no mana. ("Free"
+-- stays for a cost of 0.)
 --
--- What it costs: nothing for a class without mana, or with it off. With it on: on a mana change,
+-- What it costs: nothing for a class without mana (no page either: Options.lua), or with it off. With it on: on a mana change,
 -- two curve reads by the game per spell on your bars and a text set per button; the curves are made
 -- again only when a cost, your maximum mana or a setting changes (a buff, a level, gear, a new
 -- spell). What sits on the bars is looked at again when a bar changes. No timers.
 
--- luacheck: read globals C_ActionBar C_SpellBook
+-- luacheck: read globals C_ActionBar C_SpellBook UnitPowerType GetShapeshiftFormID
 local _, ns = ...
 if ns.off then return end
 
@@ -104,7 +106,8 @@ local function FillOrder()
 	local token = ClassNow()
 	local keys = {}
 	for key, cls in pairs(CLASS_OF) do
-		if cls == token or not ManaClass(token) then keys[#keys + 1] = key end
+		-- (Class not known yet: every list. A class without mana: none, only Off; it has no page.)
+		if cls == token or (token == nil) then keys[#keys + 1] = key end
 	end
 	table.sort(keys, function(a, b) return tostring(MAIN_VALUES[a]) < tostring(MAIN_VALUES[b]) end)
 	MAIN_ORDER[1] = "off"
@@ -134,7 +137,10 @@ P.defaults = {
 }
 
 P.page = { id = KEY, label = L["Casts Left"],
-	desc = L["Mana classes: casts left on current mana, on each spell's button."],
+	desc = L["Casts left on current mana, on each spell's button."],
+	-- (A class without mana has no page: Daylight UI unlists it; without Daylight UI, Options.lua
+	-- leaves it out of Host's list.)
+	hidden = function() return ns.HasMana and ns.HasMana() == false end,
 	groups = {
 		{ label = L["Casts Left"], items = {
 			-- (One On row shows: the mage's switch for a mage, the other one for every other class.)
@@ -193,7 +199,28 @@ local function On()
 	if class == "MAGE" then return G("enabled") and true or false end
 	return G("on") == true
 end
-local function Showing() return On() and not (G("combatOnly") and not InCombatLockdown()) end
+-- Mana is the shown power (not a druid's cat, bear or dire bear form, where it shows energy or rage
+-- and every count is taken off, till a form that shows mana again: caster, moonkin, tree, travel,
+-- aquatic). Read from UnitPowerType("player"), which the API documentation gives no secrecy flag
+-- (UnitDocumentation.lua: only its arguments are AllowedWhenUntainted; UnitPower carries
+-- SecretWhenUnitPowerRestricted), as Daylight UI's druid bars read it (DruidBars.lua :179-180),
+-- on UNIT_DISPLAYPOWER and UPDATE_SHAPESHIFT_FORM (DruidBars.lua :506). Should it ever come back
+-- secret: the form instead, GetShapeshiftFormID() (Forever's own Blizzard code calls it), against
+-- the forms the client lists for cat and bear (SpellShapeshiftForm 1 Cat, 5 Bear, 8 Dire Bear;
+-- DaylightUI DruidBars.lua :38 KIND_OF: only bear and cat give rage or energy). Kept, read again
+-- only on those two events (and at login / a setting change).
+local NO_MANA_FORM = { [1] = true, [5] = true, [8] = true }
+local manaShown = true
+local function ReadManaShown()
+	local ok, t = pcall(UnitPowerType, "player")
+	if ok and Safe(t) and type(t) == "number" then return t == MANA end
+	if type(GetShapeshiftFormID) == "function" then
+		local okF, f = pcall(GetShapeshiftFormID)
+		if okF and Safe(f) then return not (type(f) == "number" and NO_MANA_FORM[f]) end
+	end
+	return manaShown
+end
+local function Showing() return On() and manaShown and not (G("combatOnly") and not InCombatLockdown()) end
 
 -- ---------------------------------------------------------------------------------------------
 -- Costs and curves
@@ -901,6 +928,15 @@ local function OnEvent(_, event, unit, kind)
 		Paint()
 	elseif event == "UNIT_MAXPOWER" then
 		if unit == "player" then Paint() end
+	elseif event == "UNIT_DISPLAYPOWER" or event == "UPDATE_SHAPESHIFT_FORM" then
+		-- (A form: every count off while it shows energy or rage, back with mana.)
+		if event == "UNIT_DISPLAYPOWER" and unit ~= "player" then return end
+		local now = ReadManaShown()
+		if now ~= manaShown then
+			manaShown = now
+			hidAll = false
+			Paint()
+		end
 	elseif event == "UNIT_AURA" then
 		CostSoon()
 	elseif event == "SPELLS_CHANGED" or event == "PLAYER_LEVEL_UP" then
@@ -924,8 +960,8 @@ local function OnEvent(_, event, unit, kind)
 end
 
 local EVENTS = { "ACTIONBAR_SLOT_CHANGED", "ACTIONBAR_PAGE_CHANGED", "UPDATE_BONUS_ACTIONBAR", "PLAYER_ENTERING_WORLD",
-	"SPELLS_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }
-local UNIT_EVENTS = { "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_AURA" }
+	"SPELLS_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "UPDATE_SHAPESHIFT_FORM" }
+local UNIT_EVENTS = { "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_AURA", "UNIT_DISPLAYPOWER" }
 
 -- Heard only by a class with mana, with it on. (The Cooldown Manager's watch starts the first time
 -- it's on: nothing at all is set up for a class that leaves it off.)
@@ -948,7 +984,9 @@ function P.Login()
 	local _, token = UnitClass("player")
 	class = Safe(token) and token or nil
 	FillOrder()
-	-- (Its Main Spell line can be placed from any character in unlock mode.)
+	-- (A class without mana has no Casts Left at all: no page, no unlock-mode line.)
+	if ns.HasMana() == false then return end
+	-- (Its Main Spell line can be placed from any mana class's character in unlock mode.)
 	ns.me.RegisterTestPart(KEY, L["Casts Left"])
 	if not ManaClass(class) then
 		if ns.Previewing(KEY) then
@@ -957,6 +995,7 @@ function P.Login()
 		end
 		return
 	end
+	manaShown = ReadManaShown()
 	BuildMain()
 	driver = CreateFrame("Frame")
 	driver:SetScript("OnEvent", OnEvent)
@@ -966,6 +1005,7 @@ end
 
 function P.Setting()
 	if not driver then return end
+	manaShown = ReadManaShown()
 	Listen()
 	mainSpell = nil
 	hidAll = false
