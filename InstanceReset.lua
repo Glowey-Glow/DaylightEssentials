@@ -33,7 +33,7 @@ local Safe = ns.Safe
 local P = ns.Part({ key = KEY, label = L["Instance Reset Note"] })
 
 P.defaults = {
-	enabled = true,
+	enabled = false,   -- (new in 1.18.0: starts off, 1.18.2; Options.lua NewPartsOff)
 }
 
 P.page = { id = KEY, label = L["Instance Reset Note"],

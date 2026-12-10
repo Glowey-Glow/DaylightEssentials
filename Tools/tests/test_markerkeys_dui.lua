@@ -34,6 +34,13 @@ SHIFT = false
 IsShiftKeyDown = function() return SHIFT end
 ]==]
 Login() Advance(2)
+-- (1.18.2: the parts new in 1.18.0 start off. The test turns its part on, as a player would.)
+OFF_AT_START = {}
+for _, k in ipairs({ "markers" }) do
+	OFF_AT_START[k] = DaylightUI:Get("DaylightEssentials", k .. ".enabled")
+	DaylightUI:Set("DaylightEssentials", k .. ".enabled", true)
+end
+Advance(0.5)
 local D = DaylightUI
 local ns = NSOF.DaylightEssentials
 local out, fails, checks = {}, {}, 0

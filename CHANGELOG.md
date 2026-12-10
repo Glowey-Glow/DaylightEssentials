@@ -1,10 +1,16 @@
 # Glowey's Essentials
 
+## 1.18.2
+- The five parts new in 1.18.0 (Repair Reminder, Instance Reset Note, Graphics Presets, Range Cross, Marker Keys) now start off: turn each on on its page. A part that was on and used keeps going: a setting of its own changed, a Marker Keys key bound, or a graphics preset applied and not put back. A part that was on and never used goes off, and one chat line names it. A part switched off stays off. This runs once, on the profile in use at that login; other Daylight UI profiles get the new default (off) for these five.
+- Range Cross: with the spell only on a hidden bar, the cross now updates when the player starts or stops moving, as well as on a target change. The page says so ("Watching Fireball on a hidden bar: updates on target change or stop."). A target that moves while the player stands still isn't followed until one of those.
+- What's New for 1.18.0 and the welcome now say the five parts start off.
+- Shared code: GloweyLib v1.4.0.
+
 ## 1.18.1
 - Repair Reminder: no longer touches or covers Pet or Seal Reminder at any Size. Repair Reminder grows down and Pet and Seal Reminder grow up, with a gap between. A reminder moved with Move Window stays where it was put.
 
 ## 1.18.0
-- Five new parts, all on to start. What's New and the welcome list them.
+- Five new parts, all on to start (off to start since 1.18.2). What's New and the welcome list them.
 - Repair Reminder (new): "Repair: 18%" pulses, like Pet and Seal Reminder, when the most worn item you wear drops to Warn At (25% to start). Never in a fight, at a merchant, while dead or on a flight. A gear swap updates it at once. Mute in Towns and Inns, a sound and Size are on its page.
 - Instance Reset Note (new): after the group leader resets instances, one party (or raid) line names them all, plus any that couldn't be reset and why (players inside, someone offline, someone zoning in). It speaks in group chat: turn it off on its page. When the game won't let addons chat, the line shows only to you.
 - Graphics Presets (new; nothing changes until Apply Preset): Performance, Balanced or Quality for the game's graphics quality settings, PBR Liquid Detail and Secondary Lighting included where the game offers them, with a Now > Preset table on the page. Put Back restores each setting as it was before the first Apply that changed it, raid ones added by a later Apply too; Help > Put Everything Back does the same. Raids and battlegrounds get the next lighter preset. Out of a fight only (asked in one, it waits for the end; Apply then Put Back in one fight: the last one asked runs, and chat says so); takes effect at once, no restart. Nameplate, camera and Daylight UI's settings are never touched.

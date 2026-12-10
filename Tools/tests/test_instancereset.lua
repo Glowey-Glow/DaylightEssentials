@@ -22,6 +22,13 @@ IsInRaid = function() return IN_RAID end
 UnitIsGroupLeader = function() return LEADER end
 LE_PARTY_CATEGORY_HOME, LE_PARTY_CATEGORY_INSTANCE = 1, 2
 Login() Advance(2)
+-- (1.18.2: the parts new in 1.18.0 start off. The test turns its part on, as a player would.)
+OFF_AT_START = {}
+for _, k in ipairs({ "instanceReset" }) do
+	OFF_AT_START[k] = DaylightUI:Get("DaylightEssentials", k .. ".enabled")
+	DaylightUI:Set("DaylightEssentials", k .. ".enabled", true)
+end
+Advance(0.5)
 local D, O = DaylightUI, DaylightUI.Options
 local out, fails, checks = {}, {}, 0
 local function check(tag, ok, detail)
@@ -40,10 +47,10 @@ local function chatHas(text)
 	for _, m in ipairs(CHAT) do if tostring(m):find(text, 1, true) then return true end end
 	return false
 end
-check("on to start: its default and saved value", NSOF.DaylightEssentials.defaults.instanceReset.enabled == true
-	and D:Get("DaylightEssentials", "instanceReset.enabled") == true)
+check("off to start (its default, 1.18.2); turned on here", NSOF.DaylightEssentials.defaults.instanceReset.enabled == false
+	and OFF_AT_START.instanceReset == false and D:Get("DaylightEssentials", "instanceReset.enabled") == true)
 resets()
-check("on to start, leader of a party: one line for the batch", #SENT == 1, #SENT)
+check("on, leader of a party: one line for the batch", #SENT == 1, #SENT)
 check("it names both, to party chat", SENT[1] and SENT[1][1] == "Instances reset: The Deadmines, The Stockade." and SENT[1][2] == "PARTY",
 	SENT[1] and (SENT[1][1] .. " / " .. SENT[1][2]))
 SENT = {} IN_RAID = true resets()
@@ -115,8 +122,8 @@ local bad = {}
 if page then O.ValidatePage(page, bad) end
 check("the Instance Reset Note page is on Daylight UI's options and validates", page ~= nil and #bad == 0, table.concat(bad, "; "))
 local on = page and page.groups[1].items[1]
-check("its On row is there, on by default", on and on.label == "On" and on.key == "instanceReset.enabled"
-	and NSOF.DaylightEssentials.defaults.instanceReset.enabled == true)
+check("its On row is there, off by default", on and on.label == "On" and on.key == "instanceReset.enabled"
+	and NSOF.DaylightEssentials.defaults.instanceReset.enabled == false)
 local errs = {} for i = 1, #ERRORS do errs[#errs + 1] = ERRORS[i]:sub(1, 400) end
 return table.concat(out, "\n") .. string.format("\n%s: %d checks, %d failed%s\nother errors: %d\n%s",
 	#fails == 0 and "PASS" or "FAIL", checks, #fails, #fails > 0 and (" (" .. table.concat(fails, "; ") .. ")") or "", #errs, table.concat(errs, "\n--\n"))

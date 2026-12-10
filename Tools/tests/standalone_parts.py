@@ -67,7 +67,7 @@ local WANT = {
 	graphics = { { "toggle", "On" }, { "dropdown", "Preset" }, { "toggle", "Raids and Battlegrounds Too" },
 		{ "button", "Apply Preset" }, { "button", "Put Back Graphics" }, { "text", "Takes effect at once" },
 		{ "text", "Setting: now >" } },
-	range = { { "toggle", "On" }, { "dropdown", "Range Spell" }, { "text", "action" },
+	range = { { "toggle", "On" }, { "dropdown", "Range Spell" }, { "text", "Watching" },
 		{ "toggle", "Hide While in Range" }, { "toggle", "Only in a Fight" }, { "dropdown", "Shape" },
 		{ "slider", "Size" }, { "color", "In Range" }, { "color", "Out of Range" }, { "button", "Window Position" } },
 	markers = { { "toggle", "On" }, { "button", "Next World Marker" }, { "button", "Clear World Markers" },
@@ -86,7 +86,13 @@ local NS = ESS_NS
 local function Set(path, v) lib.impl.Set(ADDON, path, v) RunTimers(1) end
 local function Part(key) for _, p in ipairs(NS.parts) do if p.key == key then return p end end end
 
+-- 1.18.2: the five new parts start off without Daylight UI too.
+for _, key in ipairs({ "repairReminder", "instanceReset", "graphics", "range", "markers" }) do
+	check(key .. ": off to start", lib.impl.Get(ADDON, key .. ".enabled") == false, tostring(lib.impl.Get(ADDON, key .. ".enabled")))
+end
+
 -- Repair Reminder.
+Set("repairReminder.enabled", true)
 DUR = { [5] = { 10, 100 } }
 Fire("UPDATE_INVENTORY_DURABILITY") RunTimers(1)
 local f = _G.DaylightEssentialsRepairReminder
@@ -121,6 +127,7 @@ Fire("CHAT_MSG_SYSTEM", "The Deadmines has been reset.") RunTimers(2)
 check("Instance Reset Note: one party line", SENT[1] == "Instances reset: The Deadmines.|PARTY", SENT[1])
 
 -- Marker Keys.
+Set("markers.enabled", true)
 local N = _G.DaylightEssentialsMarkerNext
 check("Marker Keys: the secure buttons are made and filled", N and N:GetAttribute("count") == 8 and _G.DaylightEssentialsMarkerFocus:GetAttribute("macrotext") ~= nil)
 -- The key rows in Host's window: each shows the key bound now; a click opens the key box, a key
@@ -203,7 +210,44 @@ def text(p):
         return fh.read()
 
 
-def main():
+# 1.18.2, last session without Daylight UI: Host saved only what differed from the 1.18.0 defaults
+# (Host.lua PLAYER_LOGOUT Strip). Range Cross (no "enabled": on; Size 30: used) stays on and is still
+# on after this session's logout strip; Repair Reminder (on, nothing changed) goes off and is named;
+# Marker Keys (switched off) stays off.
+MIGRATE_SV = r"""
+DaylightEssentialsSettings = { from = "standalone", values = {
+	range = { size = 30 }, repairReminder = { sound = false }, markers = { enabled = false, step1 = "3" },
+}, movers = {} }
+DaylightEssentialsDB = {}
+"""
+
+MIGRATE_CHECK = r"""
+local ADDON = "DaylightEssentials"
+local out, fails = {}, 0
+local function check(tag, ok, detail)
+	out[#out + 1] = (ok and "PASS " or "FAIL ") .. tag .. (detail ~= nil and ("  [" .. tostring(detail) .. "]") or "")
+	if not ok then fails = fails + 1 end
+end
+local I = GloweyHost.impl
+local function get(k) return I.Get(ADDON, k .. ".enabled") end
+check("new parts off: Range Cross, used, kept on (no Daylight UI)", get("range") == true, tostring(get("range")))
+check("new parts off: Repair Reminder, never used, off", get("repairReminder") == false, tostring(get("repairReminder")))
+check("new parts off: Marker Keys, off by hand, stays off", get("markers") == false, tostring(get("markers")))
+check("new parts off: Graphics Presets and Instance Reset Note off", get("graphics") == false and get("instanceReset") == false)
+local n, line = 0, ""
+for _, m in ipairs(CHAT) do if tostring(m):find("Now off until turned on", 1, true) then n = n + 1 line = m end end
+line = line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+check("new parts off: one chat line naming Repair Reminder", n == 1 and line == "Essentials: Now off until turned on: Repair Reminder.", line)
+Fire("PLAYER_LOGOUT")
+local v = DaylightEssentialsSettings.values
+check("new parts off: after logout, Range Cross saved on (true kept by the strip)", v.range and v.range.enabled == true)
+check("new parts off: after logout, Repair Reminder's off not saved (the default)", not v.repairReminder or v.repairReminder.enabled == nil)
+check("new parts off: the once-mark saved", DaylightEssentialsDB.newPartsOff == true)
+return table.concat(out, "\n"), fails
+"""
+
+
+def load(before=""):
     files = []
     for line in text(os.path.join(ROOT, ADDON + ".toc")).splitlines():
         line = line.strip()
@@ -213,6 +257,8 @@ def main():
     comp = L.eval("function(src, n) local f, e = loadstring(src, n) if not f then error(e, 0) end return f end")
     comp(text(os.path.join(HARNESS, "wow.lua")), "@wow.lua")()
     L.execute(SETUP)
+    if before:
+        L.execute(before)
     ns = L.eval("{}")
     call = L.eval("function(f, a, ns) local ok, e = pcall(f, a, ns) if not ok then ERRORS[#ERRORS+1] = 'load: ' .. tostring(e) end end")
     for f in files:
@@ -220,8 +266,17 @@ def main():
     L.globals().ESS_NS = ns
     L.execute("LOADED_ADDONS = { DaylightEssentials = true } Fire('ADDON_LOADED', 'DaylightEssentials') LOGGED_IN = true "
               "Fire('PLAYER_LOGIN') Fire('PLAYER_ENTERING_WORLD', true, false) RunTimers(30)")
+    return L, comp
+
+
+def main():
+    L, comp = load()
     report, fails = comp(CHECK, "@standalone_parts")()
     print(report)
+    L, comp = load(MIGRATE_SV)
+    report2, fails2 = comp(MIGRATE_CHECK, "@standalone_parts(migrate)")()
+    print(report2)
+    fails += fails2
     print("%s: %d failed" % ("PASS" if fails == 0 else "FAIL", fails))
     sys.exit(1 if fails else 0)
 

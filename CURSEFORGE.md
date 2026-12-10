@@ -6,8 +6,9 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.18.1
-- **Repair Reminder:** no longer touches or covers Pet or Seal Reminder at any Size. A moved reminder stays put.
+## New in 1.18.2
+- **New parts start off:** Repair Reminder, Instance Reset Note, Graphics Presets, Range Cross and Marker Keys are off until turned on on their pages. One already on and used stays on.
+- **Range Cross:** with the spell only on a hidden bar, it updates when you start or stop moving, and the page says so.
 
 ---
 
@@ -103,20 +104,20 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 "Repair: 18%" pulses in the middle of the screen when the most worn item you wear drops to Warn At (25% to start). Never in a fight, at a merchant, while dead or on a flight; Mute in Towns and Inns, a sound and the size are your choice.
 
 ### Instance Reset Note (new in 1.18.0)
-After the group leader resets instances, one party or raid line names them all, plus any that couldn't be reset and why (players inside, someone offline, someone zoning in). Turn it off on its page.
+After the group leader resets instances, one party or raid line names them all, plus any that couldn't be reset and why (players inside, someone offline, someone zoning in). Off to start: turn it on on its page.
 
 ### Graphics Presets (new in 1.18.0)
 Performance, Balanced or Quality for the game's graphics quality settings, with a Now > Preset table on the page. Nothing changes until **Apply Preset**; **Put Back** restores each setting as it was. Raids and battlegrounds get the next lighter preset. Out of a fight only, no restart. Nameplate, camera and Daylight UI's settings are never touched.
 
 ### Range Cross (new in 1.18.0)
-A cross or dot near the middle of the screen: green while your target is in range of a class spell (Auto, or pick one), red while out. Hide While in Range, Only in a Fight, shape, size and both colors are your choice. The spell must sit on a shown action bar.
+A cross or dot near the middle of the screen: green while your target is in range of a class spell (Auto, or pick one), red while out. Hide While in Range, Only in a Fight, shape, size and both colors are your choice. The spell should sit on a shown action bar; on a hidden bar alone, it updates on a target change or when you start or stop moving.
 
 ### Marker Keys (new in 1.18.0)
 Keys for **Next World Marker** (drops world markers at the pointer, in the order you set), **Clear World Markers** and **Focus and Mark** (focus and mark the unit under the pointer, else your target). Set each key on its page or in Key Bindings; they work in a fight.
 
 ## How to use it
 
-- Everything is on from the start and shows itself when it's needed.
+- Most parts are on from the start and show themselves when needed. The five added in 1.18.0 start off: turn them on on their pages.
 - **Move things:** **Move Window** (Window Position, on each part's page) shows samples to place; press **Lock Windows** when you're done. `/dui test` shows them too.
 - **Settings:** Daylight UI options > **Plugins > Essentials**, one page per part.
 - **Key bindings:** Key Bindings > AddOns > Glowey's Essentials (Buff Manners, Enemy Nearby and Halo).

@@ -22,7 +22,7 @@ local Safe = ns.Safe
 local P = ns.Part({ key = KEY, label = L["Repair Reminder"] })
 
 P.defaults = {
-	enabled = true,
+	enabled = false,   -- (new in 1.18.0: starts off, 1.18.2; Options.lua NewPartsOff)
 	warnAt = 0.25,
 	notResting = false,
 	sound = false,

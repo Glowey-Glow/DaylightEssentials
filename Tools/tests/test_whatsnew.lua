@@ -113,7 +113,7 @@ check("1.18.0 is the newest news", news and news.version == "1.18.0", news and n
 for _, part in ipairs({ "Repair Reminder", "Instance Reset Note", "Graphics Presets", "Range Cross", "Marker Keys" }) do
 	check("1.18.0 names " .. part, newsText:find(part, 1, true) ~= nil)
 end
-check("1.18.0 says they're on from the start", newsText:find("all on from the start", 1, true) ~= nil)
+check("1.18.0 says each is off until turned on (1.18.2)", newsText:find("each off until turned on on its page", 1, true) ~= nil)
 check("1.18.0 says Instance Reset Note posts in group chat", newsText:find("posts in party or raid chat", 1, true) ~= nil)
 local ran = Guide.Run(Guide.NEWS_TOUR, false)
 check("What's New starts the tour", ran == true, (function()
@@ -206,6 +206,28 @@ if whatsRow then
 	Guide.Skip()
 	Advance(1.5)
 end
+
+-- 1.18.2: the welcome's list says the five new parts start off, and never calls them on.
+local function shownTexts(root, acc)
+	acc = acc or {}
+	if type(root) ~= "table" then return acc end
+	for _, r in ipairs(root.__regions or {}) do
+		if r.GetText and r.IsVisible and r:IsVisible() then acc[#acc + 1] = plain(r:GetText()) end
+	end
+	for _, k in ipairs(root.__kids or {}) do shownTexts(k, acc) end
+	return acc
+end
+Guide.Welcome()
+Advance(0.5)
+local welcome = ""
+for _, t in ipairs(shownTexts(UIParent)) do if t:find("Off from the start", 1, true) or t:find("On from the start", 1, true) then welcome = t end end
+check("welcome shown with its list", welcome ~= "", welcome)
+check("welcome: the five new parts listed as off from the start",
+	welcome:find("Off from the start, each turned on on its page: Repair Reminder, Instance Reset Note, Graphics Presets, Range Cross, Marker Keys.", 1, true) ~= nil, welcome)
+check("welcome: none of them said to be on from the start", not welcome:find("Also on from the start", 1, true)
+	and not (welcome:match("On from the start:[^\n]*") or ""):find("Range Cross", 1, true), welcome)
+Guide.Close()
+Advance(1.5)
 
 -- Every L["..."] in EssentialsGuide.lua in all six language files.
 local function read(rel)

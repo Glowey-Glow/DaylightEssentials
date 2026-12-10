@@ -102,9 +102,9 @@ ns.WhatsNewTour = TOUR   -- (for Tools/tests/test_whatsnew.lua)
 local NEWS = {
 	-- (No tour: each new part shows on its own page, with a live preview where it has a window.)
 	{ version = "1.18.0", lines = {
-		L["New, all on from the start: %s, %s, %s, %s, %s."]:format(Pop(L["Repair Reminder"]), Pop(L["Instance Reset Note"]),
+		L["New, each off until turned on on its page: %s, %s, %s, %s, %s."]:format(Pop(L["Repair Reminder"]), Pop(L["Instance Reset Note"]),
 			Pop(L["Graphics Presets"]), Pop(L["Range Cross"]), Pop(L["Marker Keys"])),
-		L["%s posts in party or raid chat after the leader resets instances. Turn it off on its page."]:format(Pop(L["Instance Reset Note"])),
+		L["%s posts in party or raid chat after the leader resets instances."]:format(Pop(L["Instance Reset Note"])),
 		L["%s changes nothing until %s; %s restores the old values."]:format(Pop(L["Graphics Presets"]), Pop(L["Apply Preset"]), Pop(L["Put Back"])),
 		L["%s: set its keys on its page or in Key Bindings, AddOns."]:format(Pop(L["Marker Keys"])),
 	} },
@@ -145,8 +145,9 @@ Guide.Setup({
 	heading = L["What It Adds:"],
 	takes = function()
 		return {
-			L["On from the start: Healer Mana, Combat Timer, Combat Alert, Pet Reminder (hunters, warlocks), Cursor Cooldowns, Enemy Nearby, Secondary Stats, Repair Reminder, Range Cross, Marker Keys. Windows move with Move Window on their page."],
-			L["Also on from the start: Instance Reset Note (posts in group chat when the leader resets instances) and Graphics Presets (changes nothing until Apply Preset)."],
+			L["On from the start: Healer Mana, Combat Timer, Combat Alert, Pet Reminder (hunters, warlocks), Cursor Cooldowns, Enemy Nearby, Secondary Stats. Windows move with Move Window on their page."],
+			L["Off from the start, each turned on on its page: %s, %s, %s, %s, %s."]:format(L["Repair Reminder"], L["Instance Reset Note"],
+				L["Graphics Presets"], L["Range Cross"], L["Marker Keys"]),
 			L["Buff Manners: one click buffs who buffed you and players nearby, several at once, plus a rebuff before yours run out."],
 			L["Halo: hold a key for a ring of actions; point and let go to use one. Set the key on the Halo page first."],
 			L["Nameplate Damage (off by default): damage numbers off enemy nameplates. When on, it replaces Daylight UI's combat text and the game's floating numbers."],

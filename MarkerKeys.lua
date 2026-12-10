@@ -30,7 +30,8 @@ local G = ns.Reader(KEY)
 local P = ns.Part({ key = KEY, label = L["Marker Keys"] })
 
 local STEPS = 8
-P.defaults = { enabled = true, focusMark = "8" }
+-- (enabled: new in 1.18.0, starts off since 1.18.2; Options.lua NewPartsOff.)
+P.defaults = { enabled = false, focusMark = "8" }
 -- (The game's order: Blue, Green, Purple, Red, Yellow, Orange, Silver, White; WORLD_MARKER1-8.)
 for i = 1, STEPS do P.defaults["step" .. i] = tostring(i) end
 

@@ -48,7 +48,7 @@ local Safe = ns.Safe
 local P = ns.Part({ key = KEY, label = L["Range Cross"] })
 
 P.defaults = {
-	enabled = true,
+	enabled = false,   -- (new in 1.18.0: starts off, 1.18.2; Options.lua NewPartsOff)
 	spell = "auto",
 	shape = "cross",
 	size = 22,
