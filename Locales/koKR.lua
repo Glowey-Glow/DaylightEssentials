@@ -990,6 +990,7 @@ L["Takes effect at once, no restart. Raid values need the game's Raid and Battle
 L["Now and Preset"] = "현재와 프리셋"
 L["Range Cross"] = "사거리 십자"
 L["Watching %s (action slot %d)."] = "%s 감시 중 (행동 칸 %d)."
+L["Watching %s on a hidden bar: updates on target change or stop."] = "숨긴 바의 %s 감시 중: 대상 변경 또는 멈출 때 갱신."
 L["Put %s on an action bar to use it."] = "행동 단축바에 %s 주문을 올려야 사용됩니다."
 L["Put a spell with a range on an action bar."] = "사거리가 있는 주문을 행동 단축바에 올리세요."
 L["Range Spell"] = "사거리 주문"

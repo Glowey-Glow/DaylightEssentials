@@ -990,6 +990,7 @@ L["Takes effect at once, no restart. Raid values need the game's Raid and Battle
 L["Now and Preset"] = "Jetzt und Voreinstellung"
 L["Range Cross"] = "Reichweitenkreuz"
 L["Watching %s (action slot %d)."] = "Beobachtet %s (Aktionsplatz %d)."
+L["Watching %s on a hidden bar: updates on target change or stop."] = "Beobachtet %s auf einer verborgenen Leiste: neu bei Zielwechsel oder Stehenbleiben."
 L["Put %s on an action bar to use it."] = "Lege %s auf eine Aktionsleiste, um es zu nutzen."
 L["Put a spell with a range on an action bar."] = "Lege einen Zauber mit Reichweite auf eine Aktionsleiste."
 L["Range Spell"] = "Reichweitenzauber"

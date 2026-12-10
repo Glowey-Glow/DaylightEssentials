@@ -990,6 +990,7 @@ L["Takes effect at once, no restart. Raid values need the game's Raid and Battle
 L["Now and Preset"] = "当前与预设"
 L["Range Cross"] = "距离十字"
 L["Watching %s (action slot %d)."] = "正在监视%s（动作栏位%d）。"
+L["Watching %s on a hidden bar: updates on target change or stop."] = "正在监视隐藏动作条上的%s：更换目标或停下时更新。"
 L["Put %s on an action bar to use it."] = "把%s放到动作条上即可使用。"
 L["Put a spell with a range on an action bar."] = "把一个有距离的法术放到动作条上。"
 L["Range Spell"] = "距离法术"

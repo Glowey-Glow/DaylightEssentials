@@ -22,6 +22,11 @@
 --     a button when it goes in or out of range, DaylightUI_ActionBars Buttons.lua :488-516). Only
 --     a trigger: the answer is read from the game.
 --   * C_ActionBar.IsActionInRange(slot) once on each target change.
+--   * A spell only on a hidden bar (no shown button: no event, no repaint): read again when the
+--     player starts or stops moving (PLAYER_STARTED_MOVING / PLAYER_STOPPED_MOVING), registered
+--     only while that is so, Range Cross is on and there is a target. Two reads per walk, no
+--     polling. The limit, named on the page: a target moving while the player stands still isn't
+--     followed until the next target change or stop.
 -- Never calls C_ActionBar.EnableActionRangeCheck or C_Spell.EnableSpellRangeCheck: turning range
 -- checks on from addon code unbalances a count inside the client that survives a /reload and
 -- later crashes it (Daylight UI found this: DaylightUI_ActionBars Buttons.lua :435-438).
@@ -76,6 +81,7 @@ local class
 local frame, body, mark, bars, dot   -- (body: Daylight UI's fade owns its alpha; mark: the cross's own)
 local DEFAULT = { "CENTER", UIParent, "CENTER", 0, -40 }
 local slots, slotList, watched = {}, {}, nil   -- the slots holding the spell; the spell's name
+local hiddenOnly = false   -- the watched spell is on no shown button (only on a hidden bar)
 local painter
 
 local function SpellName(id)
@@ -157,12 +163,12 @@ local function SlotsOf(name)
 	end
 	for _, slot in ipairs(onShown) do list[#list + 1] = slot end
 	for _, slot in ipairs(hidden) do list[#list + 1] = slot end
-	return found, list
+	return found, list, #onShown
 end
 
 -- Finds the slots again (a bar change, a new spell).
 function P.Find()
-	slots, slotList, watched = {}, {}, nil
+	slots, slotList, watched, hiddenOnly = {}, {}, nil, false
 	local pick = G("spell")
 	local ids = {}
 	if pick and pick ~= "auto" and tonumber(pick) then
@@ -172,9 +178,9 @@ function P.Find()
 	end
 	for _, id in ipairs(ids) do
 		local name = SpellName(id)
-		local found, list = SlotsOf(name)
+		local found, list, onShown = SlotsOf(name)
 		if #list > 0 then
-			slots, slotList, watched = found, list, name
+			slots, slotList, watched, hiddenOnly = found, list, name, onShown == 0
 			return
 		end
 	end
@@ -184,7 +190,9 @@ end
 
 -- What the page says about the slot: watched, or what to put on a bar.
 function P.Status()
-	if watched then
+	if watched and hiddenOnly then
+		return L["Watching %s on a hidden bar: updates on target change or stop."]:format(ns.Pop(watched))
+	elseif watched then
 		return L["Watching %s (action slot %d)."]:format(ns.Pop(watched), slotList[1] or 0)
 	end
 	local pick = G("spell")
@@ -291,6 +299,22 @@ local function Paint(on)
 	end
 end
 
+local listening = false
+
+-- The two movement events, only while the watched spell is on a hidden bar alone, Range Cross is on
+-- and there is a target: the one case with no other trigger.
+local MOVING = { "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING" }
+local moving = false
+local function Moving()
+	local on = listening and hiddenOnly and watched ~= nil and UnitExists("target") and true or false
+	if not frame or on == moving then return end
+	moving = on
+	for _, e in ipairs(MOVING) do
+		if on then pcall(frame.RegisterEvent, frame, e) else pcall(frame.UnregisterEvent, frame, e) end
+	end
+end
+P.Moving = function() return moving end
+
 local finding = false
 local function FindSoon()
 	if finding then return end
@@ -299,6 +323,7 @@ local function FindSoon()
 		finding = false
 		P.Find()
 		Paint(G("enabled"))
+		Moving()
 		Update()
 	end)
 end
@@ -318,19 +343,21 @@ local function OnEvent(_, event, a, b, c)
 		return P.Draw(b)
 	elseif REFIND[event] then
 		return FindSoon()
+	elseif event == "PLAYER_TARGET_CHANGED" then
+		Moving()
 	end
 	Update()
 end
 
-local listening = false
 local function Listen()
 	local on = G("enabled") and true or false
-	if not frame or on == listening then return end
+	if not frame or on == listening then return Moving() end
 	listening = on
 	for _, e in ipairs(EVENTS) do
 		if on then pcall(frame.RegisterEvent, frame, e) else pcall(frame.UnregisterEvent, frame, e) end
 	end
 	Paint(on)
+	Moving()
 end
 
 local function Build()
@@ -370,6 +397,7 @@ function P.Login()
 	Build()
 	P.Find()
 	Paint(G("enabled"))
+	Moving()
 	Update()
 end
 
@@ -380,6 +408,7 @@ function P.Setting(path)
 	if path == KEY .. ".spell" or path == KEY .. ".enabled" or path == "" then
 		P.Find()
 		Paint(G("enabled"))
+		Moving()
 	end
 	Update()
 end

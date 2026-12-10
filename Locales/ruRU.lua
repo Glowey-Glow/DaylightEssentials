@@ -991,6 +991,7 @@ L["Takes effect at once, no restart. Raid values need the game's Raid and Battle
 L["Now and Preset"] = "Сейчас и набор"
 L["Range Cross"] = "Крест дальности"
 L["Watching %s (action slot %d)."] = "Слежу за %s (ячейка действия %d)."
+L["Watching %s on a hidden bar: updates on target change or stop."] = "Слежу за %s на скрытой панели: обновление при смене цели или остановке."
 L["Put %s on an action bar to use it."] = "Поместите %s на панель действий, чтобы использовать."
 L["Put a spell with a range on an action bar."] = "Поместите заклинание с дальностью на панель действий."
 L["Range Spell"] = "Заклинание дальности"

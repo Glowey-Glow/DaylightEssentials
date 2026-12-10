@@ -111,7 +111,8 @@ local P
 for _, part in ipairs(NSOF.DaylightEssentials.parts) do if part.key == "range" then P = part end end
 check("the page says to put Fireball on a bar", P.Status():find("Put |cffffd100Fireball|r on an action bar", 1, true) ~= nil, P.Status())
 ACTIONS = { [30] = 133 } Fire("ACTIONBAR_SLOT_CHANGED", 30) Advance(0.5)
-check("rank 1 on slot 30: watched again", P.Status():find("Fireball", 1, true) and P.Status():find("30", 1, true), P.Status())
+-- (Slot 30 is on no shown button: the page names the hidden bar, test_rangecross_moving.lua.)
+check("rank 1 on slot 30: watched again, on a hidden bar", P.Status():find("Fireball", 1, true) and P.Status():find("hidden bar", 1, true), P.Status())
 check("EnableActionRangeCheck / EnableSpellRangeCheck never called by us", ENABLES == 0, ENABLES)
 
 local page
