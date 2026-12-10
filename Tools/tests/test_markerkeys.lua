@@ -30,7 +30,10 @@ check("the three secure buttons exist", N and C and F)
 check("Key Bindings names them", _G["BINDING_NAME_CLICK DaylightEssentialsMarkerNext:LeftButton"] == "Marker Keys: Next World Marker"
 	and _G["BINDING_NAME_CLICK DaylightEssentialsMarkerClear:LeftButton"] == "Marker Keys: Clear World Markers"
 	and _G["BINDING_NAME_CLICK DaylightEssentialsMarkerFocus:LeftButton"] == "Marker Keys: Focus and Mark")
-local xml = io.open("Bindings.xml") and io.open("Bindings.xml"):read("*a") or ""
+local root = rawget(_G, "ADDON_ROOT") or "."
+local fh = io.open(root .. "/Bindings.xml")
+local xml = fh and fh:read("*a") or ""
+if fh then fh:close() end
 check("Bindings.xml lists the three", xml:find("CLICK DaylightEssentialsMarkerNext:LeftButton", 1, true)
 	and xml:find("CLICK DaylightEssentialsMarkerClear:LeftButton", 1, true) and xml:find("CLICK DaylightEssentialsMarkerFocus:LeftButton", 1, true))
 check("Next: macro type, fires on the key's press", N:GetAttribute("type") == "macro" and N:GetAttribute("useOnKeyDown") == true)

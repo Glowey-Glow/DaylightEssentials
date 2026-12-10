@@ -84,6 +84,8 @@ def run(test_path, ess_root=ROOT):
                 files += [os.path.join(root, f).replace(os.sep, "/") for f in fs if f.endswith(".lua")]
     g.ALL_DUI_FILES = L.table_from(files)
     g.DUI_DIR = ADDONS
+    # The addon's own folder, so a test reads its files (XPBar.lua, Bindings.xml) from any working folder.
+    g.ADDON_ROOT = os.path.abspath(ess_root).replace(os.sep, "/")
     call = L.eval("function(f, a, ns, rel) local ok, e = pcall(f, a, ns) if not ok then LOADERR[#LOADERR+1] = rel .. ': ' .. tostring(e) end end")
     L.execute("LOADERR = {} NSOF = {}")
 
