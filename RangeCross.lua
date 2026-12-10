@@ -50,7 +50,10 @@ local Safe = ns.Safe
 local P = ns.Part({ key = KEY, label = L["Range Cross"] })
 
 P.defaults = {
-	enabled = false,   -- (new in 1.18.0: starts off, 1.18.2; Options.lua NewPartsOff)
+	-- 1.18.2: "on" is the switch (new parts start off); "enabled" was the 1.18.0-1.18.1 switch, kept
+	-- at its old default with no row, only as the record Options.lua NewPartsOff reads.
+	on = false,
+	enabled = true,
 	spell = "auto",
 	shape = "cross",
 	size = 22,
@@ -265,7 +268,7 @@ end
 -- from it without comparing).
 function P.Draw(inRange)
 	if not frame then return end
-	if not G("enabled") then frame:Hide() return end
+	if not G("on") then frame:Hide() return end
 	if ns.Previewing(KEY) then
 		inRange = false
 	elseif not watched or (G("combatOnly") and not UnitAffectingCombat("player")) then
@@ -346,7 +349,7 @@ local function FindSoon()
 	C_Timer.After(0.2, function()
 		finding = false
 		P.Find()
-		Paint(G("enabled"))
+		Paint(G("on"))
 		Moving()
 		Update()
 	end)
@@ -357,7 +360,7 @@ end
 Toggled = function()
 	if not listening then return end
 	P.Find()
-	Paint(G("enabled"))
+	Paint(G("on"))
 	Moving()
 	Update()
 end
@@ -387,7 +390,7 @@ local function OnEvent(_, event, a, b, c)
 end
 
 local function Listen()
-	local on = G("enabled") and true or false
+	local on = G("on") and true or false
 	if not frame or on == listening then return Moving() end
 	listening = on
 	for _, e in ipairs(EVENTS) do
@@ -433,7 +436,7 @@ function P.Login()
 	ns.me.RegisterTestPart(KEY, L["Range Cross"])
 	Build()
 	P.Find()
-	Paint(G("enabled"))
+	Paint(G("on"))
 	Moving()
 	Update()
 end
@@ -442,9 +445,9 @@ function P.Setting(path)
 	if not frame then return end
 	Listen()
 	Layout()
-	if path == KEY .. ".spell" or path == KEY .. ".enabled" or path == "" then
+	if path == KEY .. ".spell" or path == KEY .. ".on" or path == "" then
 		P.Find()
-		Paint(G("enabled"))
+		Paint(G("on"))
 		Moving()
 	end
 	Update()
@@ -457,7 +460,7 @@ function P.Preview()
 	end
 end
 
-local function Off(get) return get(KEY .. ".enabled") ~= true end
+local function Off(get) return get(KEY .. ".on") ~= true end
 
 local spellRow = { key = KEY .. ".spell", label = L["Range Spell"], disabled = Off,
 	desc = L["Auto: the first class spell found on a bar."] }
@@ -473,7 +476,7 @@ P.page = { id = KEY, label = L["Range Cross"],
 	desc = L["A mark at the character: target in or out of a spell's range."],
 	groups = {
 		{ label = L["Range Cross"], items = {
-			{ type = "toggle", key = KEY .. ".enabled", label = L["On"] },
+			{ type = "toggle", key = KEY .. ".on", label = L["On"] },
 			spellRow,
 			{ type = "text", label = function() return P.Status() end },
 			{ type = "toggle", key = KEY .. ".hideInRange", label = L["Hide While in Range"], disabled = Off },

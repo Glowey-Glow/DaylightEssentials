@@ -37,8 +37,8 @@ Login() Advance(2)
 -- (1.18.2: the parts new in 1.18.0 start off. The test turns its part on, as a player would.)
 OFF_AT_START = {}
 for _, k in ipairs({ "markers" }) do
-	OFF_AT_START[k] = DaylightUI:Get("DaylightEssentials", k .. ".enabled")
-	DaylightUI:Set("DaylightEssentials", k .. ".enabled", true)
+	OFF_AT_START[k] = DaylightUI:Get("DaylightEssentials", k .. ".on")
+	DaylightUI:Set("DaylightEssentials", k .. ".on", true)
 end
 Advance(0.5)
 local D = DaylightUI
@@ -155,7 +155,7 @@ Fire("UPDATE_BINDINGS") Advance(0.3)
 check("UPDATE_BINDINGS: the Focus and Mark row shows Ctrl-1", Shown("Focus and Mark") == "Ctrl-1", Shown("Focus and Mark"))
 
 -- Off: the rows gray.
-D:Set("DaylightEssentials", "markers.enabled", false) Advance(0.5)
+D:Set("DaylightEssentials", "markers.on", false) Advance(0.5)
 local _, row = Shown("Next World Marker")
 check("off: the key rows are grayed", row and row.disabled == true and row.control.disabled == true)
 local redraws = 0
@@ -164,7 +164,7 @@ ns.Host.RefreshOptions = function(...) redraws = redraws + 1 return refresh(...)
 SetBinding("BUTTON4", nil) SetBinding("CTRL-2", NEXT)
 Fire("UPDATE_BINDINGS") Advance(0.3)
 check("off: a key set elsewhere (UPDATE_BINDINGS) isn't heard, nothing redrawn", redraws == 0, redraws)
-D:Set("DaylightEssentials", "markers.enabled", true) Advance(0.5)
+D:Set("DaylightEssentials", "markers.on", true) Advance(0.5)
 ns.Host.RefreshOptions = refresh
 _, row = Shown("Next World Marker")
 check("on again: not grayed", row and not row.disabled)

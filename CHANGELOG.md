@@ -1,8 +1,8 @@
 # Glowey's Essentials
 
 ## 1.18.2
-- The five parts new in 1.18.0 (Repair Reminder, Instance Reset Note, Graphics Presets, Range Cross, Marker Keys) now start off: turn each on on its page. A part that was on and used keeps going: a setting of its own changed, a Marker Keys key bound, or a graphics preset applied and not put back. A part that was on and never used goes off, and one chat line names it. A part switched off stays off. This runs once, on the profile in use at that login; other Daylight UI profiles get the new default (off) for these five.
-- Range Cross: with the spell only on a hidden bar, the cross now updates when the player starts or stops moving, as well as on a target change. The page says so ("Watching Fireball on a hidden bar: updates on target change or stop."). A target that moves while the player stands still isn't followed until one of those.
+- The five parts new in 1.18.0 (Repair Reminder, Instance Reset Note, Graphics Presets, Range Cross, Marker Keys) now start off: turn each on on its page. A part that was on and used stays on: a setting of its own changed, a Marker Keys key bound, or a graphics preset applied and not put back. A part switched off stays off. A part that was on and never used goes off, and one chat line names it. With or without Daylight UI; each Daylight UI profile is checked the first time it's used with 1.18.2.
+- Range Cross: with the spell only on a hidden bar, the cross now updates when the player starts or stops moving, as well as on a target change. The page says so ("Watching Fireball on a hidden bar: updates on target change or stop."). A target that moves while the player stands still isn't followed until one of those. Showing or hiding the bar that holds the spell is noticed at once.
 - What's New for 1.18.0 and the welcome now say the five parts start off.
 - Shared code: GloweyLib v1.4.0.
 

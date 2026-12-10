@@ -33,14 +33,17 @@ local Safe = ns.Safe
 local P = ns.Part({ key = KEY, label = L["Instance Reset Note"] })
 
 P.defaults = {
-	enabled = false,   -- (new in 1.18.0: starts off, 1.18.2; Options.lua NewPartsOff)
+	-- 1.18.2: "on" is the switch (new parts start off); "enabled" was the 1.18.0-1.18.1 switch, kept
+	-- at its old default with no row, only as the record Options.lua NewPartsOff reads.
+	on = false,
+	enabled = true,
 }
 
 P.page = { id = KEY, label = L["Instance Reset Note"],
 	desc = L["Tells the group which instances were reset."],
 	groups = {
 		{ label = L["Instance Reset Note"], items = {
-			{ type = "toggle", key = KEY .. ".enabled", label = L["On"],
+			{ type = "toggle", key = KEY .. ".on", label = L["On"],
 			  tips = { { "row", L["Group leader only: one line per reset."] },
 				{ "row", L["When addons can't chat, the line shows only to you."] } } },
 		} },
@@ -121,7 +124,7 @@ function P.Flush()
 	gathering = false
 	local names, notReset = batch, failed
 	batch, failed = {}, {}
-	if not G("enabled") then return end
+	if not G("on") then return end
 	local line = P.Line(names, notReset)
 	if not line then return end
 	local where = P.Channel()
@@ -174,7 +177,7 @@ end
 local EVENTS = { "CHAT_MSG_SYSTEM", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }
 local listening = false
 local function Listen()
-	local on = G("enabled") and true or false
+	local on = G("on") and true or false
 	if on == listening then return end
 	listening = on
 	if not frame then

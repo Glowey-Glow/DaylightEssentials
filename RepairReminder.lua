@@ -22,7 +22,10 @@ local Safe = ns.Safe
 local P = ns.Part({ key = KEY, label = L["Repair Reminder"] })
 
 P.defaults = {
-	enabled = false,   -- (new in 1.18.0: starts off, 1.18.2; Options.lua NewPartsOff)
+	-- 1.18.2: "on" is the switch (new parts start off); "enabled" was the 1.18.0-1.18.1 switch, kept
+	-- at its old default with no row, only as the record Options.lua NewPartsOff reads.
+	on = false,
+	enabled = true,
 	warnAt = 0.25,
 	notResting = false,
 	sound = false,
@@ -34,7 +37,7 @@ P.page = { id = KEY, label = L["Repair Reminder"],
 	desc = L["Warns when worn gear runs low on durability."],
 	groups = {
 		{ label = L["Repair Reminder"], items = {
-			{ type = "toggle", key = KEY .. ".enabled", label = L["On"],
+			{ type = "toggle", key = KEY .. ".on", label = L["On"],
 			  tips = { { "row", L["Never in a fight or at a merchant."] } } },
 			{ type = "slider", key = KEY .. ".warnAt", label = L["Warn At"], min = 0.05, max = 0.75, step = 0.05, unit = "%",
 			  desc = L["The most worn item at or under this."] },
@@ -81,7 +84,7 @@ end
 
 -- The warning's words now, or nil.
 function P.Warning()
-	if not G("enabled") or Quiet() then return nil end
+	if not G("on") or Quiet() then return nil end
 	local low = P.Lowest()
 	local at = G("warnAt")
 	if type(at) ~= "number" then at = 0.25 end
@@ -111,7 +114,7 @@ end
 local function Look()
 	looking = false
 	if not frame then return end
-	if ns.Previewing(KEY) and G("enabled") then
+	if ns.Previewing(KEY) and G("on") then
 		Show(L["Repair: %d%%"]:format(18))
 		return
 	end
@@ -138,7 +141,7 @@ end
 
 local listening = false
 local function Listen()
-	local on = G("enabled") and true or false
+	local on = G("on") and true or false
 	if not frame or on == listening then return end
 	listening = on
 	for _, e in ipairs(EVENTS) do

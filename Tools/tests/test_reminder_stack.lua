@@ -31,7 +31,7 @@ local ADDON = "DaylightEssentials"
 D:Set(ADDON, "sealReminder.enabled", true)
 D:Set(ADDON, "sealReminder.combatOnly", false)
 D:Set(ADDON, "sealReminder.notResting", false)
-D:Set(ADDON, "repairReminder.enabled", true)
+D:Set(ADDON, "repairReminder.on", true)
 Fire("UNIT_AURA", "player") Fire("UPDATE_INVENTORY_DURABILITY") Advance(1)
 local repair, seal = _G.DaylightEssentialsRepairReminder, nil
 for _, k in ipairs(UIParent.__kids) do if k.__name and k.__name:find("Seal") then seal = k end end

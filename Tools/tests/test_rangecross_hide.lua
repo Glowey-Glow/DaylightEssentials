@@ -46,7 +46,7 @@ local function movingOn() return reg("PLAYER_STARTED_MOVING") and reg("PLAYER_ST
 local function movingOff() return not reg("PLAYER_STARTED_MOVING") and not reg("PLAYER_STOPPED_MOVING") end
 local P
 for _, part in ipairs(NSOF.DaylightEssentials.parts) do if part.key == "range" then P = part end end
-local SWITCH = NSOF.DaylightEssentials.defaults.range.on ~= nil and "range.on" or "range.enabled"
+local SWITCH = "range.on"
 
 D:Set("DaylightEssentials", SWITCH, true) Advance(0.5)
 HAS_TARGET = true RANGE = false

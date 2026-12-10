@@ -33,8 +33,8 @@ Login() Advance(2)
 -- (1.18.2: the parts new in 1.18.0 start off. The test turns its part on, as a player would.)
 OFF_AT_START = {}
 for _, k in ipairs({ "range" }) do
-	OFF_AT_START[k] = DaylightUI:Get("DaylightEssentials", k .. ".enabled")
-	DaylightUI:Set("DaylightEssentials", k .. ".enabled", true)
+	OFF_AT_START[k] = DaylightUI:Get("DaylightEssentials", k .. ".on")
+	DaylightUI:Set("DaylightEssentials", k .. ".on", true)
 end
 Advance(0.5)
 local D, O = DaylightUI, DaylightUI.Options
@@ -51,8 +51,8 @@ local mark = body and body.__kids[1]
 local bar = mark and mark.__regions[1]
 local function color() if not bar then return nil end local r, g, b = bar:GetVertexColor() return string.format("%.2f,%.2f,%.2f", r, g, b) end
 local function shown() return f ~= nil and f:IsShown() == true end
-check("off to start (its default, 1.18.2); turned on here", NSOF.DaylightEssentials.defaults.range.enabled == false
-	and OFF_AT_START.range == false and D:Get("DaylightEssentials", "range.enabled") == true)
+check("off to start (its default, 1.18.2); turned on here", NSOF.DaylightEssentials.defaults.range.on == false
+	and OFF_AT_START.range == false and D:Get("DaylightEssentials", "range.on") == true)
 check("no target yet: hidden", not shown())
 HAS_TARGET = true RANGE = false
 Fire("PLAYER_TARGET_CHANGED") Advance(0.1)

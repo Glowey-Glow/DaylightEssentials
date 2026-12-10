@@ -49,7 +49,7 @@ local function movingOff() return not reg("PLAYER_STARTED_MOVING") and not reg("
 local P
 for _, part in ipairs(NSOF.DaylightEssentials.parts) do if part.key == "range" then P = part end end
 
-D:Set("DaylightEssentials", "range.enabled", true) Advance(0.5)
+D:Set("DaylightEssentials", "range.on", true) Advance(0.5)
 HAS_TARGET = true
 Fire("PLAYER_TARGET_CHANGED") Advance(0.1)
 check("shown slot 1: watched, plain status", P.Status():find("action slot 1)", 1, true) ~= nil, P.Status())
@@ -76,9 +76,9 @@ check("no target: unregistered", movingOff())
 HAS_TARGET = true Fire("PLAYER_TARGET_CHANGED") Advance(0.1)
 check("a target again: registered", movingOn())
 
-D:Set("DaylightEssentials", "range.enabled", false) Advance(0.5)
+D:Set("DaylightEssentials", "range.on", false) Advance(0.5)
 check("Range Cross off: unregistered", movingOff())
-D:Set("DaylightEssentials", "range.enabled", true) Advance(0.5)
+D:Set("DaylightEssentials", "range.on", true) Advance(0.5)
 check("on again: registered", movingOn())
 
 ACTIONS = { [3] = 5176 }

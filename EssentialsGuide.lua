@@ -136,7 +136,8 @@ Guide.Setup({
 		local db = _G.DaylightEssentialsDB
 		if type(db) ~= "table" then return false end
 		for k in pairs(db) do
-			if k ~= "guide" and k ~= "updateCheck" then return true end
+			-- (oldParts: written as the files load, Options.lua.)
+			if k ~= "guide" and k ~= "updateCheck" and k ~= "oldParts" then return true end
 		end
 		return false
 	end,

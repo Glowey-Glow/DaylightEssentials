@@ -16,8 +16,8 @@ Login() Advance(2)
 -- (1.18.2: the parts new in 1.18.0 start off. The test turns its part on, as a player would.)
 OFF_AT_START = {}
 for _, k in ipairs({ "repairReminder" }) do
-	OFF_AT_START[k] = DaylightUI:Get("DaylightEssentials", k .. ".enabled")
-	DaylightUI:Set("DaylightEssentials", k .. ".enabled", true)
+	OFF_AT_START[k] = DaylightUI:Get("DaylightEssentials", k .. ".on")
+	DaylightUI:Set("DaylightEssentials", k .. ".on", true)
 end
 Advance(0.5)
 local D, O = DaylightUI, DaylightUI.Options
@@ -96,7 +96,7 @@ check("Warn At 5%: 10% no longer warns", not showing())
 D:Set("DaylightEssentials", "repairReminder.warnAt", 0.25)
 DUR[5] = { 100, 100 } Fire("UPDATE_INVENTORY_DURABILITY") Advance(0.5)
 check("repaired: hidden", not showing())
-DUR[5] = { 0, 100 } D:Set("DaylightEssentials", "repairReminder.enabled", false) Fire("UPDATE_INVENTORY_DURABILITY") Advance(0.5)
+DUR[5] = { 0, 100 } D:Set("DaylightEssentials", "repairReminder.on", false) Fire("UPDATE_INVENTORY_DURABILITY") Advance(0.5)
 check("switched off: hidden even at 0%", not showing())
 
 local page

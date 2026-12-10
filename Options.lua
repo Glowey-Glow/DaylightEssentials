@@ -59,21 +59,25 @@ ns.me.On("Login", function()
 	end
 end)
 
--- 1.18.2: the parts new in 1.18.0 start off (their defaults say enabled = false). A player who had
--- one on and used it keeps it on, once. The saved data can't tell "left at the old default (on)"
--- from "turned on by hand": Daylight UI saves only what differs from the defaults (its DB.lua
--- OnLogout / StripDefaults), and so does Host without it (Host.lua PLAYER_LOGOUT Strip). So:
---   * What the part read last session comes from DaylightEssentialsSettings, read here as the file
---     loads (the .toc's LoadSavedVariablesFirst), before this session fills it. With Daylight UI
---     (from = "dui") it is Host's full copy of the values (Host.lua Mirror); without it (from =
---     "standalone") only what differed from the defaults, so no "enabled" there meant on.
---   * Off last session (switched off by hand): stays off, nothing written.
---   * On and used: any of its other settings changed from its defaults, a key bound (Marker Keys),
---     a preset applied and not put back (Graphics Presets): written on, kept on.
---   * On and never used: left to the new default, off; one chat line names those.
--- Runs once (DaylightEssentialsDB.newPartsOff), on the profile in use at that login.
+-- 1.18.2: the parts new in 1.18.0 start off. Their switch is "<part>.on" (default false). The
+-- 1.18.0-1.18.1 switch, "<part>.enabled", keeps its old default (true) and has no row: it is only
+-- the record of what the player chose then. Daylight UI saves only what differs from the defaults
+-- (DaylightUI DB.lua :1177-1190, every profile at each logout) and so does Host without it
+-- (GloweyLib Host.lua PLAYER_LOGOUT Strip), so with the old default kept, a part switched off by
+-- hand stays saved as enabled = false in every profile until that profile is used again, and a
+-- missing value still means "was on". Each profile (or the one standalone store) is judged once,
+-- the first time it is used with 1.18.2 (its own "newPartsOff" mark):
+--   * enabled = false (switched off by hand): stays off, nothing said.
+--   * on and used: a setting of its own changed from its default, a Marker Keys key bound, or a
+--     graphics preset applied and not put back (DaylightEssentialsDB.graphicsWas): turned on.
+--   * on and never used: stays off (the new default); one chat line names those, but only when
+--     1.18.0 or 1.18.1 ran on this account (DaylightEssentialsDB.oldParts, below): a player coming
+--     from 1.17 or a new install never had them, and is told nothing.
+-- Marker Keys' keys are read only once the game has loaded the key bindings (BINDINGS_LOADED:
+-- Forever's Blizzard_RPE_TurnStrafe.lua :106 waits for it too).
 local NEW_OFF = { "range", "repairReminder", "graphics", "markers", "instanceReset" }
 ns.NEW_OFF = NEW_OFF
+ns.defaults.newPartsOff = false
 local MARKER_KEYS = { "CLICK DaylightEssentialsMarkerNext:LeftButton", "CLICK DaylightEssentialsMarkerClear:LeftButton",
 	"CLICK DaylightEssentialsMarkerFocus:LeftButton" }
 
@@ -84,25 +88,44 @@ local function Same(a, b)
 	return true
 end
 
-local function Copy(v)
-	if type(v) ~= "table" then return v end
-	local t = {}
-	for k, x in pairs(v) do t[k] = Copy(x) end
-	return t
+local function AtLeast(v, want)
+	if type(v) ~= "string" then return false end
+	local a, b = {}, {}
+	for n in v:gmatch("%d+") do a[#a + 1] = tonumber(n) end
+	for n in want:gmatch("%d+") do b[#b + 1] = tonumber(n) end
+	if #a == 0 then return false end
+	for i = 1, #b do
+		local x = a[i] or 0
+		if x ~= b[i] then return x > b[i] end
+	end
+	return true
 end
 
--- Last session's values of the new parts, before anything this session writes them.
-local lastSession
+-- Whether 1.18.0 or 1.18.1 ran on this account, decided once as the file first loads with 1.18.2,
+-- before anything of this session writes: its What's New was read (the guide marks 1.18.0 read at
+-- the first login after the update), its settings were saved (Host's copy holds a new part's
+-- table), or a preset was applied.
 do
 	local db, sv = rawget(_G, "DaylightEssentialsDB"), rawget(_G, ADDON .. "Settings")
-	local done = type(db) == "table" and db.newPartsOff
-	local from = type(sv) == "table" and sv.from
-	if not done and type(sv) == "table" and type(sv.values) == "table" and (from == "dui" or from == "standalone") then
-		lastSession = { from = from, parts = {} }
-		for _, key in ipairs(NEW_OFF) do
-			if type(sv.values[key]) == "table" then lastSession.parts[key] = Copy(sv.values[key]) end
-		end
+	-- (No saved data at all: a new install. Kept, so the next session doesn't take this one's
+	-- notes for 1.18.0's. EssentialsGuide.lua's existing() leaves this key out.)
+	if type(db) ~= "table" then
+		db = { oldParts = false }
+		_G.DaylightEssentialsDB = db
 	end
+	if db.oldParts == nil then
+		local seen = type(db.guide) == "table" and db.guide.newsSeen
+		local was = AtLeast(seen, "1.18.0") or (type(db.graphicsWas) == "table" and next(db.graphicsWas) ~= nil)
+		local values = type(sv) == "table" and type(sv.values) == "table" and sv.values
+		if values then
+			for _, key in ipairs(NEW_OFF) do
+				if type(values[key]) == "table" then was = true end
+			end
+		end
+		db.oldParts = was and true or false
+	end
+	-- (The account-wide mark of an unreleased build of 1.18.2: the mark is per profile now.)
+	db.newPartsOff = nil
 end
 
 local function PartDefaults(key)
@@ -112,11 +135,20 @@ local function PartDefaults(key)
 	return {}
 end
 
+-- The key bindings are loaded: a key on the game menu, moving or jumping (no player has none).
+local function BindingsLoaded()
+	if type(GetBindingKey) ~= "function" then return true end
+	for _, command in ipairs({ "TOGGLEGAMEMENU", "MOVEFORWARD", "JUMP" }) do
+		local ok, k = pcall(GetBindingKey, command)
+		if ok and k ~= nil then return true end
+	end
+	return false
+end
+
 -- Whether the player used a part: a setting of its own changed, or its own trace (keys, a preset).
-local function Used(key, saved)
-	local defaults = PartDefaults(key)
-	for k, v in pairs(saved) do
-		if k ~= "enabled" and defaults[k] ~= nil and not Same(v, defaults[k]) then return true end
+local function Used(key)
+	for k, d in pairs(PartDefaults(key)) do
+		if k ~= "enabled" and k ~= "on" and not Same(ns.Get(key .. "." .. k), d) then return true end
 	end
 	if key == "markers" and type(GetBindingKey) == "function" then
 		for _, command in ipairs(MARKER_KEYS) do
@@ -132,35 +164,23 @@ local function Used(key, saved)
 	return false
 end
 
--- (Also run by the tests: returns the keys kept on and the keys left off.)
+-- (Also run by the tests: returns the keys turned on and the keys left off.)
 function ns.NewPartsOff()
-	local db = _G.DaylightEssentialsDB
-	if type(db) ~= "table" then
-		db = {}
-		_G.DaylightEssentialsDB = db
-	end
-	if db.newPartsOff then return {}, {} end
-	db.newPartsOff = true
+	if ns.Get("newPartsOff") == true then return {}, {} end
+	pcall(ns.settings.Set, "newPartsOff", true)
 	local kept, off = {}, {}
-	local last = lastSession
-	lastSession = nil
-	if not last then return kept, off end
 	for _, key in ipairs(NEW_OFF) do
-		local saved = last.parts[key]
-		local wasOn
-		if last.from == "dui" then
-			wasOn = saved ~= nil and saved.enabled == true
-		else
-			wasOn = saved ~= nil and saved.enabled ~= false
-		end
-		if wasOn and Used(key, saved) then
-			kept[#kept + 1] = key
-			if ns.Get(key .. ".enabled") ~= true then pcall(ns.settings.Set, key .. ".enabled", true) end
-		elseif wasOn then
-			off[#off + 1] = key
+		if ns.Get(key .. ".on") ~= true and ns.Get(key .. ".enabled") ~= false then
+			if Used(key) then
+				kept[#kept + 1] = key
+				pcall(ns.settings.Set, key .. ".on", true)
+			else
+				off[#off + 1] = key
+			end
 		end
 	end
-	if #off > 0 then
+	local db = rawget(_G, "DaylightEssentialsDB")
+	if #off > 0 and type(db) == "table" and db.oldParts then
 		local names = {}
 		for _, key in ipairs(off) do
 			for _, part in ipairs(ns.parts) do
@@ -175,7 +195,33 @@ function ns.NewPartsOff()
 	end
 	return kept, off
 end
-ns.me.On("Login", function() ns.NewPartsOff() end)
+
+-- Run after login, one frame on (Host has brought in settings saved without Daylight UI by then),
+-- once the key bindings are loaded: at once if they are, else on BINDINGS_LOADED / UPDATE_BINDINGS,
+-- else 10 s after entering the world (one timer).
+do
+	local loggedIn, done, waiting = false, false, nil
+	local function Try(force)
+		if done or not loggedIn then return end
+		if not force and not BindingsLoaded() then return end
+		done = true
+		if waiting then waiting:UnregisterAllEvents() end
+		ns.NewPartsOff()
+	end
+	waiting = CreateFrame("Frame")
+	for _, e in ipairs({ "BINDINGS_LOADED", "UPDATE_BINDINGS", "PLAYER_ENTERING_WORLD" }) do pcall(waiting.RegisterEvent, waiting, e) end
+	waiting:SetScript("OnEvent", function(_, event)
+		if event == "PLAYER_ENTERING_WORLD" then
+			C_Timer.After(10, function() Try(true) end)
+			return waiting:UnregisterEvent("PLAYER_ENTERING_WORLD")
+		end
+		Try(event == "BINDINGS_LOADED")
+	end)
+	ns.me.On("Login", function()
+		loggedIn = true
+		C_Timer.After(0, function() Try(false) end)
+	end)
+end
 
 -- "Move Window" on the page of each part with a frame of its own to place (its mover): frames
 -- unlocked to drag, from the page itself (Host.SetUnlocked: Daylight UI's /dui unlock with it, the
@@ -216,10 +262,14 @@ for _, part in ipairs(ns.parts) do
 		end
 	end
 	if g and type(g.items) == "table" then
-		local after = type(how) == "table" and how.after or part.key .. ".enabled"
+		local after = type(how) == "table" and how.after
 		local at = #g.items + 1
 		for i, item in ipairs(g.items) do
-			if item.key == after then at = i + 1 break end
+			-- (After the On switch: "<part>.enabled", or "<part>.on" for the parts new in 1.18.0.)
+			if item.key == after or (not after and (item.key == part.key .. ".enabled" or item.key == part.key .. ".on")) then
+				at = i + 1
+				break
+			end
 		end
 		table.insert(g.items, at, MoveItem(type(how) == "table" and how.disabled or nil))
 	end

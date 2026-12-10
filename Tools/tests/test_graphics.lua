@@ -61,7 +61,7 @@ local function Press(label)
 	Advance(0.1)
 	return row.control
 end
-D:Set("DaylightEssentials", "graphics.enabled", true)
+D:Set("DaylightEssentials", "graphics.on", true)
 D:Set("DaylightEssentials", "graphics.preset", "performance")
 Advance(0.2)
 local label = page and page.groups[2].items[1].label
@@ -106,7 +106,7 @@ Press("Put Back Graphics")
 -- The raid set turned on after the first Apply: Put Back restores it too.
 local function Reset() for k, v in pairs(ORIGINAL) do CV[k] = v end DaylightEssentialsDB.graphicsWas = nil end
 Reset()
-D:Set("DaylightEssentials", "graphics.enabled", true)
+D:Set("DaylightEssentials", "graphics.on", true)
 D:Set("DaylightEssentials", "graphics.raid", false)
 D:Set("DaylightEssentials", "graphics.preset", "performance") Advance(0.2)
 Press("Apply Preset")
@@ -168,7 +168,7 @@ COMBAT = false Fire("PLAYER_REGEN_ENABLED") Advance(0.2)
 diff = {}
 for k, v in pairs(ORIGINAL) do if CV[k] ~= v then diff[#diff + 1] = k .. "=" .. tostring(CV[k]) end end
 check("the fight ends: Put Back ran (every value as before), Quality never applied", #diff == 0, table.concat(diff, ","))
-D:Set("DaylightEssentials", "graphics.enabled", false) Advance(0.1)
+D:Set("DaylightEssentials", "graphics.on", false) Advance(0.1)
 check("off: Apply dims", Find("Apply Preset").disabled(function(k) return D:Get("DaylightEssentials", k) end) == true)
 local errs = {} for i = 1, #ERRORS do errs[#errs + 1] = ERRORS[i]:sub(1, 400) end
 return table.concat(out, "\n") .. string.format("\n%s: %d checks, %d failed%s\nother errors: %d\n%s",

@@ -30,8 +30,9 @@ local G = ns.Reader(KEY)
 local P = ns.Part({ key = KEY, label = L["Marker Keys"] })
 
 local STEPS = 8
--- (enabled: new in 1.18.0, starts off since 1.18.2; Options.lua NewPartsOff.)
-P.defaults = { enabled = false, focusMark = "8" }
+-- 1.18.2: "on" is the switch (new parts start off); "enabled" was the 1.18.0-1.18.1 switch, kept at
+-- its old default with no row, only as the record Options.lua NewPartsOff reads.
+P.defaults = { on = false, enabled = true, focusMark = "8" }
 -- (The game's order: Blue, Green, Purple, Red, Yellow, Orange, Silver, White; WORLD_MARKER1-8.)
 for i = 1, STEPS do P.defaults["step" .. i] = tostring(i) end
 
@@ -122,7 +123,7 @@ end
 function P.Apply()
 	ns.Host.AfterFight(function()
 		Build()
-		local on = G("enabled") ~= false
+		local on = G("on") == true
 		local order = on and P.Order() or {}
 		local b = buttons.next
 		b:SetAttribute("count", #order)
@@ -433,7 +434,7 @@ local bindEvents = CreateFrame("Frame")
 bindEvents:SetScript("OnEvent", function() Refresh(false) end)
 local hearing = false
 local function Listen()
-	local on = G("enabled") ~= false
+	local on = G("on") == true
 	if on == hearing then return end
 	hearing = on
 	if on then
@@ -453,7 +454,7 @@ function P.Setting()
 	Listen()
 end
 
-local function Off(get) return get(KEY .. ".enabled") == false end
+local function Off(get) return get(KEY .. ".on") ~= true end
 
 -- A key's row: its name, the key bound now on the button; a click sets it (grayed while off).
 local KEY_TIPS = { { "row", L["Escape cancels, Clear removes it. Also in Key Bindings > AddOns > Glowey's Essentials."] } }
@@ -473,7 +474,7 @@ P.page = { id = KEY, label = L["Marker Keys"],
 	desc = L["Keys for world markers and Focus and Mark."],
 	groups = {
 		{ label = L["Marker Keys"], items = {
-			{ type = "toggle", key = KEY .. ".enabled", label = L["On"],
+			{ type = "toggle", key = KEY .. ".on", label = L["On"],
 			  tips = { { "row", L["In a raid, markers need the leader or an assist."] } } },
 			KeyRow(NEXT), KeyRow(CLEAR), KeyRow(FOCUS),
 			{ type = "dropdown", key = KEY .. ".focusMark", label = L["Focus Marker"], disabled = Off,

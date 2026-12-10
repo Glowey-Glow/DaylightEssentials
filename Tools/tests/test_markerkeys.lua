@@ -21,8 +21,8 @@ Login() Advance(2)
 -- (1.18.2: the parts new in 1.18.0 start off. The test turns its part on, as a player would.)
 OFF_AT_START = {}
 for _, k in ipairs({ "markers" }) do
-	OFF_AT_START[k] = DaylightUI:Get("DaylightEssentials", k .. ".enabled")
-	DaylightUI:Set("DaylightEssentials", k .. ".enabled", true)
+	OFF_AT_START[k] = DaylightUI:Get("DaylightEssentials", k .. ".on")
+	DaylightUI:Set("DaylightEssentials", k .. ".on", true)
 end
 Advance(0.5)
 local D, O = DaylightUI, DaylightUI.Options
@@ -86,7 +86,7 @@ D:Set("DaylightEssentials", "markers.focusMark", "1") Advance(0.2)
 check("in a fight: the button isn't changed", F:GetAttribute("macrotext"):sub(-2) == "!8")
 COMBAT = false Fire("PLAYER_REGEN_ENABLED") Advance(0.2)
 check("the fight ends: Star (1)", F:GetAttribute("macrotext"):sub(-2) == "!1", F:GetAttribute("macrotext"))
-D:Set("DaylightEssentials", "markers.enabled", false) Advance(0.2)
+D:Set("DaylightEssentials", "markers.on", false) Advance(0.2)
 check("off: the keys hold nothing", N:GetAttribute("count") == 0 and F:GetAttribute("macrotext") == nil and C:GetAttribute("type") == nil)
 check("Next pressed while off does nothing", Press(N) == false)
 check("no macro created or edited", MACROS == 0)

@@ -40,7 +40,10 @@ local Safe = ns.Safe
 local P = ns.Part({ key = KEY, label = L["Graphics Presets"] })
 
 P.defaults = {
-	enabled = false,   -- (new in 1.18.0: starts off, 1.18.2; Options.lua NewPartsOff)
+	-- 1.18.2: "on" is the switch (new parts start off); "enabled" was the 1.18.0-1.18.1 switch, kept
+	-- at its old default with no row, only as the record Options.lua NewPartsOff reads.
+	on = false,
+	enabled = true,
 	preset = "balanced",
 	raid = true,
 }
@@ -242,7 +245,7 @@ local function Wait(what, fn)
 end
 
 function P.Apply()
-	if not G("enabled") then return false end
+	if not G("on") then return false end
 	local preset = G("preset")
 	if not PRESETS[preset] then preset = "balanced" end
 	local done = Wait("apply", function()
@@ -300,13 +303,13 @@ function P.Table()
 	return table.concat(lines, "\n")
 end
 
-local function Off(get) return get(KEY .. ".enabled") ~= true end
+local function Off(get) return get(KEY .. ".on") ~= true end
 
 P.page = { id = KEY, label = L["Graphics Presets"],
 	desc = L["The game's graphics settings in three presets, undone with one press."],
 	groups = {
 		{ label = L["Graphics Presets"], items = {
-			{ type = "toggle", key = KEY .. ".enabled", label = L["On"] },
+			{ type = "toggle", key = KEY .. ".on", label = L["On"] },
 			{ type = "dropdown", key = KEY .. ".preset", label = L["Preset"], disabled = Off,
 			  values = NAMES, order = ORDER,
 			  tips = { { "performance", L["Most frames: short view, few effects."] },

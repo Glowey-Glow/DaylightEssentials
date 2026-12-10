@@ -88,11 +88,11 @@ local function Part(key) for _, p in ipairs(NS.parts) do if p.key == key then re
 
 -- 1.18.2: the five new parts start off without Daylight UI too.
 for _, key in ipairs({ "repairReminder", "instanceReset", "graphics", "range", "markers" }) do
-	check(key .. ": off to start", lib.impl.Get(ADDON, key .. ".enabled") == false, tostring(lib.impl.Get(ADDON, key .. ".enabled")))
+	check(key .. ": off to start", lib.impl.Get(ADDON, key .. ".on") == false, tostring(lib.impl.Get(ADDON, key .. ".on")))
 end
 
 -- Repair Reminder.
-Set("repairReminder.enabled", true)
+Set("repairReminder.on", true)
 DUR = { [5] = { 10, 100 } }
 Fire("UPDATE_INVENTORY_DURABILITY") RunTimers(1)
 local f = _G.DaylightEssentialsRepairReminder
@@ -101,7 +101,7 @@ for _, r in ipairs(f and f.__kids[1] and f.__kids[1].__regions or {}) do if r.Ge
 check("Repair Reminder: 'Repair: 10%' shows without Daylight UI", f and f:IsShown() and words == "Repair: 10%", words)
 
 -- Graphics Presets: Apply pressed in Host's window, then Put Back.
-Set("graphics.enabled", true)
+Set("graphics.on", true)
 Set("graphics.preset", "performance")
 local rows = Rows("graphics")
 local apply = Has(rows, "button", "Apply Preset")
@@ -113,7 +113,7 @@ if back then back.f.button:Click() RunTimers(1) end
 check("Graphics Presets: Put Back restores the player's values", CV.graphicsShadowQuality == "5" and CV.graphicsViewDistance == "9", CV.graphicsShadowQuality)
 
 -- Range Cross.
-Set("range.enabled", true)
+Set("range.on", true)
 Fire("ACTIONBAR_SLOT_CHANGED", 7) RunTimers(1)
 HAS_TARGET, RANGE = true, false
 Fire("PLAYER_TARGET_CHANGED") RunTimers(1)
@@ -122,12 +122,12 @@ check("Range Cross: shows on an out-of-range target", cross and cross:IsShown() 
 check("Range Cross: the page names the watched spell", tostring(Part("range").Status()):find("Heroic Strike", 1, true) ~= nil, Part("range").Status())
 
 -- Instance Reset Note.
-Set("instanceReset.enabled", true)
+Set("instanceReset.on", true)
 Fire("CHAT_MSG_SYSTEM", "The Deadmines has been reset.") RunTimers(2)
 check("Instance Reset Note: one party line", SENT[1] == "Instances reset: The Deadmines.|PARTY", SENT[1])
 
 -- Marker Keys.
-Set("markers.enabled", true)
+Set("markers.on", true)
 local N = _G.DaylightEssentialsMarkerNext
 check("Marker Keys: the secure buttons are made and filled", N and N:GetAttribute("count") == 8 and _G.DaylightEssentialsMarkerFocus:GetAttribute("macrotext") ~= nil)
 -- The key rows in Host's window: each shows the key bound now; a click opens the key box, a key
@@ -210,18 +210,9 @@ def text(p):
         return fh.read()
 
 
-# 1.18.2, last session without Daylight UI: Host saved only what differed from the 1.18.0 defaults
-# (Host.lua PLAYER_LOGOUT Strip). Range Cross (no "enabled": on; Size 30: used) stays on and is still
-# on after this session's logout strip; Repair Reminder (on, nothing changed) goes off and is named;
-# Marker Keys (switched off) stays off.
-MIGRATE_SV = r"""
-DaylightEssentialsSettings = { from = "standalone", values = {
-	range = { size = 30 }, repairReminder = { sound = false }, markers = { enabled = false, step1 = "3" },
-}, movers = {} }
-DaylightEssentialsDB = {}
-"""
-
-MIGRATE_CHECK = r"""
+# 1.18.1 -> 1.18.2 with no Daylight UI, each run a SavedVariables shape a real 1.18.1 session leaves.
+# The switch the player sees is "<part>.on"; "<part>.enabled" is the 1.18.0-1.18.1 record.
+MIGRATE_HEAD = r"""
 local ADDON = "DaylightEssentials"
 local out, fails = {}, 0
 local function check(tag, ok, detail)
@@ -229,20 +220,82 @@ local function check(tag, ok, detail)
 	if not ok then fails = fails + 1 end
 end
 local I = GloweyHost.impl
-local function get(k) return I.Get(ADDON, k .. ".enabled") end
-check("new parts off: Range Cross, used, kept on (no Daylight UI)", get("range") == true, tostring(get("range")))
-check("new parts off: Repair Reminder, never used, off", get("repairReminder") == false, tostring(get("repairReminder")))
-check("new parts off: Marker Keys, off by hand, stays off", get("markers") == false, tostring(get("markers")))
-check("new parts off: Graphics Presets and Instance Reset Note off", get("graphics") == false and get("instanceReset") == false)
-local n, line = 0, ""
-for _, m in ipairs(CHAT) do if tostring(m):find("Now off until turned on", 1, true) then n = n + 1 line = m end end
-line = line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-check("new parts off: one chat line naming Repair Reminder", n == 1 and line == "Essentials: Now off until turned on: Repair Reminder.", line)
+-- (The switch the player sees: the page's On row, whichever key it saves.)
+local function Switch(key)
+	for _, part in ipairs(ESS_NS.parts) do
+		if part.key == key then
+			for _, g in ipairs(part.page.groups) do
+				for _, item in ipairs(g.items) do
+					if item.type == "toggle" and item.label == "On" then return item.key end
+				end
+			end
+		end
+	end
+end
+local function on(k) return I.Get(ADDON, Switch(k)) == true end
+local function Lines()
+	local lines = {}
+	for _, m in ipairs(CHAT) do
+		if tostring(m):find("Now off until turned on", 1, true) then
+			lines[#lines + 1] = (tostring(m):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+		end
+	end
+	return lines
+end
+"""
+
+# (a) Last session standalone: Host's logout strip left only the differences, and dropped every
+# emptied table (NPO-1, T1-A). Range Cross (size 30) and Marker Keys (no table, a key bound) and
+# Graphics Presets (no table, a preset applied) on; Repair Reminder off by hand stays off; Instance
+# Reset Note (no table, no trace) off and named.
+MIGRATE_SV = r"""
+DaylightEssentialsSettings = { from = "standalone", values = {
+	range = { size = 30 }, repairReminder = { enabled = false },
+}, movers = {} }
+DaylightEssentialsDB = { graphicsWas = { graphicsShadowQuality = "5" }, guide = { welcomed = true, newsSeen = "1.18.0" } }
+GetBindingKey = function(action)
+	if action == "TOGGLEGAMEMENU" then return "ESCAPE" end
+	if action == "CLICK DaylightEssentialsMarkerNext:LeftButton" then return "J" end
+end
+"""
+
+MIGRATE_CHECK = MIGRATE_HEAD + r"""
+check("standalone: Range Cross, used, on", on("range"))
+check("standalone: Marker Keys, a key bound (no saved table), on", on("markers"))
+check("standalone: Graphics Presets, a preset applied (no saved table), on", on("graphics"))
+check("standalone: Repair Reminder, off by hand, off", not on("repairReminder"))
+check("standalone: Instance Reset Note, never used, off", not on("instanceReset"))
+local lines = Lines()
+check("standalone: one chat line naming Instance Reset Note", #lines == 1
+	and lines[1] == "Essentials: Now off until turned on: Instance Reset Note.", lines[1])
 Fire("PLAYER_LOGOUT")
 local v = DaylightEssentialsSettings.values
-check("new parts off: after logout, Range Cross saved on (true kept by the strip)", v.range and v.range.enabled == true)
-check("new parts off: after logout, Repair Reminder's off not saved (the default)", not v.repairReminder or v.repairReminder.enabled == nil)
-check("new parts off: the once-mark saved", DaylightEssentialsDB.newPartsOff == true)
+check("standalone: after logout, the kept-on saved", v.range and v.range.on == true and v.markers and v.markers.on == true)
+check("standalone: after logout, the off by hand still saved", v.repairReminder and v.repairReminder.enabled == false)
+check("standalone: after logout, judged once (mark saved)", v.newPartsOff == true)
+return table.concat(out, "\n"), fails
+"""
+
+# (b) Daylight UI in 1.18.1, gone at 1.18.2 (T1-B): Host's store is Daylight UI's full copy
+# (from = "dui", enabled = true written out). What the chat line says off must be off.
+MIGRATE_SV_B = r"""
+DaylightEssentialsSettings = { from = "dui", values = {
+	range = { enabled = true, spell = "auto", shape = "cross", size = 22, hideInRange = false, combatOnly = false },
+	repairReminder = { enabled = true, warnAt = 0.25 }, graphics = { enabled = true, preset = "balanced" },
+	markers = { enabled = true, focusMark = "8" }, instanceReset = { enabled = false },
+}, movers = {} }
+DaylightEssentialsDB = { guide = { welcomed = true, newsSeen = "1.18.0" } }
+GetBindingKey = function(action) if action == "TOGGLEGAMEMENU" then return "ESCAPE" end end
+"""
+
+MIGRATE_CHECK_B = MIGRATE_HEAD + r"""
+local lines = Lines()
+check("from Daylight UI's copy: one line naming the four never used", #lines == 1
+	and lines[1] == "Essentials: Now off until turned on: Range Cross, Repair Reminder, Graphics Presets, Marker Keys.", lines[1])
+for _, k in ipairs({ "range", "repairReminder", "graphics", "markers", "instanceReset" }) do
+	check("from Daylight UI's copy: " .. k .. " is off (the line tells the truth)", not on(k))
+end
+check("from Daylight UI's copy: no Range Cross drawn", not (_G.DaylightEssentialsRangeCross and _G.DaylightEssentialsRangeCross:IsShown()))
 return table.concat(out, "\n"), fails
 """
 
@@ -273,10 +326,11 @@ def main():
     L, comp = load()
     report, fails = comp(CHECK, "@standalone_parts")()
     print(report)
-    L, comp = load(MIGRATE_SV)
-    report2, fails2 = comp(MIGRATE_CHECK, "@standalone_parts(migrate)")()
-    print(report2)
-    fails += fails2
+    for sv, chk, tag in ((MIGRATE_SV, MIGRATE_CHECK, "migrate"), (MIGRATE_SV_B, MIGRATE_CHECK_B, "migrate-dui-copy")):
+        L, comp = load(sv)
+        report2, fails2 = comp(chk, "@standalone_parts(%s)" % tag)()
+        print(report2)
+        fails += fails2
     print("%s: %d failed" % ("PASS" if fails == 0 else "FAIL", fails))
     sys.exit(1 if fails else 0)
 
