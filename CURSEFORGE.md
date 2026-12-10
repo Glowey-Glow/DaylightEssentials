@@ -28,7 +28,7 @@ How long you've been fighting, and the last fight's length for a few seconds aft
 For hunters and warlocks: "No pet" or "Pet is passive" until it's sorted. Quiet while you're mounted, flying, dead, resting in a town (your choice) or under Demonic Sacrifice. Its sample shows on every character in test mode, so you can place it from anyone. **New in 1.4.0:** it glows while it shows.
 
 ### Casts Left (every class with mana since 1.19.0)
-Casts left on current mana, on the button of each attack, heal, control and defense spell, combat totems and the healers' dispels included: in the warning color at **Warn At**, a red 0 when there isn't mana for one. **On Halo**, **On the Cooldown Manager** and a larger **Main Spell** line too. In cat or bear form the numbers hide until a form with mana. Off until turned on from its page; mages: on from the start. Warriors and rogues don't see the page.
+Casts left on current mana, on the button of each attack, heal, control and defense spell, combat totems and the healers' dispels included: in the warning color at **Warn At (Casts)**, a red 0 when there isn't mana for one. **On Halo**, **On the Cooldown Manager** and a larger **Main Spell** line too. In cat or bear form the numbers hide until a form with mana. Off until turned on from its page; mages: on from the start. Warriors and rogues don't see the page.
 
 ### Seal Reminder
 For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse as the Pet Reminder. Quiet while you're mounted, flying, dead or resting in a town (your choice), and it can wait for a fight (Only in a Fight). In a fight the game hides your buffs from addons, so there it goes by whether Judgement can be used.
