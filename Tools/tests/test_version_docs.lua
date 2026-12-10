@@ -6,7 +6,7 @@
 -- one "New in" section and the newest What's New entry agree; 1.18.2 (never released) is gone from
 -- all three. What's New reaches players from 1.17 and 1.18 (their newsSeen older than 1.19.0) and
 -- marks 1.19.0 read. And the text fixes: no "Nothing changes for a new install" (a new install does
--- get the five parts off), no "on on its page".
+-- get the five parts off), no "on on " (turn it on on its page). Casts Left, the reason for the minor version, leads the New in.
 Login()
 Advance(3)
 if _G.DaylightUIInstaller then _G.DaylightUIInstaller:Hide() end
@@ -37,6 +37,8 @@ for v in curse:gmatch("\n## New in ([%d%.]+)") do
 end
 check("CURSEFORGE.md has one New in section", count == 1, count)
 check("CURSEFORGE.md's New in is " .. VERSION, newIn == VERSION, newIn)
+local firstNew = curse:match("\n## New in [%d%.]+\r?\n%- %*%*([^:*]+):%*%*")
+check("CURSEFORGE.md's New in leads with Casts Left", firstNew == "Casts Left for every class with mana", firstNew)
 check("What's New's newest entry is " .. VERSION, ns.NEWS[1] and ns.NEWS[1].version == VERSION, ns.NEWS[1] and ns.NEWS[1].version)
 check("What's New's next entry is 1.18.0", ns.NEWS[2] and ns.NEWS[2].version == "1.18.0", ns.NEWS[2] and ns.NEWS[2].version)
 for _, pair in ipairs({ { "CHANGELOG.md", changelog }, { "CURSEFORGE.md", curse } }) do
@@ -50,7 +52,7 @@ end
 check("CHANGELOG: no \"Nothing changes for a new install\"", changelog:find("Nothing changes for a new install", 1, true) == nil)
 check("CHANGELOG: a new install and a player from 1.17 start with the five off",
 	changelog:find("A new install or a player coming from 1.17 starts with all five off", 1, true) ~= nil)
-check("CURSEFORGE.md: no \"on on its page\"", curse:find("on on its page", 1, true) == nil)
+check("CURSEFORGE.md: no \"on on \"", curse:find("on on ", 1, true) == nil, curse:match("[^\n]*on on [^\n]*"))
 
 -- What's New for players on 1.17 and 1.18 (and the owner's unreleased 1.18.2 build): the card shows
 -- the entries newer than what was read, and marks 1.19.0 read.

@@ -7,9 +7,9 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 ---
 
 ## New in 1.19.0
+- **Casts Left for every class with mana:** casts left on current mana on each attack, heal, control and defense spell's button, combat totems and the healers' dispels included. Off until turned on from its page; mages keep it on. In cat or bear form the numbers go until a form with mana.
 - **New parts start off:** Repair Reminder, Instance Reset Note, Graphics Presets, Range Cross and Marker Keys are off until turned on from their pages. One already on and used stays on, in every Daylight UI profile, with or without Daylight UI.
 - **Range Cross:** with the spell only on a hidden bar, it updates on a target change and when you start or stop moving; the page says so and names the limit.
-- **Casts Left for every class with mana:** casts left on current mana on each attack, heal, control and defense spell's button, combat totems and the healers' dispels included. Off until turned on from its page; mages keep it on. In cat or bear form the numbers go until a form with mana.
 
 ---
 
@@ -118,7 +118,7 @@ Keys for **Next World Marker** (drops world markers at the pointer, in the order
 
 ## How to use it
 
-- Most parts are on from the start and show themselves when needed. The five added in 1.18.0 start off: turn them on on their pages.
+- Most parts are on from the start and show themselves when needed. The five added in 1.18.0 start off, each turned on from its page.
 - **Move things:** **Move Window** (Window Position, on each part's page) shows samples to place; press **Lock Windows** when you're done. `/dui test` shows them too.
 - **Settings:** Daylight UI options > **Plugins > Essentials**, one page per part.
 - **Key bindings:** Key Bindings > AddOns > Glowey's Essentials (Buff Manners, Enemy Nearby and Halo).

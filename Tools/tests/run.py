@@ -37,6 +37,9 @@ ADDON = "DaylightEssentials"
 ADDONS = os.environ.get("DAYLIGHTUI_ADDONS", r"D:/World of Warcraft/_forever_/Interface/AddOns")
 HARNESS = os.environ.get("GLOWEY_HARNESS", r"E:/daylight/standalone-harness")
 MODS = ("InfoPanel", "Buffs", "Chat")
+# The harness reads HARNESS_CLASS (its own runs as a mana class): cleared here, so a test runs as the
+# stand-in's WARRIOR unless it says "-- class: X", whatever the shell has set.
+os.environ.pop("HARNESS_CLASS", None)
 
 
 def text(p):

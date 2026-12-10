@@ -21,6 +21,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 ADDON = "DaylightEssentials"
 HARNESS = os.environ.get("GLOWEY_HARNESS", r"E:/daylight/standalone-harness")
+# The harness reads HARNESS_CLASS (its own runs as a mana class): cleared here, so a test runs as the
+# stand-in's WARRIOR unless it says "-- class: X", whatever the shell has set.
+os.environ.pop("HARNESS_CLASS", None)
 
 CHECK = r"""
 local ADDON = "DaylightEssentials"
