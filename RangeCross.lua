@@ -21,6 +21,8 @@
 --     own repaint of the button holding that slot (me.Paint "actionbutton", API 1.5: it repaints
 --     a button when it goes in or out of range, DaylightUI_ActionBars Buttons.lua :488-516). Only
 --     a trigger: the answer is read from the game.
+--   * A bar shown or hidden later with nothing else changing: an OnShow / OnHide hook on each
+--     button holding the spell (added outside a fight only) finds the slots again.
 --   * C_ActionBar.IsActionInRange(slot) once on each target change.
 --   * A spell only on a hidden bar (no shown button: no event, no repaint): read again when the
 --     player starts or stops moving (PLAYER_STARTED_MOVING / PLAYER_STOPPED_MOVING), registered
@@ -116,30 +118,33 @@ local function Visible(f)
 	return ok and Safe(on) and on == true
 end
 
--- The slots on a shown button now: the game's own (each button's .action), and Daylight UI's
--- (API.Frames("actionbutton") with API.ButtonInfo's slot, API 1.5).
-function P.ShownSlots()
-	local shown = {}
+-- Every action button with its slot: the game's own (each button's .action), and Daylight UI's
+-- (API.Frames("actionbutton") with API.ButtonInfo's slot, API 1.5). fn(button, slot).
+local function EachButton(fn)
 	local names = type(_G.ActionButtonUtil) == "table" and type(_G.ActionButtonUtil.ActionBarButtonNames) == "table"
 		and _G.ActionButtonUtil.ActionBarButtonNames or GAME_BARS
 	for _, prefix in ipairs(names) do
 		for i = 1, 12 do
 			local b = _G[prefix .. i]
 			local slot = type(b) == "table" and rawget(b, "action")
-			if Safe(slot) and type(slot) == "number" and Visible(b) then shown[slot] = true end
+			if Safe(slot) and type(slot) == "number" then fn(b, slot) end
 		end
 	end
 	if not ns.standalone and type(API.Frames) == "function" and type(API.ButtonInfo) == "function" then
 		pcall(function()
 			for f in API.Frames("actionbutton") do
-				if Visible(f) then
-					local info = API.ButtonInfo(f)
-					local slot = type(info) == "table" and info.slot
-					if Safe(slot) and type(slot) == "number" then shown[slot] = true end
-				end
+				local info = API.ButtonInfo(f)
+				local slot = type(info) == "table" and info.slot
+				if Safe(slot) and type(slot) == "number" then fn(f, slot) end
 			end
 		end)
 	end
+end
+
+-- The slots on a shown button now.
+function P.ShownSlots()
+	local shown = {}
+	EachButton(function(b, slot) if Visible(b) then shown[slot] = true end end)
 	return shown
 end
 
@@ -166,6 +171,26 @@ local function SlotsOf(name)
 	return found, list, #onShown
 end
 
+-- A bar shown or hidden later, with no slot, page or form change, sends none of the events below:
+-- each button holding a watched slot gets an OnShow / OnHide hook (the client runs them on a
+-- button when its bar shows or hides too: the game's own range check rides on them, Forever's
+-- Blizzard_ActionBar/Shared/ActionButton.lua :1180-1195), which finds the slots again. Once per
+-- button, never in a fight (action buttons are protected): then it waits for the fight's end.
+local hooked = setmetatable({}, { __mode = "k" })
+local hookLater = false
+local Toggled   -- (below: finds the slots again, soon)
+local listening = false
+local function HookButtons(found)
+	if not listening or next(found) == nil then return end
+	EachButton(function(b, slot)
+		if not found[slot] or hooked[b] or type(b.HookScript) ~= "function" then return end
+		if InCombatLockdown() then hookLater = true return end
+		hooked[b] = true
+		pcall(b.HookScript, b, "OnShow", function() Toggled() end)
+		pcall(b.HookScript, b, "OnHide", function() Toggled() end)
+	end)
+end
+
 -- Finds the slots again (a bar change, a new spell).
 function P.Find()
 	slots, slotList, watched, hiddenOnly = {}, {}, nil, false
@@ -181,6 +206,7 @@ function P.Find()
 		local found, list, onShown = SlotsOf(name)
 		if #list > 0 then
 			slots, slotList, watched, hiddenOnly = found, list, name, onShown == 0
+			HookButtons(found)
 			return
 		end
 	end
@@ -299,8 +325,6 @@ local function Paint(on)
 	end
 end
 
-local listening = false
-
 -- The two movement events, only while the watched spell is on a hidden bar alone, Range Cross is on
 -- and there is a target: the one case with no other trigger.
 local MOVING = { "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING" }
@@ -328,6 +352,16 @@ local function FindSoon()
 	end)
 end
 
+-- (A watched button shown or hidden, while Range Cross is on: found again now, so the next target
+-- change or stop already reads the new state. Read-only, so safe in a fight.)
+Toggled = function()
+	if not listening then return end
+	P.Find()
+	Paint(G("enabled"))
+	Moving()
+	Update()
+end
+
 local EVENTS = { "ACTION_RANGE_CHECK_UPDATE", "PLAYER_TARGET_CHANGED", "ACTIONBAR_SLOT_CHANGED",
 	"SPELLS_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD",
 	"ACTIONBAR_PAGE_CHANGED", "UPDATE_SHAPESHIFT_FORM", "UPDATE_BONUS_ACTIONBAR" }
@@ -345,6 +379,9 @@ local function OnEvent(_, event, a, b, c)
 		return FindSoon()
 	elseif event == "PLAYER_TARGET_CHANGED" then
 		Moving()
+	elseif event == "PLAYER_REGEN_ENABLED" and hookLater then
+		hookLater = false
+		return FindSoon()
 	end
 	Update()
 end
