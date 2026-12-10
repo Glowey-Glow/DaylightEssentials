@@ -1,7 +1,8 @@
 -- luacheck: ignore 111 112 113 121 122 131 142 143 (the game stand-in's globals, set and read here)
 -- 1.18.2 on a fresh install (no saved data): the five new parts are off, nothing is turned on, no
--- chat line (nothing was ever on), and the profile is marked judged. Other parts keep their own
--- defaults (Stats on).
+-- chat line (nothing was ever on), and nothing is written: no 1.18.0/1.18.1 ran, so there is
+-- nothing to carry over (a write would also keep Daylight UI's unsaved stand-in profile and drop its
+-- setup guide for this new character). Other parts keep their own defaults (Stats on).
 Login() Advance(2)
 local D = DaylightUI
 local out, fails, checks = {}, {}, 0
@@ -39,7 +40,8 @@ check("Range Cross: no cross shown", not (_G.DaylightEssentialsRangeCross and _G
 check("Stats keeps its own default (on)", D:Get("DaylightEssentials", "stats.enabled") == true)
 Advance(12)
 check("no chat line", #Lines() == 0, #Lines())
-check("the profile is marked judged", D:Get("DaylightEssentials", "newPartsOff") == true)
+check("nothing written: no mark", D:Get("DaylightEssentials", "newPartsOff") ~= true)
+check("Daylight UI's profile is still its unsaved stand-in (its setup guide not skipped)", D.DB.Active().unsaved == true)
 check("no 1.18.0/1.18.1 on this account", DaylightEssentialsDB.oldParts == false)
 check("still a new player: the welcome isn't skipped (Options.lua's record doesn't count as saved data)",
 	not (type(DaylightEssentialsDB.guide) == "table" and DaylightEssentialsDB.guide.welcomed == true))

@@ -70,11 +70,11 @@ end)
 --   * enabled = false (switched off by hand): stays off, nothing said.
 --   * on and used: a setting of its own changed from its default, a Marker Keys key bound, or a
 --     graphics preset applied and not put back (DaylightEssentialsDB.graphicsWas): turned on.
---   * on and never used: stays off (the new default); one chat line names those, but only when
---     1.18.0 or 1.18.1 ran on this account (DaylightEssentialsDB.oldParts, below): a player coming
---     from 1.17 or a new install never had them, and is told nothing.
+--   * on and never used: stays off (the new default); one chat line names those.
+-- Only when 1.18.0 or 1.18.1 ran on this account (DaylightEssentialsDB.oldParts, below): a player
+-- coming from 1.17 or a new install never had them, so nothing is judged, written or said.
 -- Marker Keys' keys are read only once the game has loaded the key bindings (BINDINGS_LOADED:
--- Forever's Blizzard_RPE_TurnStrafe.lua :106 waits for it too).
+-- Forever's Blizzard_RPE_TurnStrafe.lua :106 waits for it too); see the timing further down.
 local NEW_OFF = { "range", "repairReminder", "graphics", "markers", "instanceReset" }
 ns.NEW_OFF = NEW_OFF
 ns.defaults.newPartsOff = false
@@ -123,6 +123,7 @@ do
 			end
 		end
 		db.oldParts = was and true or false
+		ns.oldPartsNow = true
 	end
 	-- (The account-wide mark of an unreleased build of 1.18.2: the mark is per profile now.)
 	db.newPartsOff = nil
@@ -145,17 +146,22 @@ local function BindingsLoaded()
 	return false
 end
 
+-- A key bound to Marker Keys (its bindings exist since 1.18.0).
+local function MarkerBound()
+	if type(GetBindingKey) ~= "function" then return false end
+	for _, command in ipairs(MARKER_KEYS) do
+		local ok, k = pcall(GetBindingKey, command)
+		if ok and k ~= nil then return true end
+	end
+	return false
+end
+
 -- Whether the player used a part: a setting of its own changed, or its own trace (keys, a preset).
 local function Used(key)
 	for k, d in pairs(PartDefaults(key)) do
 		if k ~= "enabled" and k ~= "on" and not Same(ns.Get(key .. "." .. k), d) then return true end
 	end
-	if key == "markers" and type(GetBindingKey) == "function" then
-		for _, command in ipairs(MARKER_KEYS) do
-			local ok, k = pcall(GetBindingKey, command)
-			if ok and k ~= nil then return true end
-		end
-	end
+	if key == "markers" and MarkerBound() then return true end
 	if key == "graphics" then
 		local db = rawget(_G, "DaylightEssentialsDB")
 		local was = type(db) == "table" and db.graphicsWas
@@ -164,13 +170,13 @@ local function Used(key)
 	return false
 end
 
--- (Also run by the tests: returns the keys turned on and the keys left off.)
-function ns.NewPartsOff()
-	if ns.Get("newPartsOff") == true then return {}, {} end
-	pcall(ns.settings.Set, "newPartsOff", true)
+-- Judge each part still at the default (not on, not switched off by hand): turned on if used,
+-- else left off. `skip[key]`: the player set that part's switch since login (their choice
+-- stands). Returns the keys turned on and the keys left off.
+local function Judge(skip)
 	local kept, off = {}, {}
 	for _, key in ipairs(NEW_OFF) do
-		if ns.Get(key .. ".on") ~= true and ns.Get(key .. ".enabled") ~= false then
+		if not (skip and skip[key]) and ns.Get(key .. ".on") ~= true and ns.Get(key .. ".enabled") ~= false then
 			if Used(key) then
 				kept[#kept + 1] = key
 				pcall(ns.settings.Set, key .. ".on", true)
@@ -179,47 +185,95 @@ function ns.NewPartsOff()
 			end
 		end
 	end
-	local db = rawget(_G, "DaylightEssentialsDB")
-	if #off > 0 and type(db) == "table" and db.oldParts then
-		local names = {}
-		for _, key in ipairs(off) do
-			for _, part in ipairs(ns.parts) do
-				if part.key == key then names[#names + 1] = ns.Pop(part.label) end
-			end
-		end
-		local chat = _G.DEFAULT_CHAT_FRAME
-		if chat and chat.AddMessage then
-			chat:AddMessage(L["%s: %s"]:format("|cff73a0ff" .. L["Essentials"] .. "|r",
-				L["Now off until turned on: %s."]:format(table.concat(names, L[", "]))))
-		end
-	end
 	return kept, off
 end
 
--- Run after login, one frame on (Host has brought in settings saved without Daylight UI by then),
--- once the key bindings are loaded: at once if they are, else on BINDINGS_LOADED / UPDATE_BINDINGS,
--- else 10 s after entering the world (one timer).
+-- The one chat line naming the parts left off.
+local function Tell(off)
+	if #off == 0 then return end
+	local names = {}
+	for _, key in ipairs(off) do
+		for _, part in ipairs(ns.parts) do
+			if part.key == key then names[#names + 1] = ns.Pop(part.label) end
+		end
+	end
+	local chat = _G.DEFAULT_CHAT_FRAME
+	if chat and chat.AddMessage then
+		chat:AddMessage(L["%s: %s"]:format("|cff73a0ff" .. L["Essentials"] .. "|r",
+			L["Now off until turned on: %s."]:format(table.concat(names, L[", "]))))
+	end
+end
+
+-- Judges this profile once (returns the keys turned on and the keys left off; also run by the
+-- tests). Only when 1.18.0 or 1.18.1 ran on this account: a new install or a player coming from
+-- 1.17 never had these parts on, so there is nothing to carry over, and nothing is written (on a
+-- new character, a write would make Daylight UI keep its unsaved stand-in profile and drop its
+-- setup guide: DaylightUI Core.lua :1040-1043 DUI:Set -> DB.lua :1135-1143 DB.Keep).
+function ns.NewPartsOff(skip)
+	local db = rawget(_G, "DaylightEssentialsDB")
+	if type(db) ~= "table" then return {}, {} end
+	-- (A Marker Keys key bound also tells 1.18.x ran, read the session the record is first made:
+	-- the bindings aren't loaded when it is.)
+	if not db.oldParts and ns.oldPartsNow and MarkerBound() then db.oldParts = true end
+	if not db.oldParts or ns.Get("newPartsOff") == true then return {}, {} end
+	pcall(ns.settings.Set, "newPartsOff", true)
+	local kept, off = Judge(skip)
+	Tell(off)
+	return kept, off
+end
+
+-- Run once after login, when all of these hold: Host has brought in settings saved without
+-- Daylight UI (one frame on); Daylight UI's own setup guide has had its turn (it asks 1 s after
+-- login, DaylightUI Installer.lua :138-142, InstallerPlugins.lua :236-238) and is closed (else on
+-- SetupClosed, so a new character's guide finishes first); the key bindings are loaded (Marker
+-- Keys' verdict reads them: at once, else BINDINGS_LOADED / UPDATE_BINDINGS, else 10 s after
+-- entering the world, one timer). Whatever the player sets in a part's switch before then, or a
+-- settings reset, stands: that part isn't judged.
 do
-	local loggedIn, done, waiting = false, false, nil
-	local function Try(force)
-		if done or not loggedIn then return end
-		if not force and not BindingsLoaded() then return end
-		done = true
+	local DELAY = 1.5
+	local waiting, pending = nil, nil
+	local function Go(force)
+		if not pending or not pending.delayed then return end
+		if force then pending.bound = true end
+		if not pending.bound and not BindingsLoaded() then return end
+		local API = ns.API
+		if API and type(API.IsSetupShown) == "function" then
+			local ok, shown = pcall(API.IsSetupShown)
+			if ok and shown then return end
+		end
+		local skip = pending.touched
+		pending = nil
 		if waiting then waiting:UnregisterAllEvents() end
-		ns.NewPartsOff()
+		ns.NewPartsOff(skip)
 	end
 	waiting = CreateFrame("Frame")
 	for _, e in ipairs({ "BINDINGS_LOADED", "UPDATE_BINDINGS", "PLAYER_ENTERING_WORLD" }) do pcall(waiting.RegisterEvent, waiting, e) end
 	waiting:SetScript("OnEvent", function(_, event)
 		if event == "PLAYER_ENTERING_WORLD" then
-			C_Timer.After(10, function() Try(true) end)
+			C_Timer.After(10, function() Go(true) end)
 			return waiting:UnregisterEvent("PLAYER_ENTERING_WORLD")
 		end
-		Try(event == "BINDINGS_LOADED")
+		if pending and event == "BINDINGS_LOADED" then pending.bound = true end
+		Go(false)
 	end)
+	-- (The player set a part's switch, or reset the settings, while it waits.)
+	ns.me.On("SettingChanged", function(scope, path)
+		if not pending or scope ~= ADDON then return end
+		if type(path) ~= "string" or path == "" then
+			for _, key in ipairs(NEW_OFF) do pending.touched[key] = true end
+			return
+		end
+		local key, leaf = path:match("^([^%.]+)%.?(.*)$")
+		if leaf == "" or leaf == "on" or leaf == "enabled" then pending.touched[key] = true end
+	end)
+	pcall(ns.me.On, "SetupClosed", function() Go(false) end)
 	ns.me.On("Login", function()
-		loggedIn = true
-		C_Timer.After(0, function() Try(false) end)
+		if pending then return end
+		pending = { touched = {} }
+		C_Timer.After(DELAY, function()
+			if pending then pending.delayed = true end
+			Go(false)
+		end)
 	end)
 end
 

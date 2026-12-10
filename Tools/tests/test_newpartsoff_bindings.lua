@@ -1,7 +1,8 @@
 -- luacheck: ignore 111 112 113 121 122 131 142 143 (the game stand-in's globals, set and read here)
 -- Marker Keys' key is read only once the game has loaded the key bindings (NPO-4). Here the
 -- stand-in answers nothing at login (no binding loaded yet); BINDINGS_LOADED then brings them,
--- Next World Marker on J: Marker Keys stays on, and nothing was decided before.
+-- Next World Marker on J: Marker Keys stays on, and nothing was decided before. (Daylight UI's
+-- What's New is closed by the player first: the judgment also waits for that window.)
 --[==[before
 BINDS_READY = false
 GetBindingKey = function(action)
@@ -33,6 +34,16 @@ local function Switch(key)
 	end
 end
 local function on(k) return D:Get("DaylightEssentials", Switch(k)) == true end
+-- (The player closes Daylight UI's window with Escape, as many times as it shows another page.)
+local function CloseSetup()
+	for _ = 1, 5 do
+		if not D.API.IsSetupShown() then return end
+		local f = _G.DaylightUIInstaller
+		local fn = f and (f.GetScript and f:GetScript("OnKeyDown") or f.__scripts and f.__scripts.OnKeyDown)
+		if fn then fn(f, "ESCAPE") end
+		Advance(1)
+	end
+end
 local function Lines()
 	local lines = {}
 	for _, m in ipairs(CHAT) do
@@ -43,6 +54,8 @@ local function Lines()
 	return lines
 end
 check("bindings not loaded yet: nothing decided", D:Get("DaylightEssentials", "newPartsOff") ~= true and #Lines() == 0)
+CloseSetup()
+check("still nothing decided with the window closed", D:Get("DaylightEssentials", "newPartsOff") ~= true and #Lines() == 0)
 BINDS_READY = true
 Fire("BINDINGS_LOADED") Advance(0.5)
 check("after BINDINGS_LOADED: Marker Keys, bound, on", on("markers"))
