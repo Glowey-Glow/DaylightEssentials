@@ -34,7 +34,7 @@
 -- buffs, toggles, conjures, teleports, summons, utility totems, resurrections, imbues, utility;
 -- friendly dispels for the healer classes only).
 --
--- Druid forms (owner's call, 1.18.2): in a form whose shown power isn't mana (cat: energy; bear and
+-- Druid forms (owner's call, 1.19.0): in a form whose shown power isn't mana (cat: energy; bear and
 -- dire bear: rage) every count goes, on the bars, Halo, the Cooldown Manager and the Main Spell line,
 -- and comes back in caster form or a form that shows mana (moonkin, tree, travel, aquatic). Told on
 -- UPDATE_SHAPESHIFT_FORM and UNIT_DISPLAYPOWER, no polling (ReadManaShown below). Mana itself is
@@ -119,7 +119,7 @@ local CORNERS = { TOPLEFT = L["Top Left"], TOPRIGHT = L["Top Right"], BOTTOMLEFT
 
 P.defaults = {
 	-- Mages: the switch they always had, on to start. Every other class with mana: "on", off to
-	-- start (new to them in 1.18.2). Two keys, so a choice saved by either is never changed, and a
+	-- start (new to them in 1.19.0). Two keys, so a choice saved by either is never changed, and a
 	-- profile a mage and a priest share keeps each one's own.
 	enabled = true,
 	on = false,

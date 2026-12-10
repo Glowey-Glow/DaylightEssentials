@@ -22,7 +22,7 @@ IsInRaid = function() return IN_RAID end
 UnitIsGroupLeader = function() return LEADER end
 LE_PARTY_CATEGORY_HOME, LE_PARTY_CATEGORY_INSTANCE = 1, 2
 Login() Advance(2)
--- (1.18.2: the parts new in 1.18.0 start off. The test turns its part on, as a player would.)
+-- (1.19.0: the parts new in 1.18.0 start off. The test turns its part on, as a player would.)
 OFF_AT_START = {}
 for _, k in ipairs({ "instanceReset" }) do
 	OFF_AT_START[k] = DaylightUI:Get("DaylightEssentials", k .. ".on")
@@ -47,7 +47,7 @@ local function chatHas(text)
 	for _, m in ipairs(CHAT) do if tostring(m):find(text, 1, true) then return true end end
 	return false
 end
-check("off to start (its default, 1.18.2); turned on here", NSOF.DaylightEssentials.defaults.instanceReset.on == false
+check("off to start (its default, 1.19.0); turned on here", NSOF.DaylightEssentials.defaults.instanceReset.on == false
 	and OFF_AT_START.instanceReset == false and D:Get("DaylightEssentials", "instanceReset.on") == true)
 resets()
 check("on, leader of a party: one line for the batch", #SENT == 1, #SENT)

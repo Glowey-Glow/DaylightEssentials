@@ -42,7 +42,7 @@ INCLUSION RULE (one spell name = every rank of it on the class's lines):
   Ranks whose cost is only rage or energy (a druid form's rank of the same spell, e.g. Sunfire
   414687 / 414689) are left out: they spend no mana. Ranks with no SpellPower row are left out too:
   they are effect or triggered ids (SkillLineAbility AcquireMethod 3, or the heal / trap part of a
-  spell), and on a bar they would read "Free". Every id of the pre-1.18.2 mage list (MAGE_BEFORE)
+  spell), and on a bar they would read "Free". Every id of the pre-1.19.0 mage list (MAGE_BEFORE)
   stays, three of them with no SpellPower row (Frozen Orb 440809, Living Bomb 400614, Living
   Flame 401558), as before.
 
@@ -65,7 +65,7 @@ TREES = {
 NOT_IN_COMBAT = 0x10000000
 ENEMY = {6, 15, 16, 22, 24, 28, 87}         # ImplicitTarget[0]: an enemy, or enemies in an area / cone
 LONG_MS = 120000
-# Every id the mage list had before 1.18.2 (CastsLeft.lua GROUPS): kept, whatever the rules below say.
+# Every id the mage list had before 1.19.0 (CastsLeft.lua GROUPS): kept, whatever the rules below say.
 MAGE_BEFORE = {5143, 5144, 5145, 8416, 8417, 10211, 10212, 25345, 1449, 8437, 8438, 8439, 10201,
 	10202, 400574, 1239696, 1239697, 1239699, 1239700, 400610, 1326079, 1326080, 1326081, 1326082,
 	2139, 118, 12824, 12825, 12826, 28271, 28272, 28270, 133, 143, 145, 3140, 8400, 8401, 8402, 10148,

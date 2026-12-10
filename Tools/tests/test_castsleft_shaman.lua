@@ -2,7 +2,7 @@
 -- luacheck: ignore 111 112 113 121 122 131 142 143 (the game stand-in's globals, set and read here)
 -- Casts Left for a shaman (Chain Heal: cost 400, 2600 of 3200 mana = 6 casts): defaults,
 -- the page's On row, the counts on every kind of button. The checks: castsleft_case.lua.
--- Then the owner's 1.18.2 list calls, on the generated lists: combat totems in (Searing, Magma,
+-- Then the owner's 1.19.0 list calls, on the generated lists: combat totems in (Searing, Magma,
 -- Healing Stream, Mana Spring, Stoneclaw, Grounding, Tremor), utility totems out (Windfury, Strength
 -- of Earth, Grace of Air, Flametongue, the resistance totems, Sentry); friendly dispels in for the
 -- healers (priest, paladin, shaman, druid), out for mage, warlock, hunter; Felfire out.

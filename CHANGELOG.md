@@ -1,8 +1,8 @@
 # Glowey's Essentials
 
-## 1.18.2
+## 1.19.0
 - Casts Left: every class with mana, off until turned on from its page (mages: on as before). Attacks, heals, crowd control, defense, combat totems and the healers' dispels; Main Spell lists the class's own spells. In cat or bear form the numbers go until a form with mana. Warriors and rogues don't see the page.
-- The five parts new in 1.18.0 (Repair Reminder, Instance Reset Note, Graphics Presets, Range Cross, Marker Keys) now start off: turn each on from its page. A part that was on and used stays on: a setting of its own changed, a Marker Keys key bound, or a graphics preset applied and not put back. A part switched off stays off. A part that was on and never used goes off, and one chat line names it. With or without Daylight UI; each Daylight UI profile is checked the first time it's used with 1.18.2, once Daylight UI's setup window is closed; a part switched on or off before then stays as set. Nothing changes for a new install or a player coming from 1.17.
+- The five parts new in 1.18.0 (Repair Reminder, Instance Reset Note, Graphics Presets, Range Cross, Marker Keys) now start off: turn each on from its page. A part that was on and used stays on: a setting of its own changed, a Marker Keys key bound, or a graphics preset applied and not put back. A part switched off stays off. A part that was on and never used goes off, and one chat line names it. With or without Daylight UI; each Daylight UI profile is checked the first time it's used with 1.19.0, once Daylight UI's setup window is closed; a part switched on or off before then stays as set. A new install or a player coming from 1.17 starts with all five off, and no chat line.
 - Range Cross: with the spell only on a hidden bar, the cross now updates when the player starts or stops moving, as well as on a target change. The page says so, and names the limit: a target moving while the player stands still isn't followed. Showing or hiding the bar that holds the spell is noticed at once.
 - What's New for 1.18.0 and the welcome now say the five parts start off.
 - Shared code: GloweyLib v1.4.0.
@@ -11,7 +11,7 @@
 - Repair Reminder: no longer touches or covers Pet or Seal Reminder at any Size. Repair Reminder grows down and Pet and Seal Reminder grow up, with a gap between. A reminder moved with Move Window stays where it was put.
 
 ## 1.18.0
-- Five new parts, all on to start (off to start since 1.18.2). What's New and the welcome list them.
+- Five new parts, all on to start (off to start since 1.19.0). What's New and the welcome list them.
 - Repair Reminder (new): "Repair: 18%" pulses, like Pet and Seal Reminder, when the most worn item you wear drops to Warn At (25% to start). Never in a fight, at a merchant, while dead or on a flight. A gear swap updates it at once. Mute in Towns and Inns, a sound and Size are on its page.
 - Instance Reset Note (new): after the group leader resets instances, one party (or raid) line names them all, plus any that couldn't be reset and why (players inside, someone offline, someone zoning in). It speaks in group chat: turn it off on its page. When the game won't let addons chat, the line shows only to you.
 - Graphics Presets (new; nothing changes until Apply Preset): Performance, Balanced or Quality for the game's graphics quality settings, PBR Liquid Detail and Secondary Lighting included where the game offers them, with a Now > Preset table on the page. Put Back restores each setting as it was before the first Apply that changed it, raid ones added by a later Apply too; Help > Put Everything Back does the same. Raids and battlegrounds get the next lighter preset. Out of a fight only (asked in one, it waits for the end; Apply then Put Back in one fight: the last one asked runs, and chat says so); takes effect at once, no restart. Nameplate, camera and Daylight UI's settings are never touched.

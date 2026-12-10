@@ -1,5 +1,5 @@
 -- luacheck: ignore 111 112 113 121 122 131 142 143 (the game stand-in's globals, set and read here)
--- 1.18.2 on a fresh install (no saved data): the five new parts are off, nothing is turned on, no
+-- 1.19.0 on a fresh install (no saved data): the five new parts are off, nothing is turned on, no
 -- chat line (nothing was ever on), and nothing is written: no 1.18.0/1.18.1 ran, so there is
 -- nothing to carry over (a write would also keep Daylight UI's unsaved stand-in profile and drop its
 -- setup guide for this new character). Other parts keep their own defaults (Stats on).

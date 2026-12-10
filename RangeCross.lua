@@ -50,7 +50,7 @@ local Safe = ns.Safe
 local P = ns.Part({ key = KEY, label = L["Range Cross"] })
 
 P.defaults = {
-	-- 1.18.2: "on" is the switch (new parts start off); "enabled" was the 1.18.0-1.18.1 switch, kept
+	-- 1.19.0: "on" is the switch (new parts start off); "enabled" was the 1.18.0-1.18.1 switch, kept
 	-- at its old default with no row, only as the record Options.lua NewPartsOff reads.
 	on = false,
 	enabled = true,

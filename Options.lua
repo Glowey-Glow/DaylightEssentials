@@ -59,14 +59,14 @@ ns.me.On("Login", function()
 	end
 end)
 
--- 1.18.2: the parts new in 1.18.0 start off. Their switch is "<part>.on" (default false). The
+-- 1.19.0: the parts new in 1.18.0 start off. Their switch is "<part>.on" (default false). The
 -- 1.18.0-1.18.1 switch, "<part>.enabled", keeps its old default (true) and has no row: it is only
 -- the record of what the player chose then. Daylight UI saves only what differs from the defaults
 -- (DaylightUI DB.lua :1177-1190, every profile at each logout) and so does Host without it
 -- (GloweyLib Host.lua PLAYER_LOGOUT Strip), so with the old default kept, a part switched off by
 -- hand stays saved as enabled = false in every profile until that profile is used again, and a
 -- missing value still means "was on". Each profile (or the one standalone store) is judged once,
--- the first time it is used with 1.18.2 (its own "newPartsOff" mark):
+-- the first time it is used with 1.19.0 (its own "newPartsOff" mark):
 --   * enabled = false (switched off by hand): stays off, nothing said.
 --   * on and used: a setting of its own changed from its default, a Marker Keys key bound, or a
 --     graphics preset applied and not put back (DaylightEssentialsDB.graphicsWas): turned on.
@@ -101,7 +101,7 @@ local function AtLeast(v, want)
 	return true
 end
 
--- Whether 1.18.0 or 1.18.1 ran on this account, decided once as the file first loads with 1.18.2,
+-- Whether 1.18.0 or 1.18.1 ran on this account, decided once as the file first loads with 1.19.0,
 -- before anything of this session writes: its What's New was read (the guide marks 1.18.0 read at
 -- the first login after the update), its settings were saved (Host's copy holds a new part's
 -- table), or a preset was applied.
@@ -125,7 +125,7 @@ do
 		db.oldParts = was and true or false
 		ns.oldPartsNow = true
 	end
-	-- (The account-wide mark of an unreleased build of 1.18.2: the mark is per profile now.)
+	-- (The account-wide mark of an unreleased 1.19.0 build, then numbered 1.18.2: the mark is per profile now.)
 	db.newPartsOff = nil
 end
 

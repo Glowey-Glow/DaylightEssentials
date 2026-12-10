@@ -86,7 +86,7 @@ local NS = ESS_NS
 local function Set(path, v) lib.impl.Set(ADDON, path, v) RunTimers(1) end
 local function Part(key) for _, p in ipairs(NS.parts) do if p.key == key then return p end end end
 
--- 1.18.2: the five new parts start off without Daylight UI too.
+-- 1.19.0: the five new parts start off without Daylight UI too.
 for _, key in ipairs({ "repairReminder", "instanceReset", "graphics", "range", "markers" }) do
 	check(key .. ": off to start", lib.impl.Get(ADDON, key .. ".on") == false, tostring(lib.impl.Get(ADDON, key .. ".on")))
 end
@@ -210,7 +210,7 @@ def text(p):
         return fh.read()
 
 
-# 1.18.1 -> 1.18.2 with no Daylight UI, each run a SavedVariables shape a real 1.18.1 session leaves.
+# 1.18.1 -> 1.19.0 with no Daylight UI, each run a SavedVariables shape a real 1.18.1 session leaves.
 # The switch the player sees is "<part>.on"; "<part>.enabled" is the 1.18.0-1.18.1 record.
 MIGRATE_HEAD = r"""
 local ADDON = "DaylightEssentials"
@@ -276,7 +276,7 @@ check("standalone: after logout, judged once (mark saved)", v.newPartsOff == tru
 return table.concat(out, "\n"), fails
 """
 
-# (b) Daylight UI in 1.18.1, gone at 1.18.2 (T1-B): Host's store is Daylight UI's full copy
+# (b) Daylight UI in 1.18.1, gone at 1.19.0 (T1-B): Host's store is Daylight UI's full copy
 # (from = "dui", enabled = true written out). What the chat line says off must be off.
 MIGRATE_SV_B = r"""
 DaylightEssentialsSettings = { from = "dui", values = {
@@ -322,7 +322,7 @@ def load(before=""):
     return L, comp
 
 
-# Casts Left without Daylight UI (1.18.2: every class with mana): on Host's window, one On row shows
+# Casts Left without Daylight UI (1.19.0: every class with mana): on Host's window, one On row shows
 # on the Casts Left page, the class's own switch; for a priest it starts off and a real click on the
 # row's switch turns it on; for a mage it starts on (as before) and a click turns it off.
 CASTS_CHECK = r"""
@@ -359,7 +359,7 @@ return table.concat(out, "\n"), fails
 
 # A class without mana (warrior, rogue): no Casts Left at all without Daylight UI: no page in Host's
 # list (/glowey), opening it by id lands elsewhere, no Casts Left in the welcome, the 1.17.0 note or
-# the tour, no 1.18.2 note, no unlock-mode line, no window.
+# the tour, no 1.19.0 note, no unlock-mode line, no window.
 NOMANA_CHECK = r"""
 local ADDON = "DaylightEssentials"
 local out, fails = {}, 0
@@ -383,7 +383,7 @@ check(CLASS .. " standalone: asking for it opens another page", S.page ~= ADDON 
 local text = {}
 for _, n in ipairs(ns.NEWS or {}) do for _, l in ipairs(n.lines or {}) do text[#text + 1] = l end end
 local news = table.concat(text, "\n")
-check(CLASS .. " standalone: no 1.18.2 note", ns.NEWS[1] and ns.NEWS[1].version ~= "1.18.2", ns.NEWS[1] and ns.NEWS[1].version)
+check(CLASS .. " standalone: no 1.19.0 note", ns.NEWS[1] and ns.NEWS[1].version ~= "1.19.0", ns.NEWS[1] and ns.NEWS[1].version)
 check(CLASS .. " standalone: What's New never names Casts Left", not news:find("Casts Left", 1, true))
 local key = ns.WhatsNewTour.steps[2].key
 if type(key) == "function" then key = key() end

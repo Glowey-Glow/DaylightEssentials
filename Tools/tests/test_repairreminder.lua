@@ -13,7 +13,7 @@ UnitIsDeadOrGhost = function() return DEAD end
 UnitOnTaxi = function() return TAXI end
 IsResting = function() return RESTING end
 Login() Advance(2)
--- (1.18.2: the parts new in 1.18.0 start off. The test turns its part on, as a player would.)
+-- (1.19.0: the parts new in 1.18.0 start off. The test turns its part on, as a player would.)
 OFF_AT_START = {}
 for _, k in ipairs({ "repairReminder" }) do
 	OFF_AT_START[k] = DaylightUI:Get("DaylightEssentials", k .. ".on")

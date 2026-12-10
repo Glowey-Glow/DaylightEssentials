@@ -1,5 +1,5 @@
 -- luacheck: ignore 111 112 113 121 122 131 142 143 (the game stand-in's globals, set and read here)
--- 1.18.1 -> 1.18.2 with Daylight UI, one profile. Daylight UI saved only what differed from the
+-- 1.18.1 -> 1.19.0 with Daylight UI, one profile. Daylight UI saved only what differed from the
 -- 1.18.1 defaults (DB.lua OnLogout), so the profile holds:
 --   * Range Cross: size = 30 (on, used): turned on.
 --   * Instance Reset Note: enabled = false (switched off by hand): stays off, not named.

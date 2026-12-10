@@ -1,5 +1,5 @@
 -- luacheck: ignore 111 112 113 121 122 131 142 143 (the game stand-in's globals, set and read here)
--- 1.18.1 -> 1.18.2 with Daylight UI and two profiles (NPO-2). The last logout was on "DPS/Tank"
+-- 1.18.1 -> 1.19.0 with Daylight UI and two profiles (NPO-2). The last logout was on "DPS/Tank"
 -- (Host's copy holds its values: Range Cross switched off there); this login is on "Healer", where
 -- Range Cross was on with Size changed. Healer is judged by its own data: Range Cross on.
 -- "DPS/Tank" isn't used now: nothing is decided for it, and its record survives Daylight UI's

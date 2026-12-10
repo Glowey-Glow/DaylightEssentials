@@ -107,12 +107,12 @@ if G then G.newsSeen = "1.11.0" end
 if _G.DaylightUIInstaller then _G.DaylightUIInstaller:Hide() end
 Guide.News(false)
 Advance(0.5)
-check("after the update the news is 1.18.2", G and G.newsSeen == "1.18.2", G and G.newsSeen)
--- 1.18.2's line: Casts Left for every class with mana, off until turned on (mages as before).
+check("after the update the news is 1.19.0", G and G.newsSeen == "1.19.0", G and G.newsSeen)
+-- 1.19.0's line: Casts Left for every class with mana, off until turned on (mages as before).
 local latest = ns.NEWS and ns.NEWS[1]
 local latestText = latest and table.concat(latest.lines, "\n") or ""
-check("1.18.2 is the newest news", latest and latest.version == "1.18.2", latest and latest.version)
-check("1.18.2 says Casts Left is for every class with mana, off until turned on",
+check("1.19.0 is the newest news", latest and latest.version == "1.19.0", latest and latest.version)
+check("1.19.0 says Casts Left is for every class with mana, off until turned on",
 	latestText:find("Casts Left", 1, true) ~= nil and latestText:find("every class with mana, off until turned on from its page", 1, true) ~= nil, latestText)
 -- 1.18.0's lines: the five new parts, on from the start, Instance Reset Note speaking in group chat.
 local news = ns.NEWS and ns.NEWS[2]
@@ -121,7 +121,7 @@ check("1.18.0 is next", news and news.version == "1.18.0", news and news.version
 for _, part in ipairs({ "Repair Reminder", "Instance Reset Note", "Graphics Presets", "Range Cross", "Marker Keys" }) do
 	check("1.18.0 names " .. part, newsText:find(part, 1, true) ~= nil)
 end
-check("1.18.0 says each is off until turned on (1.18.2)", newsText:find("each off until turned on from its page", 1, true) ~= nil)
+check("1.18.0 says each is off until turned on (1.19.0)", newsText:find("each off until turned on from its page", 1, true) ~= nil)
 check("1.18.0 says Instance Reset Note posts in group chat", newsText:find("posts in party or raid chat", 1, true) ~= nil)
 local ran = Guide.Run(Guide.NEWS_TOUR, false)
 check("What's New starts the tour", ran == true, (function()
@@ -215,7 +215,7 @@ if whatsRow then
 	Advance(1.5)
 end
 
--- 1.18.2: the welcome's list says the five new parts start off, and never calls them on.
+-- 1.19.0: the welcome's list says the five new parts start off, and never calls them on.
 local function shownTexts(root, acc)
 	acc = acc or {}
 	if type(root) ~= "table" then return acc end

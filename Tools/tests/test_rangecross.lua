@@ -6,7 +6,7 @@
 -- hides it out of one. Daylight UI's own repaint of the button on slot 7 (its real paint
 -- dispatch) updates the cross. No target: hidden. Fireball off every bar: hidden, and the page says to put Fireball on a bar. A secret answer is drawn without
 -- comparing (SetVertexColorFromBoolean). EnableActionRangeCheck / EnableSpellRangeCheck are never
--- called. The page passes Daylight UI's validation with every row. Off to start (1.18.2), and
+-- called. The page passes Daylight UI's validation with every row. Off to start (1.19.0), and
 -- the cross's own color and alpha live on a holder inside the body: Daylight UI's fade of the body
 -- (here set to 0.3) is never overwritten by a draw.
 --[==[before
@@ -30,7 +30,7 @@ IsCurrentAction = function() return false end
 IsAutoRepeatAction = function() return false end
 ]==]
 Login() Advance(2)
--- (1.18.2: the parts new in 1.18.0 start off. The test turns its part on, as a player would.)
+-- (1.19.0: the parts new in 1.18.0 start off. The test turns its part on, as a player would.)
 OFF_AT_START = {}
 for _, k in ipairs({ "range" }) do
 	OFF_AT_START[k] = DaylightUI:Get("DaylightEssentials", k .. ".on")
@@ -51,7 +51,7 @@ local mark = body and body.__kids[1]
 local bar = mark and mark.__regions[1]
 local function color() if not bar then return nil end local r, g, b = bar:GetVertexColor() return string.format("%.2f,%.2f,%.2f", r, g, b) end
 local function shown() return f ~= nil and f:IsShown() == true end
-check("off to start (its default, 1.18.2); turned on here", NSOF.DaylightEssentials.defaults.range.on == false
+check("off to start (its default, 1.19.0); turned on here", NSOF.DaylightEssentials.defaults.range.on == false
 	and OFF_AT_START.range == false and D:Get("DaylightEssentials", "range.on") == true)
 check("no target yet: hidden", not shown())
 HAS_TARGET = true RANGE = false

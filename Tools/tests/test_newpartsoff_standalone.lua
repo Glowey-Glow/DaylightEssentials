@@ -1,5 +1,5 @@
 -- luacheck: ignore 111 112 113 121 122 131 142 143 (the game stand-in's globals, set and read here)
--- 1.18.1 -> 1.18.2, last session WITHOUT Daylight UI (from = "standalone"), Daylight UI there
+-- 1.18.1 -> 1.19.0, last session WITHOUT Daylight UI (from = "standalone"), Daylight UI there
 -- now. Host's logout strip (GloweyLib Host.lua Strip) drops every value equal to its default and
 -- then the emptied table, so a part left as it was has no table at all (NPO-1, T1-A):
 --   * Marker Keys: no table, Next World Marker bound to J: on (the player set it up).

@@ -18,7 +18,7 @@ EditMacro = function() MACROS = MACROS + 1 end
 for i, n in ipairs({ "Star", "Circle", "Diamond", "Triangle", "Moon", "Square", "Cross", "Skull" }) do _G["RAID_TARGET_" .. i] = n end
 ]==]
 Login() Advance(2)
--- (1.18.2: the parts new in 1.18.0 start off. The test turns its part on, as a player would.)
+-- (1.19.0: the parts new in 1.18.0 start off. The test turns its part on, as a player would.)
 OFF_AT_START = {}
 for _, k in ipairs({ "markers" }) do
 	OFF_AT_START[k] = DaylightUI:Get("DaylightEssentials", k .. ".on")

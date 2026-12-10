@@ -6,7 +6,7 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.18.2
+## New in 1.19.0
 - **New parts start off:** Repair Reminder, Instance Reset Note, Graphics Presets, Range Cross and Marker Keys are off until turned on from their pages. One already on and used stays on, in every Daylight UI profile, with or without Daylight UI.
 - **Range Cross:** with the spell only on a hidden bar, it updates on a target change and when you start or stop moving; the page says so and names the limit.
 - **Casts Left for every class with mana:** casts left on current mana on each attack, heal, control and defense spell's button, combat totems and the healers' dispels included. Off until turned on from its page; mages keep it on. In cat or bear form the numbers go until a form with mana.
@@ -83,7 +83,7 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 - **Motion:** Fountain, Rise, Fall or Rainfall, set apart for hits, crits and misses, each starting above, below, left or right of the plate (new in 1.5.0); how long they stay, their height, size, and short (1.2K) or full numbers.
 - **See and place it:** a live preview on its page shows a nameplate with numbers coming off it as you change the settings; in Design mode, drag where the numbers start.
 - **Turn Off Daylight UI's Combat Text:** all of Daylight UI's combat text (damage numbers and the scrolling text around you) switches off while it's on, so no hit shows twice, and comes back as it was when it's off.
-- **Only yours and your pet's:** the game gives addons no combat log on Forever, only each hit on a nameplate without who struck it. Alone, that's yours and your pet's; in a group (new in 1.3.1) the nameplate numbers pause and the game's own damage numbers show instead, which are only yours and your pet's. Off to start: turn it on on its page.
+- **Only yours and your pet's:** the game gives addons no combat log on Forever, only each hit on a nameplate without who struck it. Alone, that's yours and your pet's; in a group (new in 1.3.1) the nameplate numbers pause and the game's own damage numbers show instead, which are only yours and your pet's. Off until turned on from its page.
 
 ### XP Bar (new in 1.14.0)
 - **An experience bar with the numbers you level by:** your level and percent on the bar, with the XP from quests ready to turn in and rested XP right after the fill, in Daylight UI's own XP bar colors.
@@ -91,7 +91,7 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 - **Docked under the quest tracker:** as wide as the minimap panel when the tracker hangs under it, following the tracker as it grows and moves, and under RestedXP's guide when that's docked there. Or **Free**, anywhere you move it, with or without its window (Windowless).
 - **Minimal Mode (new in 1.17.0):** just the bar; with the mouse on it, the box opens with the details, no tooltip.
 - **Fades with the UI:** out and back with the quest tracker, by the tracker's fade choices (free, with Daylight UI's XP bar's).
-- **Replace Other XP Bars:** Daylight UI's XP bar (or the game's) steps aside while it shows, and comes back at the level cap, where this one hides. Off to start: turn it on on its page.
+- **Replace Other XP Bars:** Daylight UI's XP bar (or the game's) steps aside while it shows, and comes back at the level cap, where this one hides. Off until turned on from its page.
 
 ### Loot Sparkles (new in 1.15.0)
 - **Quest items keep their sparkle:** the game's own loot sparkle is set again whenever a graphics preset turns it off. **Outline Off Too** turns off the outline round what you point at, so the sparkle always shows (the game draws one or the other).
@@ -105,7 +105,7 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 "Repair: 18%" pulses in the middle of the screen when the most worn item you wear drops to Warn At (25% to start). Never in a fight, at a merchant, while dead or on a flight; Mute in Towns and Inns, a sound and the size are your choice.
 
 ### Instance Reset Note (new in 1.18.0)
-After the group leader resets instances, one party or raid line names them all, plus any that couldn't be reset and why (players inside, someone offline, someone zoning in). Off to start: turn it on on its page.
+After the group leader resets instances, one party or raid line names them all, plus any that couldn't be reset and why (players inside, someone offline, someone zoning in). Off until turned on from its page.
 
 ### Graphics Presets (new in 1.18.0)
 Performance, Balanced or Quality for the game's graphics quality settings, with a Now > Preset table on the page. Nothing changes until **Apply Preset**; **Put Back** restores each setting as it was. Raids and battlegrounds get the next lighter preset. Out of a fight only, no restart. Nameplate, camera and Daylight UI's settings are never touched.

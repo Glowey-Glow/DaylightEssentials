@@ -1,12 +1,12 @@
 -- luacheck: ignore 111 112 113 121 122 131 142 143 (the game stand-in's globals, set and read here)
--- A later session of a 1.18.2 install (no 1.18.x ever: DaylightEssentialsDB.oldParts = false, saved
+-- A later session of a 1.19.0 install (no 1.18.x ever: DaylightEssentialsDB.oldParts = false, saved
 -- by the first). The player bound a Marker Keys key and set Range Cross' Size, both left off: the
 -- bound key is not taken for 1.18.x now, nothing is judged or turned on, nothing said.
 --[==[before
 DaylightUIDB = { version = 2, characters = { ["Tester-"] = { profile = "Healer", install = "installed" } },
 	profileData = { ["Healer"] = { general = {}, positions = {}, modules = { DaylightEssentials = { range = { size = 30 } } } } } }
 DaylightEssentialsSettings = { from = "dui", values = { range = { size = 30 } }, movers = {} }
-DaylightEssentialsDB = { oldParts = false, guide = { welcomed = true, newsSeen = "1.18.2" } }
+DaylightEssentialsDB = { oldParts = false, guide = { welcomed = true, newsSeen = "1.19.0" } }
 GetBindingKey = function(action)
 	if action == "TOGGLEGAMEMENU" then return "ESCAPE" end
 	if action == "CLICK DaylightEssentialsMarkerNext:LeftButton" then return "J" end

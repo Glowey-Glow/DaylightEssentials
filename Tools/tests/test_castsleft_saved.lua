@@ -1,6 +1,6 @@
 -- class: PRIEST
 -- luacheck: ignore 111 112 113 121 122 131 142 143 (the game stand-in's globals, set and read here)
--- A choice already saved is never changed by 1.18.2, and the two switches don't cross. A priest on
+-- A choice already saved is never changed by 1.19.0, and the two switches don't cross. A priest on
 -- a Daylight UI profile a mage shares, where the mage switched Casts Left off (castsLeft.enabled =
 -- false saved): the priest's own switch (castsLeft.on) is at its default, off; no number shows; the
 -- mage's saved off is still there. The priest turns it on: numbers show, and the mage's off is still
@@ -13,7 +13,7 @@ DaylightUIDB = { version = 2, characters = { ["Tester-"] = { profile = "Shared",
 		} } },
 	} }
 DaylightEssentialsSettings = { from = "dui", values = {}, movers = {} }
-DaylightEssentialsDB = { oldParts = true, guide = { welcomed = true, newsSeen = "1.18.2" } }
+DaylightEssentialsDB = { oldParts = true, guide = { welcomed = true, newsSeen = "1.19.0" } }
 ]==]
 Enum.PowerType = { Mana = 0 }
 Enum.LuaCurveType = { Linear = 0, Step = 1 }

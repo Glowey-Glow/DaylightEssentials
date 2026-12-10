@@ -103,10 +103,10 @@ ns.WhatsNewTour = TOUR   -- (for Tools/tests/test_whatsnew.lua)
 
 -- What changed, newest first: shown once after an update ("What's New" in the options shows them
 -- again).
--- (A class without mana never sees Casts Left: no 1.18.2 entry, and no mention in 1.17.0's.)
+-- (A class without mana never sees Casts Left: no 1.19.0 entry, and no mention in 1.17.0's.)
 local noMana = ns.HasMana() == false
 local NEWS = {
-	{ version = "1.18.2", lines = {
+	{ version = "1.19.0", lines = {
 		L["%s for every class with mana, off until turned on from its page (mages: on as before)."]:format(Pop(L["Casts Left"])),
 	} },
 	-- (No tour: each new part shows on its own page, with a live preview where it has a window.)

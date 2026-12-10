@@ -12,7 +12,7 @@ DaylightUIDB = { version = 2, characters = { ["Tester-"] = { profile = "Shared",
 		} } },
 	} }
 DaylightEssentialsSettings = { from = "dui", values = {}, movers = {} }
-DaylightEssentialsDB = { oldParts = true, guide = { welcomed = true, newsSeen = "1.18.2" } }
+DaylightEssentialsDB = { oldParts = true, guide = { welcomed = true, newsSeen = "1.19.0" } }
 ]==]
 Enum.PowerType = { Mana = 0 }
 Enum.LuaCurveType = { Linear = 0, Step = 1 }

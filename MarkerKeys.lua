@@ -30,7 +30,7 @@ local G = ns.Reader(KEY)
 local P = ns.Part({ key = KEY, label = L["Marker Keys"] })
 
 local STEPS = 8
--- 1.18.2: "on" is the switch (new parts start off); "enabled" was the 1.18.0-1.18.1 switch, kept at
+-- 1.19.0: "on" is the switch (new parts start off); "enabled" was the 1.18.0-1.18.1 switch, kept at
 -- its old default with no row, only as the record Options.lua NewPartsOff reads.
 P.defaults = { on = false, enabled = true, focusMark = "8" }
 -- (The game's order: Blue, Green, Purple, Red, Yellow, Orange, Silver, White; WORLD_MARKER1-8.)

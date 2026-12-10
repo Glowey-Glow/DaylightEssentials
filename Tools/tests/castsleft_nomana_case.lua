@@ -3,7 +3,7 @@
 -- test_castsleft_<class>.lua files (their "-- class:" line), not by itself (no test_ prefix).
 -- The player never meets it: no page in Daylight UI's options (nor any castsLeft row on another
 -- page, so no Main Spell picker), no unlock-mode line, no window, no number on a bar button even
--- with a tracked spell on it and the saved switches on; the welcome, What's New (no 1.18.2 note,
+-- with a tracked spell on it and the saved switches on; the welcome, What's New (no 1.19.0 note,
 -- no mention in 1.17.0's) and the tour's Window Position point never name it.
 local ns = NSOF.DaylightEssentials
 local _, CLASS = UnitClass("player")
@@ -60,7 +60,7 @@ for _, l in ipairs(ns.WelcomeTakes and ns.WelcomeTakes() or {}) do text[#text + 
 check("the welcome never names Casts Left", ns.WelcomeTakes and not table.concat(text, "\n"):find("Casts Left", 1, true))
 text = {}
 for _, n in ipairs(ns.NEWS) do for _, l in ipairs(n.lines or {}) do text[#text + 1] = l end end
-check("What's New: no 1.18.2 note", ns.NEWS[1].version ~= "1.18.2", ns.NEWS[1].version)
+check("What's New: no 1.19.0 note", ns.NEWS[1].version ~= "1.19.0", ns.NEWS[1].version)
 check("What's New never names Casts Left", not table.concat(text, "\n"):find("Casts Left", 1, true))
 local key = ns.WhatsNewTour.steps[2].key
 if type(key) == "function" then key = key() end
