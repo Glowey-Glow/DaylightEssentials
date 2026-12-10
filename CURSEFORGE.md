@@ -7,8 +7,8 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 ---
 
 ## New in 1.18.2
-- **New parts start off:** Repair Reminder, Instance Reset Note, Graphics Presets, Range Cross and Marker Keys are off until turned on on their pages. One already on and used stays on, in every Daylight UI profile, with or without Daylight UI.
-- **Range Cross:** with the spell only on a hidden bar, it updates when you start or stop moving, and the page says so.
+- **New parts start off:** Repair Reminder, Instance Reset Note, Graphics Presets, Range Cross and Marker Keys are off until turned on from their pages. One already on and used stays on, in every Daylight UI profile, with or without Daylight UI.
+- **Range Cross:** with the spell only on a hidden bar, it updates on a target change and when you start or stop moving; the page says so and names the limit.
 
 ---
 

@@ -217,10 +217,14 @@ function P.Find()
 	watched = nil
 end
 
+-- Whether the watched spell is on a shown button (or nothing is watched): the page's two lines on
+-- a hidden bar's limit are hidden then.
+local function NotHiddenOnly() return not (watched and hiddenOnly) end
+
 -- What the page says about the slot: watched, or what to put on a bar.
 function P.Status()
 	if watched and hiddenOnly then
-		return L["Watching %s on a hidden bar: updates on target change or stop."]:format(ns.Pop(watched))
+		return L["Watching %s on a hidden bar."]:format(ns.Pop(watched))
 	elseif watched then
 		return L["Watching %s (action slot %d)."]:format(ns.Pop(watched), slotList[1] or 0)
 	end
@@ -479,6 +483,9 @@ P.page = { id = KEY, label = L["Range Cross"],
 			{ type = "toggle", key = KEY .. ".on", label = L["On"] },
 			spellRow,
 			{ type = "text", label = function() return P.Status() end },
+			-- (The limit of a spell on a hidden bar alone: only while it is.)
+			{ type = "text", label = L["Updates on target change and when starting or stopping moving."], hidden = NotHiddenOnly },
+			{ type = "text", label = L["A target moving while the player stands still isn't followed."], hidden = NotHiddenOnly },
 			{ type = "toggle", key = KEY .. ".hideInRange", label = L["Hide While in Range"], disabled = Off },
 			{ type = "toggle", key = KEY .. ".combatOnly", label = L["Only in a Fight"], disabled = Off },
 		} },

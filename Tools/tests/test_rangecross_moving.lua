@@ -48,18 +48,34 @@ local function movingOn() return reg("PLAYER_STARTED_MOVING") and reg("PLAYER_ST
 local function movingOff() return not reg("PLAYER_STARTED_MOVING") and not reg("PLAYER_STOPPED_MOVING") end
 local P
 for _, part in ipairs(NSOF.DaylightEssentials.parts) do if part.key == "range" then P = part end end
+-- (The two limit lines' rows on the page: shown or hidden, by the row's own hidden().)
+local function Limits()
+	local got = {}
+	for _, g in ipairs(P.page.groups) do
+		for _, item in ipairs(g.items) do
+			if item.type == "text" and (item.label == "Updates on target change and when starting or stopping moving."
+				or item.label == "A target moving while the player stands still isn't followed.") then
+				got[#got + 1] = (item.hidden and item.hidden()) and "hidden" or "shown"
+			end
+		end
+	end
+	return table.concat(got, ",")
+end
 
 D:Set("DaylightEssentials", "range.on", true) Advance(0.5)
 HAS_TARGET = true
 Fire("PLAYER_TARGET_CHANGED") Advance(0.1)
 check("shown slot 1: watched, plain status", P.Status():find("action slot 1)", 1, true) ~= nil, P.Status())
+check("... no limit lines", Limits() == "hidden,hidden", Limits())
 check("... the movement events are not registered", movingOff())
 
 -- Wrath moves to slot 25 only: no shown button holds it.
 ACTIONS = { [25] = 5176 }
 Fire("ACTIONBAR_SLOT_CHANGED", 1) Advance(0.5)
 check("hidden slot 25 alone: the page names the hidden bar",
-	P.Status():find("on a hidden bar: updates on target change or stop.", 1, true) ~= nil, P.Status())
+	P.Status():find("on a hidden bar.", 1, true) ~= nil, P.Status())
+check("... and shows both limit lines (start or stop moving; a target moving while standing isn't followed)",
+	Limits() == "shown,shown", Limits())
 check("... with a target, both movement events registered", movingOn())
 RANGE = false Fire("PLAYER_TARGET_CHANGED") Advance(0.1)
 check("... out of range: red", shown() and color() == "1.00,0.25,0.25", color())
@@ -85,6 +101,7 @@ ACTIONS = { [3] = 5176 }
 Fire("ACTIONBAR_SLOT_CHANGED", 25) Advance(0.5)
 check("back on shown slot 3: unregistered", movingOff())
 check("... plain status", P.Status():find("action slot 3)", 1, true) ~= nil, P.Status())
+check("... no limit lines", Limits() == "hidden,hidden", Limits())
 
 local errs = {} for i = 1, #ERRORS do errs[#errs + 1] = ERRORS[i]:sub(1, 400) end
 return table.concat(out, "\n") .. string.format("\n%s: %d checks, %d failed%s\nother errors: %d\n%s",

@@ -97,7 +97,8 @@ local PAGES = {
 	{ "instanceReset", { "On" } },
 	{ "graphics", { "On", "Preset", "Raids and Battlegrounds Too", "Apply Preset", "Put Back Graphics",
 		"Takes effect at once, no restart.", "Setting: now > Balanced" }, grayed = { ["Put Back Graphics"] = true } },
-	{ "range", { "On", "Range Spell", "Watching Fireball on a hidden bar: updates on target change or stop.", "Hide While in Range", "Only in a Fight",
+	{ "range", { "On", "Range Spell", "Watching Fireball on a hidden bar.",
+		"Updates on target change and when starting or stopping moving.", "A target moving while the player stands still isn't followed.", "Hide While in Range", "Only in a Fight",
 		"Shape", "Size", "In Range", "Out of Range", "Window Position" } },
 }
 local win

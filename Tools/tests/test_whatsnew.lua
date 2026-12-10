@@ -113,7 +113,7 @@ check("1.18.0 is the newest news", news and news.version == "1.18.0", news and n
 for _, part in ipairs({ "Repair Reminder", "Instance Reset Note", "Graphics Presets", "Range Cross", "Marker Keys" }) do
 	check("1.18.0 names " .. part, newsText:find(part, 1, true) ~= nil)
 end
-check("1.18.0 says each is off until turned on (1.18.2)", newsText:find("each off until turned on on its page", 1, true) ~= nil)
+check("1.18.0 says each is off until turned on (1.18.2)", newsText:find("each off until turned on from its page", 1, true) ~= nil)
 check("1.18.0 says Instance Reset Note posts in group chat", newsText:find("posts in party or raid chat", 1, true) ~= nil)
 local ran = Guide.Run(Guide.NEWS_TOUR, false)
 check("What's New starts the tour", ran == true, (function()
@@ -223,7 +223,7 @@ local welcome = ""
 for _, t in ipairs(shownTexts(UIParent)) do if t:find("Off from the start", 1, true) or t:find("On from the start", 1, true) then welcome = t end end
 check("welcome shown with its list", welcome ~= "", welcome)
 check("welcome: the five new parts listed as off from the start",
-	welcome:find("Off from the start, each turned on on its page: Repair Reminder, Instance Reset Note, Graphics Presets, Range Cross, Marker Keys.", 1, true) ~= nil, welcome)
+	welcome:find("Off from the start, each turned on from its page: Repair Reminder, Instance Reset Note, Graphics Presets, Range Cross, Marker Keys.", 1, true) ~= nil, welcome)
 check("welcome: none of them said to be on from the start", not welcome:find("Also on from the start", 1, true)
 	and not (welcome:match("On from the start:[^\n]*") or ""):find("Range Cross", 1, true), welcome)
 Guide.Close()
