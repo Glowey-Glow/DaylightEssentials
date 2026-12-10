@@ -362,7 +362,7 @@ return table.concat(out, "\n"), fails
 
 # A class without mana (warrior, rogue): no Casts Left at all without Daylight UI: no page in Host's
 # list (/glowey), opening it by id lands elsewhere, no Casts Left in the welcome, the 1.17.0 note or
-# the tour, no 1.19.0 note, no unlock-mode line, no window.
+# the tour, 1.19.0 only a hidden entry with no lines, no unlock-mode line, no window.
 NOMANA_CHECK = r"""
 local ADDON = "DaylightEssentials"
 local out, fails = {}, 0
@@ -386,7 +386,8 @@ check(CLASS .. " standalone: asking for it opens another page", S.page ~= ADDON 
 local text = {}
 for _, n in ipairs(ns.NEWS or {}) do for _, l in ipairs(n.lines or {}) do text[#text + 1] = l end end
 local news = table.concat(text, "\n")
-check(CLASS .. " standalone: no 1.19.0 note", ns.NEWS[1] and ns.NEWS[1].version ~= "1.19.0", ns.NEWS[1] and ns.NEWS[1].version)
+check(CLASS .. " standalone: 1.19.0 only a hidden entry, no lines", ns.NEWS[1] and ns.NEWS[1].version == "1.19.0"
+	and ns.NEWS[1].hidden == true and #(ns.NEWS[1].lines or {}) == 0, ns.NEWS[1] and ns.NEWS[1].version)
 check(CLASS .. " standalone: What's New never names Casts Left", not news:find("Casts Left", 1, true))
 local key = ns.WhatsNewTour.steps[2].key
 if type(key) == "function" then key = key() end

@@ -1,8 +1,9 @@
 -- sessions: WARRIOR,MAGE,WARRIOR,PRIEST,WARRIOR,MAGE
 -- luacheck: ignore 111 112 113 (the game stand-in's globals)
 -- What's New on one account with characters with and without mana (DaylightEssentialsDB is
--- account-wide). A class without mana has no 1.19.0 entry (Casts Left only), so its newest is 1.18.0;
--- the 1.19.0 read on a mage must survive a warrior's login, or the next mage sees it again. Each
+-- account-wide). A class without mana's 1.19.0 entry (Casts Left only) is hidden, so its newest shown
+-- is 1.18.0 and What's New never marks 1.19.0 read for it; the 1.19.0 read on a mage must survive a
+-- warrior's login, or the next mage sees it again. Each
 -- session is a fresh game whose saved variables are the ones the session before left at logout
 -- (run.py run, "-- sessions:"). Start: a player from 1.18.0 who read its What's New.
 --   1 WARRIOR  no card; 1.18.0 stays read

@@ -3,8 +3,9 @@
 -- test_castsleft_<class>.lua files (their "-- class:" line), not by itself (no test_ prefix).
 -- The player never meets it: no page in Daylight UI's options (nor any castsLeft row on another
 -- page, so no Main Spell picker), no unlock-mode line, no window, no number on a bar button even
--- with a tracked spell on it and the saved switches on; the welcome, What's New (no 1.19.0 note,
--- no mention in 1.17.0's) and the tour's Window Position point never name it.
+-- with a tracked spell on it and the saved switches on; the welcome, What's New (1.19.0 only a
+-- hidden entry with no lines, no mention in 1.17.0's) and the tour's Window Position point never
+-- name it.
 local ns = NSOF.DaylightEssentials
 local _, CLASS = UnitClass("player")
 ACTIONS = { [1] = 116 }   -- (a mage's Frostbolt, tracked, on a bar)
@@ -60,7 +61,12 @@ for _, l in ipairs(ns.WelcomeTakes and ns.WelcomeTakes() or {}) do text[#text + 
 check("the welcome never names Casts Left", ns.WelcomeTakes and not table.concat(text, "\n"):find("Casts Left", 1, true))
 text = {}
 for _, n in ipairs(ns.NEWS) do for _, l in ipairs(n.lines or {}) do text[#text + 1] = l end end
-check("What's New: no 1.19.0 note", ns.NEWS[1].version ~= "1.19.0", ns.NEWS[1].version)
+for _, n in ipairs(ns.NEWS) do
+	if n.version == "1.19.0" then
+		check("What's New: 1.19.0 only a hidden entry, no lines", n.hidden == true and #(n.lines or {}) == 0, #(n.lines or {}))
+	end
+end
+check("What's New: the first shown entry is 1.18.0", ns.NEWS[1].hidden == true and ns.NEWS[2].version == "1.18.0", ns.NEWS[2] and ns.NEWS[2].version)
 check("What's New never names Casts Left", not table.concat(text, "\n"):find("Casts Left", 1, true))
 local key = ns.WhatsNewTour.steps[2].key
 if type(key) == "function" then key = key() end

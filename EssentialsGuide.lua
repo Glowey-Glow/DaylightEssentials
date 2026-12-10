@@ -103,10 +103,11 @@ ns.WhatsNewTour = TOUR   -- (for Tools/tests/test_whatsnew.lua)
 
 -- What changed, newest first: shown once after an update ("What's New" in the options shows them
 -- again).
--- (A class without mana never sees Casts Left: no 1.19.0 entry, and no mention in 1.17.0's.)
+-- (A class without mana never sees Casts Left: its 1.19.0 entry is a hidden placeholder, below, and
+-- 1.17.0's doesn't name it.)
 local noMana = ns.HasMana() == false
 local NEWS = {
-	{ version = "1.19.0", lines = {
+	noMana and { version = "1.19.0", hidden = true, lines = {} } or { version = "1.19.0", lines = {
 		L["%s for every class with mana, off until turned on from its page (mages: on as before)."]:format(Pop(L["Casts Left"])),
 	} },
 	-- (No tour: each new part shows on its own page, with a live preview where it has a window.)
@@ -135,13 +136,19 @@ local NEWS = {
 		L["Quick Loot (off by default): takes everything as the loot window opens."],
 	} },
 }
-if noMana then table.remove(NEWS, 1) end
 ns.NEWS = NEWS   -- (for Tools/tests/test_whatsnew.lua)
 
--- The newest What's New read is never moved back. DaylightEssentialsDB is account-wide and a class
--- without mana's newest entry is 1.18.0, while GloweyLib's Guide.News marks NEWS[1] read even when
--- the saved one is newer (Guide.lua :1560-1563): a warrior's login turned a mage's 1.19.0 back into
--- 1.18.0, and the next mage login showed the 1.19.0 card again (Tools/tests/test_whatsnew_alts.lua).
+-- Hidden entries (a class without mana's 1.19.0) and the account-wide newest read.
+-- DaylightEssentialsDB is account-wide. GloweyLib's welcome (Answered, Guide.lua :1414-1418) saves
+-- NEWS[1]'s version as read; with no 1.19.0 entry a warrior answering the welcome of a new install
+-- saved 1.18.0, and the account's first mage got the 1.19.0 card written for players updating
+-- (Tools/tests/test_whatsnew_fresh.lua). So the entry stays in the list, hidden: the welcome saves
+-- 1.19.0, and Guide.News below takes every hidden entry out for its call, so no card and no Help
+-- heading shows one. Guide.News never marks a hidden version read itself: a warrior updating from
+-- 1.17 reads 1.18.0, and a priest on the account still gets the 1.19.0 card after.
+-- The newest read is never moved back either: Guide.News marks its newest entry read even when the
+-- saved one is newer (Guide.lua :1560-1563), so a warrior's login turned a mage's 1.19.0 back into
+-- 1.18.0 and the next mage login showed the 1.19.0 card again (Tools/tests/test_whatsnew_alts.lua).
 -- (Guide is this addon's own copy: Guide.lua makes one per plugin; Greet and Help call it by field.)
 local function Newer(a, b)
 	if type(a) ~= "string" or type(b) ~= "string" then return false end
@@ -161,8 +168,14 @@ if type(News) == "function" then
 		local db = _G.DaylightEssentialsDB
 		local g = type(db) == "table" and type(db.guide) == "table" and db.guide
 		local was = g and g.newsSeen
-		local r = News(all)
+		local hidden = {}
+		for i = #NEWS, 1, -1 do
+			if NEWS[i].hidden then table.insert(hidden, 1, { i, table.remove(NEWS, i) }) end
+		end
+		local ok, r = pcall(News, all)
+		for _, h in ipairs(hidden) do table.insert(NEWS, h[1], h[2]) end
 		if g and Newer(was, g.newsSeen) then g.newsSeen = was end
+		if not ok then geterrorhandler()(r) return end
 		return r
 	end
 end
