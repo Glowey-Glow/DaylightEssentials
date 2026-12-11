@@ -512,7 +512,9 @@ local function Overlay(i)
 	o = CreateFrame("Button", "DaylightEssentialsEnemyNearbyButton" .. i, UIParent, "SecureActionButtonTemplate")
 	-- Both: the template itself acts on the one the game's "cast on key down" choice says.
 	o:RegisterForClicks("AnyUp", "AnyDown")
-	o:SetAttribute("type1", "macro")
+	-- "*": the left click whatever is held with it ("type1" alone is the one with nothing held, so
+	-- Shift+click, or a key like Shift+T on the top name, would do nothing).
+	o:SetAttribute("*type1", "macro")
 	local hl = o:CreateTexture(nil, "HIGHLIGHT")
 	hl:SetAllPoints()
 	hl:SetColorTexture(1, 1, 1, 0.08)
@@ -525,8 +527,10 @@ local function Overlay(i)
 end
 
 -- Lays the secure buttons over the rows listed now. Out of a fight only; in one, it waits.
-local function PlaceOverlays()
-	if InCombatLockdown() then
+-- entering: called from PLAYER_REGEN_DISABLED, the last moment they can change, even if
+-- InCombatLockdown already says yes.
+local function PlaceOverlays(entering)
+	if InCombatLockdown() and not entering then
 		Pending()
 		return
 	end
@@ -548,7 +552,7 @@ local function PlaceOverlays()
 		o:ClearAllPoints()
 		o:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l * s, t * s)
 		o:SetSize(row:GetWidth() * s, row:GetHeight() * s)
-		o:SetAttribute("macrotext1", "/targetexact " .. e.name)
+		o:SetAttribute("*macrotext1", "/targetexact " .. e.name)
 		o.key = e.key
 		o:Show()
 	end
@@ -556,10 +560,10 @@ local function PlaceOverlays()
 		overlays[i]:Hide()
 		overlays[i].key = nil
 		-- (Its key, Target the Top Name, reaches a hidden button too: it targets nobody now.)
-		overlays[i]:SetAttribute("macrotext1", "")
+		overlays[i]:SetAttribute("*macrotext1", "")
 	end
 	-- Choosing with a controller (Choose.lua): these n rows are its stops.
-	if chooser then chooser.Sync(n, overlays) end
+	if chooser then chooser.Sync(n, overlays, entering) end
 end
 
 local placeQueued = false
@@ -822,8 +826,11 @@ local function OnEvent(_, event, unit)
 		version = version + 1
 		Tidy()
 		Paint(true)
-	elseif event == "PLAYER_REGEN_DISABLED" then -- luacheck: ignore 542
-		-- Nothing to do: the list holds its order from here on.
+	elseif event == "PLAYER_REGEN_DISABLED" then
+		-- The list holds its order from here on. A name seen a moment ago may still wait for its
+		-- button (PaintSoon, PlaceSoon): laid now, or every row would target the one above or below.
+		Paint()
+		PlaceOverlays(true)
 	elseif event == "UI_SCALE_CHANGED" or event == "DISPLAY_SIZE_CHANGED" then
 		PlaceSoon()
 	else

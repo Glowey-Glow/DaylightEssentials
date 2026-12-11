@@ -25,20 +25,21 @@ local function read(name)
 	return s
 end
 
-local VERSION = "1.19.0"
+local VERSION = "1.19.0"   -- the newest What's New entry
+local DOCS = "1.19.1"      -- the release (fixes only: no What's New entry of its own)
 local changelog, curse = read("CHANGELOG.md"), read("CURSEFORGE.md")
 
 local top = changelog:match("\n## ([%d%.]+)")
-check("CHANGELOG's newest section is " .. VERSION, top == VERSION, top)
+check("CHANGELOG's newest section is " .. DOCS, top == DOCS, top)
 local newIn, count = nil, 0
 for v in curse:gmatch("\n## New in ([%d%.]+)") do
 	newIn = newIn or v
 	count = count + 1
 end
 check("CURSEFORGE.md has one New in section", count == 1, count)
-check("CURSEFORGE.md's New in is " .. VERSION, newIn == VERSION, newIn)
+check("CURSEFORGE.md's New in is " .. DOCS, newIn == DOCS, newIn)
 local firstNew = curse:match("\n## New in [%d%.]+\r?\n%- %*%*([^:*]+):%*%*")
-check("CURSEFORGE.md's New in leads with Casts Left", firstNew == "Casts Left for every class with mana", firstNew)
+check("CURSEFORGE.md's New in leads with the Enemy Nearby fix", firstNew == "Enemy Nearby", firstNew)
 check("What's New's newest entry is " .. VERSION, ns.NEWS[1] and ns.NEWS[1].version == VERSION, ns.NEWS[1] and ns.NEWS[1].version)
 check("What's New's next entry is 1.18.0", ns.NEWS[2] and ns.NEWS[2].version == "1.18.0", ns.NEWS[2] and ns.NEWS[2].version)
 for _, pair in ipairs({ { "CHANGELOG.md", changelog }, { "CURSEFORGE.md", curse } }) do

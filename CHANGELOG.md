@@ -1,5 +1,10 @@
 # Glowey's Essentials
 
+## 1.19.1
+- Fixed: Enemy Nearby: when a fight started just as a new name appeared, clicking a name could target the player on another row for the whole fight, and the new name could not be clicked.
+- Fixed: Enemy Nearby: clicking a name with Shift, Ctrl or Alt held now targets, and so does Target the Top Name on a key like Shift+T.
+- Fixed: Buff Manners: clicking a row with Shift, Ctrl or Alt held now gives the buff or thanks, and so does its key when bound to something like Shift+B.
+
 ## 1.19.0
 - Casts Left: every class with mana, off until turned on from its page (mages: on as before). Attacks, heals, crowd control, defense, combat totems and the healers' dispels; Main Spell lists the class's own spells. In cat or bear form the numbers hide until a form with mana. Warriors and rogues don't see the page.
 - The five parts new in 1.18.0 (Repair Reminder, Instance Reset Note, Graphics Presets, Range Cross, Marker Keys) now start off: turn each on from its page. A part that was on and used stays on: a setting of its own changed, a Marker Keys key bound, or a graphics preset applied and not put back. A part switched off stays off. A part that was on and never used goes off, and one chat line names it. With or without Daylight UI; each Daylight UI profile is checked the first time it's used with 1.19.0, once Daylight UI's setup window is closed; a part switched on or off before then stays as set. A new install or a player coming from 1.17 starts with all five off, and no chat line.

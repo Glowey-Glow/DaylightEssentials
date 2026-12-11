@@ -454,8 +454,8 @@ function Choose.New(spec)
 		end
 	end
 
-	function c.Off()
-		if InCombatLockdown() then return end
+	function c.Off(entering)
+		if InCombatLockdown() and not entering then return end
 		btn:SetAttribute("on", 0)
 		btn:SetAttribute("menu", 0)
 		ClearOverrideBindings(btn)
@@ -472,8 +472,9 @@ function Choose.New(spec)
 
 	-- The rows with a secure button now: n of them, buttons[i] each one's. Out of a fight only
 	-- (the list calls it again once the fight is over). The ring follows the same row's player.
-	function c.Sync(n, buttons)
-		if InCombatLockdown() then return end
+	-- entering: from PLAYER_REGEN_DISABLED, the last moment it can change.
+	function c.Sync(n, buttons, entering)
+		if InCombatLockdown() and not entering then return end
 		for i = 1, n do
 			local b = buttons[i]
 			if b and c.buttons[i] ~= b then
@@ -483,7 +484,7 @@ function Choose.New(spec)
 		end
 		btn:SetAttribute("n", n)
 		if btn:GetAttribute("on") ~= 1 then return end
-		if n < 1 then return c.Off() end
+		if n < 1 then return c.Off(entering) end
 		local pick = math.min(c.pick, n)
 		if c.who and spec.who then
 			for i = 1, n do

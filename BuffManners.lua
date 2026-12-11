@@ -1316,7 +1316,7 @@ local function PlaceButton()
 			local m = o.blank and "" or Macro(o)
 			if m ~= macroText[i] then
 				macroText[i] = m
-				b:SetAttribute("macrotext1", m)
+				b:SetAttribute("*macrotext1", m)
 			end
 			if not b:IsShown() then b:Show() end
 		elseif b:IsShown() then
@@ -2054,7 +2054,8 @@ local function Build()
 		b:SetSize(W, H)
 		-- Both: the template itself acts on the one the game's "cast on key down" choice says.
 		b:RegisterForClicks("AnyUp", "AnyDown")
-		b:SetAttribute("type1", "macro")
+		-- "*": the left click whatever is held with it (Shift+click, or a key like Shift+B).
+		b:SetAttribute("*type1", "macro")
 		local hl = b:CreateTexture(nil, "HIGHLIGHT")
 		hl:SetAllPoints()
 		hl:SetColorTexture(1, 1, 1, 0.08)
