@@ -5,7 +5,7 @@
 - The five parts new in 1.18.0 (Repair Reminder, Instance Reset Note, Graphics Presets, Range Cross, Marker Keys) now start off: turn each on from its page. A part that was on and used stays on: a setting of its own changed, a Marker Keys key bound, or a graphics preset applied and not put back. A part switched off stays off. A part that was on and never used goes off, and one chat line names it. With or without Daylight UI; each Daylight UI profile is checked the first time it's used with 1.19.0, once Daylight UI's setup window is closed; a part switched on or off before then stays as set. A new install or a player coming from 1.17 starts with all five off, and no chat line.
 - Range Cross: with the spell only on a hidden bar, the cross now updates when the player starts or stops moving, as well as on a target change. The page says so, and names the limit: a target moving while the player stands still isn't followed. Showing or hiding the bar that holds the spell is noticed at once.
 - What's New for 1.18.0 and the welcome now say the five parts start off.
-- Buff Manners: Thorns (Druids) has All besides Off and Tanks: a reminder for everyone, you included, when playing solo or in a group with no tank.
+- Buff Manners: Thorns (Druids) has All besides Off and Tanks: a reminder for everyone, and for you with Rebuff Me When Missing or Low on.
 - Shared code: GloweyLib v1.4.0.
 
 ## 1.18.1

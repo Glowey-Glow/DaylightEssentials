@@ -551,7 +551,7 @@ P.page = { id = KEY, label = L["Buff Manners"],
 			{ type = "dropdown", key = KEY .. ".thorns", label = ns.GameTagged("Thorns (Druids)", 467, "DRUID"),
 			  values = { all = L["All"], tanks = L["Tanks"], off = L["Off"] },
 			  order = { "off", "tanks", "all" },
-			  desc = L["Tanks: players with the tank role. All: everyone, you included (solo or no tank)."] },
+			  desc = L["Tanks: players with the tank role. All: everyone, you too with Rebuff Me."] },
 			{ type = "dropdown", key = KEY .. ".blessing", label = ns.GameTagged("Blessing (Paladins)", L["Blessing"], "PALADIN"),
 			  values = { kings = L["Kings First"], class = L["Wisdom or Might"] },
 			  desc = L["Never over one you already cast on them."],
@@ -760,8 +760,8 @@ end
 local function Wants(b, unit)
 	local who = b.who
 	if who == "all" then return true end
-	-- (Thorns set to All, owner 2026-12-10: everyone, you included, for solo play and groups with
-	-- no tank.)
+	-- (Thorns set to All, owner 2026-12-10: everyone. The player only through Rebuff Me: SelfDue
+	-- asks this for "player"; Candidate never offers the player.)
 	if b.setting == "thorns" and G("thorns") == "all" then return true end
 	local c = UnitClassOf(unit)
 	if who == "mana" then return c ~= nil and MANA[c] == true end

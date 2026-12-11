@@ -1,8 +1,10 @@
 -- class: DRUID
 -- luacheck: ignore 111 112 113 121 122 131 142 143 (the game stand-in's globals, set and read here)
 -- Buff Manners' Thorns (Druids) choice (owner, 2026-12-10): Off, Tanks, All. All reminds for
--- everyone, you included, for solo play and a group with no tank; Tanks only players with the tank
--- role (UnitGroupRolesAssigned); Off none. The dropdown lists the three in that order.
+-- everyone, in a group or not; the player only through Rebuff Me (SelfDue: off with selfTopUp off;
+-- Candidate never offers the player). Tanks only players with the tank role
+-- (UnitGroupRolesAssigned); Off none. The dropdown lists the three in that order, and its line says
+-- the fact (no "solo or no tank": All is not a condition).
 local ROLES = { party1 = "TANK", party2 = "DAMAGER" }
 UnitGroupRolesAssigned = function(unit) return ROLES[unit] or "NONE" end
 Login() Advance(2)
@@ -28,6 +30,8 @@ end
 check("the Thorns (Druids) row is on the page", row ~= nil)
 check("its choices: Off, Tanks, All", row and table.concat(row.order or {}, ",") == "off,tanks,all"
 	and row.values.all ~= nil, row and table.concat(row.order or {}, ","))
+check("its line: the fact, you through Rebuff Me", row and row.desc == "Tanks: players with the tank role. All: everyone, you too with Rebuff Me.",
+	row and row.desc)
 
 local BM
 for _, p in ipairs(ns.parts) do if p.key == "buffManners" then BM = p end end
