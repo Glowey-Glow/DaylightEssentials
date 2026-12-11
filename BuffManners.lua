@@ -549,8 +549,9 @@ P.page = { id = KEY, label = L["Buff Manners"],
 			{ type = "toggle", key = KEY .. ".priestSpirit", label = ns.GameTagged("Divine Spirit (Priests)", 14752, "PRIEST") },
 			{ type = "toggle", key = KEY .. ".priestShadow", label = ns.GameTagged("Shadow Protection (Priests)", 976, "PRIEST") },
 			{ type = "dropdown", key = KEY .. ".thorns", label = ns.GameTagged("Thorns (Druids)", 467, "DRUID"),
-			  values = { tanks = L["Tanks"], off = L["Off"] },
-			  desc = L["Tanks: players with the tank role."] },
+			  values = { all = L["All"], tanks = L["Tanks"], off = L["Off"] },
+			  order = { "off", "tanks", "all" },
+			  desc = L["Tanks: players with the tank role. All: everyone, you included (solo or no tank)."] },
 			{ type = "dropdown", key = KEY .. ".blessing", label = ns.GameTagged("Blessing (Paladins)", L["Blessing"], "PALADIN"),
 			  values = { kings = L["Kings First"], class = L["Wisdom or Might"] },
 			  desc = L["Never over one you already cast on them."],
@@ -759,6 +760,9 @@ end
 local function Wants(b, unit)
 	local who = b.who
 	if who == "all" then return true end
+	-- (Thorns set to All, owner 2026-12-10: everyone, you included, for solo play and groups with
+	-- no tank.)
+	if b.setting == "thorns" and G("thorns") == "all" then return true end
 	local c = UnitClassOf(unit)
 	if who == "mana" then return c ~= nil and MANA[c] == true end
 	if who == "physical" then return c ~= nil and PHYSICAL[c] == true end
@@ -779,13 +783,18 @@ end
 -- Whether a buff's own switch lets it be offered now (a warlock's breath only while swimming).
 local function Switched(b)
 	if b.setting == "thorns" then
-		if G("thorns") ~= "tanks" then return false end
+		local t = G("thorns")
+		if t ~= "tanks" and t ~= "all" then return false end
 	elseif b.setting and G(b.setting) ~= true then
 		return false
 	end
 	if b.swim and not (IsSwimming and IsSwimming()) then return false end
 	return true
 end
+
+-- (Tests: whether a buff is offered now and to whom.)
+P.Wants, P.Switched = Wants, Switched
+P.ThornsEntry = BUFFS.DRUID[2]
 
 -- The buff of yours this player is missing (an entry of BUFFS), or nil.
 local function Pick(unit, buffs)
