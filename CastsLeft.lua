@@ -2,7 +2,8 @@
 -- ChrClassesXPowerTypes PowerType 0 on build 1.60.1.71346; warriors and rogues have none), how many
 -- more times your mana lets you cast each of your attack, heal, control and defense spells, as a
 -- small number on its button: on Daylight UI's action bars, the game's own bars, Halo's icons and
--- the Cooldown Manager's icons (Daylight UI's, else the game's own). Long buffs, armors, auras,
+-- the Cooldown Manager's icons (Daylight UI's, else the game's own), and another bar addon's buttons
+-- handed over through GloweyEssentialsAPI (end of this file). Long buffs, armors, auras,
 -- aspects, forms, conjures, teleports, portals, summons and utility totems have none.
 -- Mages keep the switch they always had ("enabled", on to start). Every other class has its own,
 -- "on", off to start (Essentials' new parts start off): the page shows the one for your class.
@@ -877,32 +878,45 @@ local function SetRank(s, n)
 end
 
 local pendingMake = false
+local function LookAt(btn, want, ranks)
+	if type(btn) ~= "table" or not btn.GetObjectType then return end
+	local slot = (want or ranks) and SlotOf(btn)
+	local spell = want and slot and SpellOn(slot)
+	local rank = ranks and slot and RankOf(slot)
+	local s = spots[btn]
+	if (spell or rank) and not s then
+		-- (Text made out of a fight only: these are the game's secure buttons.)
+		if InCombatLockdown() then
+			pendingMake = true
+		else
+			s = Spot(btn, rawget(btn, "TextOverlayContainer") or btn, 1, "bar")
+		end
+	end
+	if s then
+		s.spell = spell
+		SetRank(s, rank)
+		FollowChain(s)
+		Sync(s)
+	end
+end
+
+-- Other addons' action buttons, handed over through GloweyEssentialsAPI (below): each provider is
+-- a function returning a list of action buttons (any frame with an "action" field or a
+-- CalculateAction method, as the game's ActionBarButtonTemplate has: FX Blizzard_ActionBar\Shared\
+-- ActionButton.lua:539-545). Nothing here unless another addon hands some over.
+local providers = {}
+CastsLeft.providers = providers
+
 local function ScanBars()
 	local want = On() and G("bars")
 	local ranks = RankOn()
 	for _, prefix in ipairs(BAR_NAMES) do
-		for i = 1, 12 do
-			local btn = _G[prefix .. i]
-			if type(btn) == "table" and btn.GetObjectType then
-				local slot = (want or ranks) and SlotOf(btn)
-				local spell = want and slot and SpellOn(slot)
-				local rank = ranks and slot and RankOf(slot)
-				local s = spots[btn]
-				if (spell or rank) and not s then
-					-- (Text made out of a fight only: these are the game's secure buttons.)
-					if InCombatLockdown() then
-						pendingMake = true
-					else
-						s = Spot(btn, rawget(btn, "TextOverlayContainer") or btn, 1, "bar")
-					end
-				end
-				if s then
-					s.spell = spell
-					SetRank(s, rank)
-					FollowChain(s)
-					Sync(s)
-				end
-			end
+		for i = 1, 12 do LookAt(_G[prefix .. i], want, ranks) end
+	end
+	for _, fn in ipairs(providers) do
+		local ok, list = pcall(fn)
+		if ok and type(list) == "table" then
+			for _, btn in ipairs(list) do LookAt(btn, want, ranks) end
 		end
 	end
 end
@@ -1300,3 +1314,28 @@ function P.Preview()
 	if not mainFrame and ns.Previewing(KEY) then BuildMain() end
 	if mainFrame then PaintMain({}, Showing()) end
 end
+
+-- ---------------------------------------------------------------------------------------------
+-- For other addons: GloweyEssentialsAPI
+-- ---------------------------------------------------------------------------------------------
+-- A bar addon whose buttons Casts Left does not know by name hands them over:
+--   GloweyEssentialsAPI.AddActionButtons(fn) -> true   fn() returns a list of its action buttons
+--                                  (frames from the game's ActionBarButtonTemplate, or any with an
+--                                  "action" field holding their action slot). Asked on every look
+--                                  at the bars, so a list that grows is followed.
+--   GloweyEssentialsAPI.ActionButtonsChanged()     its buttons were made, rebuilt or given other
+--                                  slots without an ACTIONBAR_SLOT_CHANGED: one look, next frame.
+-- Casts Left and Spell Ranks then mark those buttons as they mark the game's, by their own switches.
+local function ButtonsChanged()
+	if driver then ScanSoon() end
+end
+rawset(_G, "GloweyEssentialsAPI", {
+	version = 1,
+	AddActionButtons = function(fn)
+		if type(fn) ~= "function" then return false end
+		providers[#providers + 1] = fn
+		ButtonsChanged()
+		return true
+	end,
+	ActionButtonsChanged = ButtonsChanged,
+})
