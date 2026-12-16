@@ -1,5 +1,19 @@
 # Glowey's Essentials
 
+## 1.20.0
+- Daylight UI 3.0: the Home page's search finds Essentials' settings again while Glowey's plugins share the "Glowey's" entry, and picking one opens its page (shared code: GloweyLib Hub MINOR 5).
+- New, off until turned on: Pet Reminder: Pet Taunt Autocast warns when the pet's taunt autocast is wrong for the place (on in dungeons and raids, off when solo outside), with a button under it that sets it out of a fight (also a key: Pet Reminder: Fix Taunt Autocast).
+- New, off until turned on: Combat Alert: More Lines: No Target, Group Member Died, and Aggro (a mob attacks you in a group without the Tank role).
+- New, off until turned on: Loot Sparkles: Objective Line shows a quest object's count, like 3/8, under its sparkle.
+- New, off until turned on: Enemy Nearby: Rare Creatures join the list, with an alert; click to target.
+- New, off until turned on: XP Bar: Party XP shows party members' level and XP (from their Essentials) as marks on the bar and in its hover.
+- New, off until turned on: Spell Ranks (its own page, every class): an action button holding a lower rank than the best known shows R and the rank, like R3.
+- Casts Left: Font, Outline, Shadow, Text Left / Right, Text Up / Down, and Own Colors for Plenty, Low, Out and Free. Unchanged until set.
+- Fixed: XP Bar: docked under the tracker, it no longer covers a Daylight UI damage meter window placed below it: it shows as the bar alone, or hides, until there is room again. With the meter faded out completely, the whole box shows (needs Daylight UI's Motion setting on); it goes back to the bar alone as soon as the meter fades in.
+- Pet Reminder: the Fix Taunt Autocast key can be set on its page (shown while Pet Taunt Autocast is on, for hunters and warlocks), as Marker Keys' keys are.
+- Secondary Stats: the fold tab matches Daylight UI's own: its border is half the look's border, with the same chevron tab.
+- Updates: new Wait for Two Players switch (off by default). On, the newer-version notice waits until two different players have the newer version, so one player's test build never sets it off.
+
 ## 1.19.1
 - Fixed: Enemy Nearby: when a fight started just as a new name appeared, clicking a name could target the player on another row for the whole fight, and the new name could not be clicked.
 - Fixed: Enemy Nearby: clicking a name with Shift, Ctrl or Alt held now targets, and so does Target the Top Name on a key like Shift+T.

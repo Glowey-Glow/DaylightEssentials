@@ -127,6 +127,51 @@ check("Casts Left: Window Position in the Main Spell group, after the Main Spell
 check("dimmed while Main Spell is Off", pos and pos.disabled(function(k) return k == "castsLeft.main" and "off" or nil end) == true
 	and pos.disabled(function(k) return k == "castsLeft.main" and "frostbolt" or nil end) == false)
 check("its text names the button, in gold, not a command", pos and pos.desc:find("Then press |cffffd100Lock Windows|r.", 1, true) ~= nil)
+
+-- 1.20.0's new rows: their pages pass Daylight UI's real ValidatePage, and each row is a shown row on
+-- its page in Daylight UI's real options window (a row taken out, or hidden by a page rule, fails).
+-- (A MAGE: Pet Reminder's Fix Taunt Autocast key row shows only for a class with a pet:
+-- test_pettaunt_key_dui.lua, a HUNTER.)
+local ns = NSOF.DaylightEssentials
+local NEW_ROWS = {
+	{ "petReminder", { "Pet Taunt Autocast" } },
+	{ "combatAlert", { "More Lines", "No Target", "Group Member Died", "Aggro" } },
+	{ "enemyNearby", { "Rare Creatures" } },
+	{ "xpBar", { "Party XP" } },
+	{ "rankMarks", { "Spell Ranks", "On" } },
+	{ "castsLeft", { "Font", "Outline", "Shadow", "Text Left / Right", "Text Up / Down", "Colors", "Own Colors",
+		"Plenty", "Low", "Out", "Free" } },
+}
+local byId = {}
+for _, page in O.Pages() do
+	for _, spec in ipairs(NEW_ROWS) do
+		for _, grp in ipairs(page.groups or {}) do
+			for _, item in ipairs(grp.items or {}) do
+				local k = item.key or (item.saves and item.saves[2])
+				if type(k) == "string" and k:find("^" .. spec[1] .. "%.") then byId[spec[1]] = page end
+			end
+		end
+	end
+end
+for _, spec in ipairs(NEW_ROWS) do
+	local page = byId[spec[1]]
+	local errsOf = page and O.ValidatePage(page, {}) or { "no page" }
+	check(spec[1] .. ": its page passes Daylight UI's Options.ValidatePage", #errsOf == 0, table.concat(errsOf, "; "))
+end
+local taunt = Find(byId.petReminder, "Pet Taunt Autocast")
+check("Pet Taunt Autocast: its two tips are lines of its text", taunt and type(taunt.desc) == "string"
+	and taunt.desc:find("Dungeons and raids: warns while on. Solo outside: warns while off.", 1, true) ~= nil
+	and taunt.desc:find("A button under the warning sets it, out of a fight.", 1, true) ~= nil, taunt and taunt.desc)
+for _, spec in ipairs(NEW_ROWS) do
+	ns.Host.OpenOptions(spec[1]) Advance(1.5)
+	local win = _G.DaylightUIOptions
+	check(spec[1] .. ": the options window is open on it", win ~= nil and win:IsVisible())
+	for _, label in ipairs(spec[2]) do
+		local shownRow = win and ns.Guide.FindText(win, label)
+		check(spec[1] .. ": shown row '" .. label .. "'", shownRow ~= nil and shownRow:IsVisible())
+	end
+end
+if _G.DaylightUIOptions and _G.DaylightUIOptions:IsShown() then D.OptionsPanel.Toggle() Advance(1) end
 local errs = {} for i = 1, #ERRORS do errs[#errs + 1] = ERRORS[i]:sub(1, 400) end
 return table.concat(out, "\n") .. string.format("\n%s: %d checks, %d failed%s\nother errors: %d\n%s",
 	#fails == 0 and "PASS" or "FAIL", checks, #fails, #fails > 0 and (" (" .. table.concat(fails, "; ") .. ")") or "", #errs, table.concat(errs, "\n--\n"))

@@ -6,11 +6,13 @@
 -- warrior's login, or the next mage sees it again. Each
 -- session is a fresh game whose saved variables are the ones the session before left at logout
 -- (run.py run, "-- sessions:"). Start: a player from 1.18.0 who read its What's New.
---   1 WARRIOR  no card; 1.18.0 stays read
---   2 MAGE     the 1.19.0 card, once; 1.19.0 read
---   3 WARRIOR  no card; 1.19.0 stays read (it moved back to 1.18.0 before the fix)
---   4 PRIEST   no card (the 1.19.0 card again before the fix)
---   5 WARRIOR, 6 MAGE  no card; 1.19.0 stays read
+-- 1.20.0 (shown to every class) is newer than both: the first login of any class shows it once
+-- (the hidden 1.19.0 left out for a warrior) and marks it read for the account.
+--   1 WARRIOR  the 1.20.0 card, once; 1.20.0 read
+--   2 MAGE     no card; 1.20.0 stays read
+--   3 WARRIOR  no card; 1.20.0 stays read (it moved back to the newest shown before the fix)
+--   4 PRIEST   no card
+--   5 WARRIOR, 6 MAGE  no card; 1.20.0 stays read
 --[==[before
 if not DaylightEssentialsDB then
 	DaylightEssentialsDB = { oldParts = true, guide = { welcomed = true, newsSeen = "1.18.0", reset = "2026-11-16" } }
@@ -32,12 +34,12 @@ local function Cards()
 	return list
 end
 local WANT = {
-	{ card = nil, seen = "1.18.0" },
-	{ card = "1.19.0", seen = "1.19.0" },
-	{ card = nil, seen = "1.19.0" },
-	{ card = nil, seen = "1.19.0" },
-	{ card = nil, seen = "1.19.0" },
-	{ card = nil, seen = "1.19.0" },
+	{ card = "1.20.0", seen = "1.20.0" },
+	{ card = nil, seen = "1.20.0" },
+	{ card = nil, seen = "1.20.0" },
+	{ card = nil, seen = "1.20.0" },
+	{ card = nil, seen = "1.20.0" },
+	{ card = nil, seen = "1.20.0" },
 }
 local want = WANT[SESSION]
 local ns = NSOF.DaylightEssentials

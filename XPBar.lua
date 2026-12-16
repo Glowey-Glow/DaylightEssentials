@@ -34,7 +34,7 @@
 -- luacheck: read globals UnitXP UnitXPMax UnitLevel UnitGUID GetXPExhaustion GameRulesUtil
 -- luacheck: read globals GetMaxPlayerLevel GetQuestLogRewardXP C_QuestLog C_Timer BreakUpLargeNumbers
 -- luacheck: read globals InCombatLockdown GetTime time wipe COMBATLOG_XPGAIN_FIRSTPERSON ObjectiveTrackerFrame
--- luacheck: read globals GameTooltip LibStub UIParent
+-- luacheck: read globals GameTooltip LibStub UIParent C_AddOns GetAddOnMetadata
 
 local _, ns = ...
 if ns.off then return end
@@ -96,6 +96,7 @@ P.defaults = {
 	questLog = true,
 	rested = true,
 	session = false,
+	partyXP = false,
 }
 
 local function Off(get) return get(KEY .. ".enabled") == false end
@@ -156,6 +157,10 @@ P.page = { id = KEY, label = L["XP Bar"],
 			{ type = "toggle", key = KEY .. ".rested", label = L["Rested XP"], disabled = Off },
 			{ type = "toggle", key = KEY .. ".session", label = L["This Session"], disabled = Off,
 			  desc = L["XP, kills and quests since login (kept through /reload)."] },
+			{ type = "toggle", key = KEY .. ".partyXP", label = L["Party XP"], disabled = Off,
+			  desc = L["Party members' level and XP, from their Essentials."],
+			  tips = { { "row", L["A mark on the bar for each at the same level; all in the hover."] },
+				{ "on", L["Shares this character's level and XP with the party."] } } },
 		} },
 		{ label = L["Look"], items = {
 			{ type = "toggle", key = KEY .. ".minimal", label = L["Minimal Mode"], disabled = Off,
@@ -420,7 +425,8 @@ local ROW_H, PAD, GAP, SLACK, BAR_GAP = 17, 6, 14, 6, 5
 local frame, body, shell, content
 local bareDock = false   -- docked to a tracker drawn with no window: the box goes windowless to match
 local barHolder, xpBar, overlay, bankTex, restTex, barText
-local barParts = { cur = 0, max = 1, ahead = 0, rested = 0 }
+local barParts = { cur = 0, max = 1, ahead = 0, rested = 0, level = 0 }
+local partyMarks = {}   -- Party XP: a thin mark per party member at this level (PartyXP.lua's list)
 local rows = {}
 local previewing = false
 local inFight = false
@@ -560,6 +566,17 @@ local function TipRows(d)
 	Double(L["This Session"], L["%s XP"]:format(Big(d.sesXP)))
 	Double(L["Kills"], tostring(d.sesKills))
 	Double(L["Quests"], tostring(d.sesQuests))
+	-- Party XP: each member who shares it (their Essentials), level and how far through it.
+	local party = G("partyXP") == true and ns.PartyXP and ns.PartyXP.List() or {}
+	if #party > 0 then
+		Blank()
+		out[#out + 1] = { L["Party"], nil, "TITLE", title = true }
+		for _, m in ipairs(party) do
+			local value = m.max > 0 and L["Level %d, %s%%"]:format(m.level, Pct(math.min(m.cur, m.max), m.max))
+				or L["Level %d"]:format(m.level)
+			Double(m.name, value)
+		end
+	end
 	return out
 end
 
@@ -941,6 +958,107 @@ local function Under(a, padL, padR, gap)
 	return { { "TOPLEFT", a, "BOTTOMLEFT", padL, -gap }, { "TOPRIGHT", a, "BOTTOMRIGHT", padR, -gap } }
 end
 
+-- Daylight UI's damage meter windows standing on their own: the panel's meter detached (GetFrame
+-- "meter") and every window of the player's own (API.MeterWindows, API.GetMeterWindow: API.md "The
+-- damage meter"; "main" left out, that is the meter inside the minimap's panel). A player's report
+-- (2026-12-15): a window at the screen's bottom right, the box's rows drawn over it. One list, refilled.
+local meterList = {}
+local function MeterFrames()
+	for i = #meterList, 1, -1 do meterList[i] = nil end
+	local get = API.GetFrame
+	if type(get) == "function" then
+		local ok, f = pcall(get, "meter")
+		if ok and Usable(f) then meterList[#meterList + 1] = f end
+	end
+	local list, one = API.MeterWindows, API.GetMeterWindow
+	if type(list) == "function" and type(one) == "function" then
+		local ok, all = pcall(list)
+		if ok and type(all) == "table" then
+			for _, w in ipairs(all) do
+				if type(w) == "table" and type(w.id) == "string" and w.id ~= "main" then
+					local okF, f = pcall(one, w.id)
+					if okF and Usable(f) then meterList[#meterList + 1] = f end
+				end
+			end
+		end
+	end
+	return meterList
+end
+
+-- Faded out completely: Daylight UI's fade has painted the window at 0 (it fades by SetAlpha on the
+-- window itself, DaylightUI Fade.lua:610 paint) and its motion is on, so every way back in eases
+-- through Fade.Animate (Fade.lua:654, driven per frame from Fade.lua:675 by name, so me.Hook reaches
+-- it) or a hush lifted (Fade.Hush / Fade.Unhush, snapAll: Fade.lua:1143-1167), both heard below
+-- (FollowMeterFade). With motion off the fade jumps in Fade.Step, called by its ticker by value
+-- (Fade.lua:804), which no hook reaches: then a faded window still counts. A secret alpha counts.
+local function Faded(f)
+	local motion = API.MotionOn
+	if type(motion) ~= "function" then return false end
+	local okM, on = pcall(motion)
+	if not (okM and on == true) then return false end
+	return Read(f, "GetAlpha") == 0
+end
+
+-- The windows' fade followed: after each of the fade's eased steps and each hush put on or lifted,
+-- whether a window listed at the last placing went fully faded or started back changes the room;
+-- only a change places the box again. Hooked once, by me.Hook (Daylight UI's own table, API.md
+-- "Daylight UI's internals"), on the fade as read in Daylight UI 3.0; nothing on another version,
+-- standalone, or without the functions: a faded window then still counts.
+local fadeSeen = setmetatable({}, { __mode = "k" })
+local fadeHooked = false
+local function MeterFadeMoved()
+	for i = 1, #meterList do
+		local f = meterList[i]
+		local now = f:IsVisible() and Faded(f) or false
+		if fadeSeen[f] ~= now then
+			fadeSeen[f] = now
+			if PaintSoon then PaintSoon() end
+			return
+		end
+	end
+end
+local function FollowMeterFade()
+	if fadeHooked then return end
+	fadeHooked = true
+	if ns.standalone or type(ns.me.Hook) ~= "function" then return end
+	local D = ns.DUI or rawget(_G, "DaylightUI")
+	local get = C_AddOns and C_AddOns.GetAddOnMetadata or rawget(_G, "GetAddOnMetadata")
+	local okV, v = false, nil
+	if type(get) == "function" then okV, v = pcall(get, "DaylightUI", "Version") end
+	local major = okV and type(v) == "string" and tonumber(v:match("^(%d+)")) or nil
+	if not (type(D) == "table" and major and major >= 3) then return end
+	local Fade = rawget(D, "Fade")
+	if type(Fade) ~= "table" then return end
+	for _, name in ipairs({ "Animate", "Hush", "Unhush" }) do
+		if type(rawget(Fade, name)) == "function" then pcall(ns.me.Hook, Fade, name, MeterFadeMoved) end
+	end
+end
+
+-- The highest top (screen pixels) of a meter window that shows across left..right (screen pixels)
+-- and reaches below `bottom` (what the box hangs from): the box's room ends over it. nil: none.
+-- Shown counts, faded part way too: Daylight UI's fade sets alpha only and never hides (DaylightUI
+-- Fade.lua:5-6). Faded out completely it doesn't (the player's ask, 2026-12-15: the whole box then),
+-- and the box goes back to the bar the moment the window starts back in. A window going away is
+-- hidden by its own ease (DaylightUI_InfoPanel MeterFrame.lua:27-38), which the box hears (Watch).
+local function MeterTop(left, right, bottom)
+	local top
+	for _, f in ipairs(MeterFrames()) do
+		-- (What this placing saw, so the fade's next step tells a change from it.)
+		local faded = f:IsVisible() and Faded(f) or false
+		fadeSeen[f] = faded
+		if f:IsVisible() and not faded then
+			local s = Read(f, "GetEffectiveScale")
+			local fl, fr, ft, fb = Read(f, "GetLeft"), Read(f, "GetRight"), Read(f, "GetTop"), Read(f, "GetBottom")
+			if type(s) == "number" and type(fl) == "number" and type(fr) == "number" and type(ft) == "number"
+				and type(fb) == "number" then
+				fl, fr, ft, fb = fl * s, fr * s, ft * s, fb * s
+				if fl < right - 1 and fr > left + 1 and fb < bottom - 1 and (not top or ft > top) then top = ft end
+			end
+		end
+	end
+	return top
+end
+
 -- Returns "full", "strip" or "none" (docked, and no room for either: kept out of sight).
 local lastMode = "full"   -- (what it hangs from unreadable now: left as last placed)
 local function Place(d)
@@ -1010,6 +1128,12 @@ local function Place(d)
 		local bottom = b * as
 		local fes = fs
 		local ground = FrameNum(UIParent, "GetBottom", 0) * FrameNum(UIParent, "GetEffectiveScale", 1)
+		-- (A meter window under it, across the box's width: the room ends the dock gap over the window's
+		-- top. That gap alone: `gap` also holds what a guide joins under itself, already above the box.)
+		if l and r then
+			local mt = MeterTop(l * as + padL * fs, r * as + padR * fs, bottom)
+			if mt then ground = math.max(ground, mt + SnapPx(frame, DOCK_GAP) * fes) end
+		end
 		local stripH = PAD * 2 + (G("barHeight") or 14)
 		if bottom - (boxH * fit + gap) * fes >= ground then
 			want = Under(a, padL, padR, gap)
@@ -1120,6 +1244,32 @@ function LayParts()
 	restTex:SetPoint("BOTTOMLEFT", overlay, "BOTTOMLEFT", x1, 0)
 	restTex:SetWidth(math.max(0.01, x2 - x1))
 	restTex:SetShown(x2 - x1 >= 0.5)
+	-- Party XP: each member at this level, where their XP is on the same bar, in their class color.
+	local n = 0
+	local party = G("partyXP") == true and ns.PartyXP and ns.PartyXP.List() or {}
+	for _, m in ipairs(party) do
+		if m.level == p.level and m.max > 0 then
+			n = n + 1
+			local mark = partyMarks[n]
+			if not mark then
+				mark = overlay:CreateTexture(nil, "OVERLAY")
+				mark:SetWidth(2)
+				partyMarks[n] = mark
+			end
+			local r, g, b = 1, 1, 1
+			if m.class and API.ClassColor then
+				local ok, cr, cg, cb = pcall(API.ClassColor, m.class)
+				if ok and type(cr) == "number" then r, g, b = cr, cg, cb end
+			end
+			mark:SetColorTexture(r, g, b, 1)
+			local x = math.max(1, math.min(w - 1, w * math.min(m.cur, m.max) / m.max))
+			mark:ClearAllPoints()
+			mark:SetPoint("TOP", overlay, "TOPLEFT", x, 2)
+			mark:SetPoint("BOTTOM", overlay, "BOTTOMLEFT", x, -2)
+			mark:Show()
+		end
+	end
+	for i = n + 1, #partyMarks do partyMarks[i]:Hide() end
 end
 
 Paint = function()
@@ -1138,7 +1288,7 @@ Paint = function()
 	local ahead = math.min(d.max, d.cur + (G("questsReady") ~= false and d.ready or 0))
 	xpBar:SetMinMaxValues(0, d.max)
 	xpBar:SetValue(d.cur)
-	barParts.cur, barParts.max, barParts.ahead = d.cur, d.max, ahead
+	barParts.cur, barParts.max, barParts.ahead, barParts.level = d.cur, d.max, ahead, previewing and -1 or d.level
 	barParts.rested = d.rested > 0 and math.min(d.max, ahead + d.rested) or ahead
 	Recolor()
 	LayParts()
@@ -1219,6 +1369,8 @@ PaintSoon = function()
 		Paint()
 	end)
 end
+-- (Party XP heard something new: PartyXP.lua.)
+ns.XPBarRepaint = function() if frame then PaintSoon() end end
 
 -- ---------------------------------------------------------------------------------------------
 -- The hover: everything at once
@@ -1322,6 +1474,10 @@ WatchTracker = function()
 		local okM, meter = pcall(API.GetFrame, "meter")
 		if okM then Watch(meter) end
 	end
+	-- (A meter window shown, hidden or resized: the room under the tracker changes. Moved by its
+	-- mover: FramePlaced, P.Login.)
+	for _, f in ipairs(MeterFrames()) do Watch(f) end
+	FollowMeterFade()
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -1542,6 +1698,13 @@ function P.Login()
 		slash.GLOWEYXPDOCK = function() DockReport() end
 	end
 	Build()
+	-- (A meter window put on a new spot by its mover, "infopanel.meter" or "infopanel.meter.<id>":
+	-- the room under the tracker changes.)
+	if type(ns.me.On) == "function" then
+		pcall(ns.me.On, "FramePlaced", function(key)
+			if type(key) == "string" and key:find("^infopanel%.meter") then PaintSoon() end
+		end)
+	end
 	inFight = InCombatLockdown() == true
 	lastXP, lastMax, lastLevel = ReadXP()
 	CountQuests()

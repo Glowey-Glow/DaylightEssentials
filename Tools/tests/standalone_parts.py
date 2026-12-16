@@ -386,8 +386,9 @@ check(CLASS .. " standalone: asking for it opens another page", S.page ~= ADDON 
 local text = {}
 for _, n in ipairs(ns.NEWS or {}) do for _, l in ipairs(n.lines or {}) do text[#text + 1] = l end end
 local news = table.concat(text, "\n")
-check(CLASS .. " standalone: 1.19.0 only a hidden entry, no lines", ns.NEWS[1] and ns.NEWS[1].version == "1.19.0"
-	and ns.NEWS[1].hidden == true and #(ns.NEWS[1].lines or {}) == 0, ns.NEWS[1] and ns.NEWS[1].version)
+check(CLASS .. " standalone: 1.19.0 only a hidden entry, no lines (after 1.20.0)", ns.NEWS[1] and ns.NEWS[1].version == "1.20.0"
+	and ns.NEWS[2] and ns.NEWS[2].version == "1.19.0"
+	and ns.NEWS[2].hidden == true and #(ns.NEWS[2].lines or {}) == 0, ns.NEWS[2] and ns.NEWS[2].version)
 check(CLASS .. " standalone: What's New never names Casts Left", not news:find("Casts Left", 1, true))
 local key = ns.WhatsNewTour.steps[2].key
 if type(key) == "function" then key = key() end

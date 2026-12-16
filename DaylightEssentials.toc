@@ -55,6 +55,7 @@ NameplateText.lua
 Stance.lua
 LootSparkles.lua
 XPBar.lua
+PartyXP.lua
 InstanceReset.lua
 Graphics.lua
 RangeCross.lua

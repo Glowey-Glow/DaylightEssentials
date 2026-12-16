@@ -4,9 +4,12 @@
 -- account-wide). A class without mana keeps 1.19.0 as a hidden entry (EssentialsGuide.lua): never a
 -- card or a Help heading of its own, never marked read by What's New, so the priest after the warrior
 -- still gets the 1.19.0 card.
---   1 WARRIOR  the 1.18.0 card only; 1.18.0 read; Help's What's New: no 1.19.0, no empty heading
---   2 PRIEST   the 1.19.0 card; 1.19.0 read
---   3 WARRIOR  no card; 1.19.0 stays read
+-- 1.20.0 is shown to every class: the warrior's card lists it and marks it read for the account, so
+-- the priest after gets no card (newsSeen is one version per account: 1.19.0's Casts Left line is
+-- then only in Help's What's New for the priest).
+--   1 WARRIOR  the 1.20.0 and 1.18.0 card; 1.20.0 read; Help's What's New: no 1.19.0, no empty heading
+--   2 PRIEST   no card; 1.20.0 stays read
+--   3 WARRIOR  no card; 1.20.0 stays read
 --[==[before
 if not DaylightEssentialsDB then
 	DaylightEssentialsDB = { oldParts = true, guide = { welcomed = true, newsSeen = "1.17.0", reset = "2026-11-16" } }
@@ -40,9 +43,9 @@ local function Headings(body)
 	return heads, empty
 end
 local WANT = {
-	{ card = "1.18.0", seen = "1.18.0" },
-	{ card = "1.19.0", seen = "1.19.0" },
-	{ card = "", seen = "1.19.0" },
+	{ card = "1.20.0,1.18.0", seen = "1.20.0" },
+	{ card = "", seen = "1.20.0" },
+	{ card = "", seen = "1.20.0" },
 }
 local want = WANT[SESSION]
 local ns = NSOF.DaylightEssentials
@@ -70,20 +73,21 @@ local G = DaylightEssentialsDB and DaylightEssentialsDB.guide
 check(tag .. ": " .. want.seen .. " is the newest read", G and G.newsSeen == want.seen, G and G.newsSeen)
 
 if SESSION == 1 then
-	-- Help's What's New (all = the newest three): 1.18.0, 1.17.0, 1.11.0, nothing of 1.19.0.
+	-- Help's What's New (all = the newest three): 1.20.0, 1.18.0, 1.17.0, nothing of 1.19.0.
 	ns.Guide.News(true)
 	Advance(0.5)
 	local c = Cards()[1]
 	local body = c and plain(c.body:GetText()) or ""
 	local heads, e = Headings(body)
-	check(tag .. ": Help's What's New lists 1.18.0, 1.17.0, 1.11.0", table.concat(heads, ",") == "1.18.0,1.17.0,1.11.0",
+	check(tag .. ": Help's What's New lists 1.20.0, 1.18.0, 1.17.0", table.concat(heads, ",") == "1.20.0,1.18.0,1.17.0",
 		table.concat(heads, ","))
 	check(tag .. ": Help's What's New: no 1.19.0 heading, none empty", not body:find("1.19.0", 1, true) and not e)
 	check(tag .. ": Help's What's New never names Casts Left", not body:find("Casts Left", 1, true))
-	check(tag .. ": the list is whole again after", ns.NEWS[1] and ns.NEWS[1].version == "1.19.0" and ns.NEWS[1].hidden == true
-		and ns.NEWS[2] and ns.NEWS[2].version == "1.18.0", ns.NEWS[1] and ns.NEWS[1].version)
+	check(tag .. ": the list is whole again after", ns.NEWS[1] and ns.NEWS[1].version == "1.20.0"
+		and ns.NEWS[2] and ns.NEWS[2].version == "1.19.0" and ns.NEWS[2].hidden == true
+		and ns.NEWS[3] and ns.NEWS[3].version == "1.18.0", ns.NEWS[1] and ns.NEWS[1].version)
 	G = DaylightEssentialsDB.guide
-	check(tag .. ": Help's What's New leaves 1.18.0 the newest read", G.newsSeen == "1.18.0", G.newsSeen)
+	check(tag .. ": Help's What's New leaves 1.20.0 the newest read", G.newsSeen == "1.20.0", G.newsSeen)
 	if c then c:Hide() end
 	Advance(0.5)
 end

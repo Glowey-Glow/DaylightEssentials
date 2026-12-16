@@ -5,6 +5,19 @@
 -- a warlock's first demon). Move it with /dui unlock.
 -- What it costs: nothing for other classes; for these, a look when the pet, its bar, your mount
 -- or your resting changes (gathered to one look a moment later). No timers while it's quiet.
+--
+-- Pet Taunt Autocast (off to start): the pet's taunt (Growl, the Voidwalker's Torment and
+-- Suffering, the Felguard's Anguish: every "Taunts ..." spell on the client's pet skill lines,
+-- SkillLineAbility + SpellEffect 63/114, build 1.60.1.71346) read from the pet bar
+-- (GetPetActionInfo: autoCastAllowed, autoCastEnabled, spellID; Blizzard's PetActionBar.lua:110). In a
+-- dungeon or raid (IsInInstance "party"/"raid") it warns while autocast is on; solo outside one,
+-- while it's off; in a group outside, never. The fix is one press of a secure button whose macro is
+-- the game's own /petautocastoff or /petautocaston <spell> (GlobalStrings SLASH_PET_AUTOCASTOFF1 /
+-- SLASH_PET_AUTOCASTON1; SlashCommandsOverrides.lua:7-19 runs C_Spell.SetSpellAutoCastEnabled).
+-- The macro sets a state, never toggles, so a stale press does nothing wrong. The button is armed,
+-- shown and placed out of a fight only (a state driver hides it in one, as Buff Manners' prompt);
+-- the key binding "Pet Reminder: Fix Taunt Autocast" presses it (a controller button bound there).
+-- PET_BAR_UPDATE says when autocast changes (PetActionBar.lua:72), so no timer.
 
 local _, ns = ...
 if ns.off then return end
@@ -25,7 +38,28 @@ P.defaults = {
 	notResting = true,
 	glow = true,
 	scale = 1,
+	taunt = false,
 }
+
+-- The fix's key, set on the page as Marker Keys' are (its row and key box: MarkerKeys.lua,
+-- ns.KeyBinds) or in Key Bindings, AddOns: the same binding. The row shows while Pet Taunt Autocast
+-- is on, for a class with a pet.
+local FIX = "DaylightEssentialsPetTauntFix"
+local PET_CLASS = { HUNTER = true, WARLOCK = true }
+local function TauntRelevant(get)
+	local _, token = UnitClass("player")
+	return PET_CLASS[token] == true and get(KEY .. ".taunt") == true
+end
+local keysAdded = false
+local function Keys()
+	local K = ns.KeyBinds
+	if K and not keysAdded then
+		keysAdded = true
+		K.Add({ id = FIX, label = L["Fix Taunt Autocast"], part = L["Pet Reminder"], key = KEY,
+			live = function() return TauntRelevant(ns.Get) end })
+	end
+	return K
+end
 
 P.page = { id = KEY, label = L["Pet Reminder"],
 	desc = L["Hunters and warlocks: warns while the pet is missing or passive."],
@@ -35,6 +69,22 @@ P.page = { id = KEY, label = L["Pet Reminder"],
 			{ type = "toggle", key = KEY .. ".missing", label = L["Pet Missing"],
 			  desc = L["Not under Demonic Sacrifice."] },
 			{ type = "toggle", key = KEY .. ".passive", label = L["Pet on Passive"] },
+			{ type = "toggle", key = KEY .. ".taunt", label = L["Pet Taunt Autocast"],
+			  desc = L["Warns when the pet's taunt autocast is wrong for the place."],
+			  tips = { { "row", L["Dungeons and raids: warns while on. Solo outside: warns while off."] },
+				{ "row", L["A button under the warning sets it, out of a fight."] } } },
+			{ type = "button", label = L["Fix Taunt Autocast"],
+			  hidden = function(get) return not TauntRelevant(get) end,
+			  disabled = function(get) return get(KEY .. ".enabled") ~= true end,
+			  tips = { { "row", L["Escape cancels, Clear removes it. Also in Key Bindings > AddOns > Glowey's Essentials."] } },
+			  text = function()
+				local K = Keys()
+				return K and K.KeyText(FIX) or L["Not Set"]
+			  end,
+			  func = function()
+				local K = Keys()
+				if K then K.KeyBox(FIX) end
+			  end },
 			{ type = "toggle", key = KEY .. ".notResting", label = L["Mute in Towns and Inns"] },
 			{ type = "toggle", key = KEY .. ".glow", label = L["Glow"],
 			  desc = L["Daylight UI's glow around the warning."] },
@@ -95,6 +145,65 @@ local function Passive()
 	return false
 end
 
+-- Pet taunts by spell ID, every rank (client data, see the top): Growl, Torment, Suffering, Anguish.
+local TAUNTS = {}
+for _, id in ipairs({ 2649, 14916, 14917, 14918, 14919, 14920, 14921,   -- Growl (Pet - Generic)
+	3716, 7809, 7810, 7811, 11774, 11775,                                   -- Torment (Voidwalker)
+	17735, 17750, 17751, 17752,                                             -- Suffering (Voidwalker)
+	427742 }) do                                                            -- Anguish (Felguard)
+	TAUNTS[id] = true
+end
+ns.PET_TAUNTS = TAUNTS
+-- Their names in the client's language (a pet bar may hold another rank's ID than these).
+local tauntNames
+local function TauntNames()
+	if not tauntNames then
+		tauntNames = {}
+		local get = C_Spell and C_Spell.GetSpellName
+		for t in pairs(TAUNTS) do
+			local ok, n = pcall(get, t)
+			if ok and Safe(n) and type(n) == "string" and n ~= "" then tauntNames[n] = true end
+		end
+	end
+	return tauntNames
+end
+
+local function SpellName(id)
+	if type(id) ~= "number" or not (C_Spell and C_Spell.GetSpellName) then return nil end
+	local ok, n = pcall(C_Spell.GetSpellName, id)
+	if ok and Safe(n) and type(n) == "string" and n ~= "" then return n end
+	return nil
+end
+
+-- The pet's taunt on its bar: its name and whether autocast is on, or nil (none, or unreadable).
+local function Taunt()
+	if not GetPetActionInfo then return nil end
+	for i = 1, NUM_PET_ACTION_SLOTS or 10 do
+		local ok, name, _, isToken, _, allowed, enabled, spellID = pcall(GetPetActionInfo, i)
+		if ok and Safe(name) and Safe(isToken) and Safe(allowed) and Safe(enabled) and Safe(spellID)
+			and type(name) == "string" and not isToken and allowed then
+			local spellName = SpellName(spellID)
+			if (type(spellID) == "number" and TAUNTS[spellID]) or TauntNames()[name] or (spellName and TauntNames()[spellName]) then
+				return spellName or name, enabled == true
+			end
+		end
+	end
+	return nil
+end
+
+-- Where autocast should be now: false (off: a dungeon or raid), true (on: solo outside one), or nil
+-- (no rule: a group outside an instance, a battleground or arena).
+local function TauntWanted()
+	local ok, inside, kind = pcall(IsInInstance)
+	if not ok or not Safe(inside) or not Safe(kind) then return nil end
+	if inside then
+		if kind == "party" or kind == "raid" then return false end
+		return nil
+	end
+	if (IsInGroup and IsInGroup()) or (IsInRaid and IsInRaid()) then return nil end
+	return true
+end
+
 local function Quiet()
 	if UnitIsDeadOrGhost("player") then return true end
 	if IsMounted and IsMounted() then return true end
@@ -104,7 +213,7 @@ local function Quiet()
 	return false
 end
 
--- What to warn about now, or nil.
+-- What to warn about now, or nil; for the taunt, the fix too: { name = spell, on = wanted }.
 local function Warning()
 	if not G("enabled") or not CALLS[class] or not Known(CALLS[class]) or Quiet() then return nil end
 	if not UnitExists("pet") then
@@ -112,15 +221,28 @@ local function Warning()
 		return nil
 	end
 	if G("passive") and Passive() then return L["Pet is passive"] end
+	if G("taunt") == true then
+		local name, on = Taunt()
+		local want = name and TauntWanted()
+		if name and want ~= nil and on ~= want then
+			return (on and L["%s on autocast"] or L["%s autocast off"]):format(name), { name = name, on = want }
+		end
+	end
 	return nil
 end
 
-local function Show(word)
+local ShowFix   -- (below)
+local function Show(word, fix)
 	if word then
 		text:SetText(word)
 		local scale = G("scale") or 1
 		body:SetScale(scale)
-		frame:SetSize(W * scale, H * scale)
+		-- (With the fix button under the line, the frame covers it too.)
+		local h = fix and H * 2 or H
+		frame:SetSize(W * scale, h * scale)
+		body:SetSize(W, h)
+		text:ClearAllPoints()
+		if fix then text:SetPoint("TOP", body, "TOP", 0, -6) else text:SetPoint("CENTER", body, "CENTER", 0, 0) end
 		if not frame:IsShown() then
 			frame:SetAlpha(1)
 			frame:Show()
@@ -138,7 +260,80 @@ local function Show(word)
 		pulse:Stop()
 		frame:Hide()
 	end
+	ShowFix(word and fix or nil)
 end
+
+-- The fix: a secure button laid over the plain one under the warning (out of a fight only).
+local fixHolder, fixButton, fixLook
+local fixWanted   -- the fix asked for now (nil: none)
+local function FixPlace()
+	if not fixButton then return end
+	if InCombatLockdown() then
+		ns.Host.AfterFight(FixPlace, "petTauntFix")
+		return
+	end
+	local want = fixWanted
+	local l, t = fixLook:GetLeft(), fixLook:GetTop()
+	if not (want and frame:IsShown() and fixLook:IsShown() and l and t) then
+		fixButton:Hide()
+		fixButton:SetAttribute("*macrotext1", "")
+		return
+	end
+	local s = fixLook:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	fixHolder:ClearAllPoints()
+	fixHolder:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l * s, t * s)
+	fixHolder:SetSize(fixLook:GetWidth() * s, fixLook:GetHeight() * s)
+	fixHolder:SetFrameStrata(frame:GetFrameStrata())
+	fixHolder:SetFrameLevel(frame:GetFrameLevel() + 20)
+	fixButton:SetAttribute("*macrotext1", (want.on and "/petautocaston " or "/petautocastoff ") .. want.name)
+	fixButton:Show()
+end
+
+local function BuildFix()
+	if fixButton then return end
+	fixLook = API.Button(body, L["Turn Autocast Off"], 22)
+	fixLook:SetPoint("BOTTOM", body, "BOTTOM", 0, 4)
+	fixLook:EnableMouse(false)
+	fixLook:Hide()
+	-- (Hidden in every fight by its state driver: placed, shown and given its macro out of one.)
+	fixHolder = CreateFrame("Frame", "DaylightEssentialsPetTauntHolder", UIParent, "SecureHandlerStateTemplate")
+	fixHolder:SetSize(1, 1)
+	RegisterStateDriver(fixHolder, "visibility", "[combat] hide; show")
+	fixButton = CreateFrame("Button", "DaylightEssentialsPetTauntFix", fixHolder, "SecureActionButtonTemplate")
+	fixButton:SetAllPoints(fixHolder)
+	-- Both: the template acts on the one the game's "cast on key down" choice says.
+	fixButton:RegisterForClicks("AnyUp", "AnyDown")
+	-- "*": the left click whatever is held with it (or a key like Shift+P).
+	fixButton:SetAttribute("*type1", "macro")
+	fixButton:SetAttribute("*macrotext1", "")
+	local hl = fixButton:CreateTexture(nil, "HIGHLIGHT")
+	hl:SetAllPoints()
+	hl:SetColorTexture(1, 1, 1, 0.08)
+	fixButton:Hide()
+end
+
+-- The plain button's words and width, then the secure one over it. Made out of a fight only.
+ShowFix = function(fix)
+	fixWanted = fix
+	if fix and not fixButton then
+		if InCombatLockdown() then
+			ns.Host.AfterFight(function() if fixWanted then ShowFix(fixWanted) end end, "petTauntBuild")
+			return
+		end
+		BuildFix()
+	end
+	if not fixLook then return end
+	if fix then
+		fixLook.text:SetText(fix.on and L["Turn Autocast On"] or L["Turn Autocast Off"])
+		fixLook:SetWidth(math.ceil((ns.TextWidth(fixLook.text) or 120) + 24))
+		fixLook:Show()
+	else
+		fixLook:Hide()
+	end
+	FixPlace()
+end
+-- (For the tests: the secure button and the plain one under it.)
+ns.PetTauntFix = function() return fixButton, fixLook end
 
 -- The sample (unlock or test mode) takes turns with both warnings, a few seconds each.
 local SAMPLES = { L["No pet"], L["Pet is passive"] }
@@ -169,7 +364,10 @@ local function Look()
 	end
 	StopSample()
 	sampleAt = 1
-	Show(Warning())
+	-- (In a fight the line stays but its button goes: it can't be armed or placed there.)
+	local word, fix = Warning()
+	if fix and InCombatLockdown() then fix = nil end
+	Show(word, fix)
 end
 
 local function LookSoon()
@@ -180,7 +378,9 @@ end
 
 local EVENTS = { "UNIT_PET", "PET_BAR_UPDATE", "PLAYER_UPDATE_RESTING", "PLAYER_ENTERING_WORLD",
 	"PLAYER_MOUNT_DISPLAY_CHANGED", "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "PLAYER_ALIVE",
-	"PLAYER_UNGHOST", "PLAYER_DEAD", "SPELLS_CHANGED", "UNIT_ENTERED_VEHICLE", "UNIT_EXITED_VEHICLE" }
+	"PLAYER_UNGHOST", "PLAYER_DEAD", "SPELLS_CHANGED", "UNIT_ENTERED_VEHICLE", "UNIT_EXITED_VEHICLE",
+	-- (Pet Taunt Autocast: entering or leaving an instance, joining or leaving a group.)
+	"ZONE_CHANGED_NEW_AREA", "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }
 
 -- The game's events: only for a class with a pet, with it on.
 local listening = false
@@ -231,13 +431,19 @@ local function Build()
 	-- Comes up with DaylightUI's fade-in on login and /reload (the inner box: the frame's own alpha is its pulse).
 	ns.FadeIn(KEY, function() return { body } end)
 	frame:SetScript("OnEvent", OnEvent)
+	-- (Moved by its mover or a profile: the taunt fix's secure button follows, out of a fight.)
+	hooksecurefunc(frame, "SetPoint", function() if fixWanted then C_Timer.After(0, FixPlace) end end)
 	-- (The game's events only matter to a class with a pet, with it on.)
 	Listen()
 end
 
+-- The key binding's words (Key Bindings, AddOns; the header: BuffManners.lua).
+_G["BINDING_NAME_CLICK DaylightEssentialsPetTauntFix:LeftButton"] = L["Pet Reminder: Fix Taunt Autocast"]
+
 function P.Login()
 	local _, token = UnitClass("player")
 	class = token
+	Keys()
 	-- The test part for every class (test mode lists it, and its sample can be placed from anyone).
 	ns.me.RegisterTestPart(KEY, L["Pet Reminder"])
 	if not CALLS[class] then
@@ -253,6 +459,9 @@ function P.Login()
 end
 
 function P.Setting()
+	-- (The key row's UPDATE_BINDINGS: heard while it shows.)
+	local K = Keys()
+	if K then K.Listen() end
 	if frame then
 		frame.glowOn = nil   -- (its glow asked for again: a new choice or glow style)
 		Listen()

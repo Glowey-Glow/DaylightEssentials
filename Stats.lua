@@ -606,6 +606,12 @@ end
 
 local TAB_W, TAB_H, TUCK, DOCK_GAP, SLIDE = 14, 34, 3, 1, 0.3
 local TAB_GREY = { 0.55, 0.55, 0.58 }
+-- The tab's border: Daylight UI's own fold tab's (half the look's border, at least 3 px, never more
+-- than the look's: GloweyLib Host.FoldTab, MINOR 19, the same rule for every fold tab of ours).
+local TAB_LOOK = { borderPx = function(px)
+	if type(px) ~= "number" then return 3 end
+	return math.min(px, math.max(3, math.floor(px * 0.5 + 0.5)))
+end }
 
 local function DB()
 	local db = _G.DaylightEssentialsDB
@@ -817,7 +823,7 @@ local Paint
 local function BuildTab()
 	tab = CreateFrame("Button", "DaylightEssentialsStatsTab", UIParent)
 	tab:SetSize(TAB_W + TUCK, TAB_H)
-	API.Skin(tab, { borderPx = 3 })
+	API.Skin(tab, TAB_LOOK)
 	local chevron = ns.DaylightMedia("ui-chevron.png")
 	if chevron then
 		tab.icon = tab:CreateTexture(nil, "OVERLAY")
@@ -1637,7 +1643,7 @@ function P.Style()
 	wipe(hexOf)
 	sizedW, placeDirty = nil, true
 	if tab then
-		API.Skin(tab, { borderPx = 3 })   -- (as BuildTab made it)
+		API.Skin(tab, TAB_LOOK)   -- (as BuildTab made it)
 		PaintGrip(false)
 	end
 	Paint()

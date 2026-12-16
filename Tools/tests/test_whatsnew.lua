@@ -14,6 +14,13 @@ Advance(3)
 if _G.DaylightUIInstaller then _G.DaylightUIInstaller:Hide() end
 Advance(0.5)
 local D = DaylightUI
+-- (Daylight UI 3.0: its own one-time "What's new in 3.0" page follows the setup guide in the same
+-- window, for every account (Welcome.lua atLogin / the SetupShown OnHide hook). Ours waits behind
+-- it, never on top; then the player closes it with the X, which keeps it down for the session.)
+local duiNews = D.Welcome and D.Welcome.Running and D.Welcome.Running()
+local essWaits = not (_G.DaylightEssentialsDB and _G.DaylightEssentialsDB.guide and _G.DaylightEssentialsDB.guide.welcomed)
+if duiNews and _G.DaylightUIInstaller then _G.DaylightUIInstaller:Hide() end
+Advance(0.5)
 -- (Motion off: a window closes at once, as it ends up after its fade in the game. The stand-in
 -- never plays a fade to its end, so a closed window would stay up at full alpha.)
 D.Motion.On = function() return false end
@@ -34,6 +41,10 @@ local function visible(t)
 	for _, f in ipairs(t) do if f.IsVisible and f:IsVisible() then return true end end
 	return false
 end
+
+check("Daylight UI 3.0's What's New page in the setup window: the welcome waits behind it",
+	duiNews == nil or (duiNews == true and essWaits), tostring(duiNews) .. " / " .. tostring(essWaits))
+check("closed with the X: the setup window stays down", not (_G.DaylightUIInstaller and _G.DaylightUIInstaller:IsShown()))
 
 local TOUR = ns.WhatsNewTour
 check("the tour is there", type(TOUR) == "table" and type(TOUR.steps) == "table" and #TOUR.steps == 6,
@@ -107,17 +118,31 @@ if G then G.newsSeen = "1.11.0" end
 if _G.DaylightUIInstaller then _G.DaylightUIInstaller:Hide() end
 Guide.News(false)
 Advance(0.5)
-check("after the update the news is 1.19.0", G and G.newsSeen == "1.19.0", G and G.newsSeen)
+check("after the update the news is 1.20.0", G and G.newsSeen == "1.20.0", G and G.newsSeen)
+-- 1.20.0's lines: the new parts, each off until turned on; Combat Alert's More Lines; the fix key on
+-- its page; Casts Left's look (a MAGE runs this: a class with mana); the XP Bar fixes.
+local new = ns.NEWS and ns.NEWS[1]
+local newText = new and table.concat(new.lines, "\n") or ""
+check("1.20.0 is the newest news", new and new.version == "1.20.0", new and new.version)
+for _, part in ipairs({ "Pet Taunt Autocast", "Objective Line", "Rare Creatures", "Party XP", "Spell Ranks",
+	"More Lines", "No Target", "Group Member Died", "Aggro", "Fix Taunt Autocast", "Casts Left" }) do
+	check("1.20.0 names " .. part, newText:find(part, 1, true) ~= nil)
+end
+check("1.20.0 says each new part is off until turned on", newText:find("each off until turned on from its page", 1, true) ~= nil
+	and newText:find("on Combat Alert:", 1, true) ~= nil)
+check("1.20.0 names Casts Left's new look", newText:find("font, outline, shadow, text position and own colors", 1, true) ~= nil)
+check("1.20.0 names the XP Bar fixes", newText:find("no longer covers a Daylight UI meter window", 1, true) ~= nil
+	and newText:find("expands while the meter is faded out", 1, true) ~= nil)
 -- 1.19.0's line: Casts Left for every class with mana, off until turned on (mages as before).
-local latest = ns.NEWS and ns.NEWS[1]
+local latest = ns.NEWS and ns.NEWS[2]
 local latestText = latest and table.concat(latest.lines, "\n") or ""
-check("1.19.0 is the newest news", latest and latest.version == "1.19.0", latest and latest.version)
+check("1.19.0 is next", latest and latest.version == "1.19.0", latest and latest.version)
 check("1.19.0 says Casts Left is for every class with mana, off until turned on",
 	latestText:find("Casts Left", 1, true) ~= nil and latestText:find("every class with mana, off until turned on from its page", 1, true) ~= nil, latestText)
 -- 1.18.0's lines: the five new parts, on from the start, Instance Reset Note speaking in group chat.
-local news = ns.NEWS and ns.NEWS[2]
+local news = ns.NEWS and ns.NEWS[3]
 local newsText = news and table.concat(news.lines, "\n") or ""
-check("1.18.0 is next", news and news.version == "1.18.0", news and news.version)
+check("1.18.0 is after it", news and news.version == "1.18.0", news and news.version)
 for _, part in ipairs({ "Repair Reminder", "Instance Reset Note", "Graphics Presets", "Range Cross", "Marker Keys" }) do
 	check("1.18.0 names " .. part, newsText:find(part, 1, true) ~= nil)
 end

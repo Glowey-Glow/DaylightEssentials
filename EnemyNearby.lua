@@ -22,9 +22,19 @@
 -- order: the players already listed stay in their places (clickable, dimmed once gone) and players
 -- seen during the fight are added below them, clickable once it ends. Then it sorts itself again.
 --
+-- Rare Creatures (off to start): rare and rare elite creatures join the list (UnitClassification
+-- "rare" / "rareelite") from the same nameplates, target, focus and mouseover, and from the minimap's
+-- rare icons (VIGNETTE_MINIMAP_UPDATED + C_VignetteInfo.GetVignetteInfo, atlas VignetteKill /
+-- VignetteKillElite as Blizzard's MapLegendFrameData.lua names them). Their name is the click's
+-- "/targetexact Name", the same secure row. The client's own Vignette table holds no rares
+-- (Vignette.csv, 1.60.1.71346: two rows), so the nameplates do the work unless the server adds some.
+-- A rare gets its own alert line ("Rare: Name"), with the same wait before the same one alerts again.
+--
 -- What it costs: nothing while it's off. On, a look at each nameplate as it appears and at your
 -- target, focus and mouseover as they change; once a second while anyone is listed or a nameplate
 -- is up, a look at the players on screen and the list's fading. No timers otherwise.
+
+-- luacheck: read globals UnitIsDead C_VignetteInfo
 
 local _, ns = ...
 if ns.off then return end
@@ -57,6 +67,7 @@ P.defaults = {
 	scale = 1,
 	alertScale = 1,
 	alertGlow = true,
+	rares = false,
 }
 
 -- ---------------------------------------------------------------------------------------------
@@ -210,6 +221,8 @@ P.page = { id = KEY, label = L["Enemy Nearby"],
 			  get = PlatesShown, set = ShowPlates },
 			{ type = "toggle", key = KEY .. ".inInstances", label = L["In Battlegrounds and Dungeons"],
 			  desc = L["Off: paused inside instances."], disabled = Off },
+			{ type = "toggle", key = KEY .. ".rares", label = L["Rare Creatures"], disabled = Off,
+			  desc = L["Rares join the list, with an alert. Click: target."] },
 		} },
 		{ label = L["List Configuration"], items = {
 			{ type = "slider", key = KEY .. ".keep", label = L["Shown After Out of Sight"], min = 15, max = 300, step = 15,
@@ -287,6 +300,23 @@ local function Look(unit)
 	return key, name, class, level, guild
 end
 
+-- A rare creature's key ("rare:" and its name folded), name and level; nil for anything else, and
+-- for any read kept secret. Dead ones and friendly ones are left out.
+local RARE = { rare = true, rareelite = true }
+local function LookRare(unit)
+	if G("rares") ~= true then return nil end
+	if not Yes(Read(UnitExists, unit)) or Yes(Read(UnitIsPlayer, unit)) then return nil end
+	local c = Read(UnitClassification, unit)
+	if not Safe(c) or not RARE[c] then return nil end
+	if Yes(Read(UnitIsDead, unit)) then return nil end
+	if not Yes(Read(UnitCanAttack, "player", unit)) then return nil end
+	local name = Read(UnitName, unit)
+	if not Safe(name) or type(name) ~= "string" or name == "" then return nil end
+	local level = Read(UnitLevel, unit)
+	if not Safe(level) or type(level) ~= "number" then level = nil end
+	return "rare:" .. Fold(name), name, nil, level, nil, true
+end
+
 -- ---------------------------------------------------------------------------------------------
 -- The alert line
 -- ---------------------------------------------------------------------------------------------
@@ -341,7 +371,15 @@ local function Sound(key)
 end
 
 -- A player came into the list: an alert, if they call for one and haven't had one lately.
-local function Alert(key, name, class, level)
+local function Alert(key, name, class, level, rare)
+	if rare then
+		local now = GetTime()
+		local last = lastAlert[key]
+		if last and now - last < (G("throttle") or 120) then return end
+		lastAlert[key] = now
+		ShowAlert(L["Rare: %s"]:format(name), "WARN", 2.5)
+		return
+	end
 	local kos = IsKosKey(key)
 	local wantKos = kos and G("alertKos")
 	if not wantKos and not G("alertNew") then return end
@@ -424,10 +462,13 @@ local function LevelColor(level)
 	return 1, 1, 1
 end
 
-local function FillRow(row, name, class, level, _, kos, age)
+local function FillRow(row, name, class, level, _, kos, age, rare)
 	row.name:SetText(name)
 	local r, g, b = 1, 1, 1
 	if class then r, g, b = API.ClassColor(class) end
+	-- (A rare creature: its name in the look's warning ink, as its alert.)
+	local warn = rare and ns.Colors().WARN
+	if type(warn) == "table" then r, g, b = warn[1], warn[2], warn[3] end
 	row.name:SetTextColor(r or 1, g or 1, b or 1)
 	row.level:SetText(level and level > 0 and tostring(level) or "??")
 	row.level:SetTextColor(LevelColor(level))
@@ -598,7 +639,7 @@ local function Paint(force)
 		for i, e in ipairs(list) do
 			local row = Row(i)
 			row.key = e.key
-			FillRow(row, e.name, e.class, e.level, e.guild, IsKosKey(e.key), now - e.seen)
+			FillRow(row, e.name, e.class, e.level, e.guild, IsKosKey(e.key), now - e.seen, e.rare)
 			row:Show()
 		end
 	end
@@ -678,8 +719,16 @@ local function StopTicker()
 	end
 end
 
-local function Spot(unit)
-	local key, name, class, level, guild = Look(unit)
+-- A player or rare seen: listed (or seen again). Also for a rare named by the minimap's icon (no
+-- unit): Spot(nil, { key, name, level }).
+local function Spot(unit, known)
+	local key, name, class, level, guild, rare
+	if known then
+		key, name, level, rare = known[1], known[2], known[3], true
+	else
+		key, name, class, level, guild = Look(unit)
+		if not key then key, name, class, level, guild, rare = LookRare(unit) end
+	end
 	if not key then return end
 	local now = GetTime()
 	local e = byKey[key]
@@ -691,7 +740,7 @@ local function Spot(unit)
 		if guild then e.guild = guild end
 	else
 		local cap = max(1, floor(G("maxRows") or 8))
-		e = { key = key, name = name, class = class, level = level, guild = guild, seen = now, added = now }
+		e = { key = key, name = name, class = class, level = level, guild = guild, seen = now, added = now, rare = rare }
 		local listed = true
 		if InCombatLockdown() then
 			-- In a fight the order holds (the secure buttons can't follow): below the others, while
@@ -712,7 +761,7 @@ local function Spot(unit)
 		end
 		if listed then
 			version = version + 1
-			Alert(key, name, class, level)
+			Alert(key, name, class, level, rare)
 			PaintSoon()
 			StartTicker()
 		end
@@ -731,13 +780,25 @@ local function Plate(unit)
 		plates[unit] = nil
 		return
 	end
-	if Yes(Read(UnitIsPlayer, unit)) then
+	if Yes(Read(UnitIsPlayer, unit)) or LookRare(unit) then
 		plates[unit] = true
 		Spot(unit)
 		StartTicker()
 	else
 		plates[unit] = nil
 	end
+end
+
+-- The minimap's rare icon (a vignette): listed by its name while it's on the minimap.
+local VIGNETTE_RARE = { VignetteKill = true, VignetteKillElite = true }
+local function Vignette(guid, onMinimap)
+	if G("rares") ~= true or not onMinimap or not Safe(guid) or not Safe(onMinimap) then return end
+	local V = C_VignetteInfo
+	local info = V and Read(V.GetVignetteInfo, guid)
+	if type(info) ~= "table" or not Safe(info.atlasName) or not Safe(info.name) or not Safe(info.isDead) then return end
+	if not VIGNETTE_RARE[info.atlasName] or info.isDead or type(info.name) ~= "string" or info.name == "" then return end
+	Spot(nil, { "rare:" .. Fold(info.name), info.name, nil })
+	StartTicker()
 end
 
 function Tick()
@@ -780,7 +841,7 @@ end
 local BASE = { "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_DISABLED",
 	"PLAYER_REGEN_ENABLED", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }
 local DETECT = { "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_TARGET_CHANGED",
-	"UPDATE_MOUSEOVER_UNIT", "PLAYER_FOCUS_CHANGED", "UNIT_FACTION" }
+	"UPDATE_MOUSEOVER_UNIT", "PLAYER_FOCUS_CHANGED", "UNIT_FACTION", "VIGNETTE_MINIMAP_UPDATED" }
 
 local function Listen(events, on)
 	for _, e in ipairs(events) do
@@ -807,7 +868,7 @@ local function Update()
 	Paint()
 end
 
-local function OnEvent(_, event, unit)
+local function OnEvent(_, event, unit, ...)
 	if event == "NAME_PLATE_UNIT_ADDED" then
 		if type(unit) == "string" then Plate(unit) end
 	elseif event == "NAME_PLATE_UNIT_REMOVED" then
@@ -821,6 +882,8 @@ local function OnEvent(_, event, unit)
 		Spot("mouseover")
 	elseif event == "PLAYER_FOCUS_CHANGED" then
 		Spot("focus")
+	elseif event == "VIGNETTE_MINIMAP_UPDATED" then
+		Vignette(unit, (...))
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		-- The fight's names join the order; the list and its buttons are laid out again.
 		version = version + 1
@@ -849,10 +912,13 @@ local function MenuItems(key)
 	if not e then return nil end
 	local name = e.name
 	local items = {}
-	if IsKos(name) then
-		items[#items + 1] = { L["Take Off Kill on Sight"], function() KosRemove(name) end }
-	else
-		items[#items + 1] = { L["Add to Kill on Sight"], function() KosAdd(name) end }
+	-- (A rare creature: no Kill on Sight, that list is for players.)
+	if e.rare ~= true then
+		if IsKos(name) then
+			items[#items + 1] = { L["Take Off Kill on Sight"], function() KosRemove(name) end }
+		else
+			items[#items + 1] = { L["Add to Kill on Sight"], function() KosAdd(name) end }
+		end
 	end
 	if not InCombatLockdown() then
 		items[#items + 1] = { L["Take Off This List"], function()

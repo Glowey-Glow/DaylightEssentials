@@ -107,6 +107,17 @@ ns.WhatsNewTour = TOUR   -- (for Tools/tests/test_whatsnew.lua)
 -- 1.17.0's doesn't name it.)
 local noMana = ns.HasMana() == false
 local NEWS = {
+	-- (No tour: each new part shows on its own page. A class without mana: no Casts Left line.)
+	{ version = "1.20.0", lines = {
+		L["New, each off until turned on from its page: %s, %s, %s, %s, %s."]:format(Pop(L["Pet Taunt Autocast"]),
+			Pop(L["Objective Line"]), Pop(L["Rare Creatures"]), Pop(L["Party XP"]), Pop(L["Spell Ranks"])),
+		L["%s on Combat Alert: %s, %s, %s; each off until turned on."]:format(Pop(L["More Lines"]), Pop(L["No Target"]),
+			Pop(L["Group Member Died"]), Pop(L["Aggro"])),
+		L["%s: set its key on its page or in Key Bindings, AddOns."]:format(Pop(L["Fix Taunt Autocast"])),
+		L["XP Bar under the tracker no longer covers a Daylight UI meter window below it, and expands while the meter is faded out."],
+		-- (Last: nil for a class without mana, so no hole in the list.)
+		not noMana and L["%s: font, outline, shadow, text position and own colors."]:format(Pop(L["Casts Left"])) or nil,
+	} },
 	noMana and { version = "1.19.0", hidden = true, lines = {} } or { version = "1.19.0", lines = {
 		L["%s for every class with mana, off until turned on from its page (mages: on as before)."]:format(Pop(L["Casts Left"])),
 	} },

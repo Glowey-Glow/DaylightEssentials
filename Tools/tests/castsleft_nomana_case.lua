@@ -66,7 +66,9 @@ for _, n in ipairs(ns.NEWS) do
 		check("What's New: 1.19.0 only a hidden entry, no lines", n.hidden == true and #(n.lines or {}) == 0, #(n.lines or {}))
 	end
 end
-check("What's New: the first shown entry is 1.18.0", ns.NEWS[1].hidden == true and ns.NEWS[2].version == "1.18.0", ns.NEWS[2] and ns.NEWS[2].version)
+-- (1.20.0, shown to every class, leads; its Casts Left line is left out without mana.)
+check("What's New: 1.20.0 shown first, then the hidden 1.19.0, then 1.18.0", ns.NEWS[1].version == "1.20.0" and not ns.NEWS[1].hidden
+	and ns.NEWS[2].hidden == true and ns.NEWS[3].version == "1.18.0", ns.NEWS[1] and ns.NEWS[1].version)
 check("What's New never names Casts Left", not table.concat(text, "\n"):find("Casts Left", 1, true))
 local key = ns.WhatsNewTour.steps[2].key
 if type(key) == "function" then key = key() end

@@ -23,6 +23,11 @@
 -- (a setting changed there runs the game's handlers in our name, which addons in those windows trip
 -- over).
 --
+-- Objective Line (off to start): under a sparkling quest object, its objective as the game words it
+-- ("Webwood Egg: 3/8"): the tooltip's QuestObjective line (C_TooltipInfo.GetUnit, line type
+-- Enum.TooltipDataLineType.QuestObjective, TooltipInfoSharedDocumentation.lua:42), else the quest
+-- log's unfinished objective naming it. Read once, as the glints come on that object.
+--
 -- No watcher: everything here follows the game's events (a new soft target, a nameplate shown or
 -- taken back, loot opened or closed, the quest log, a fight) and one-shot timers. The glints move
 -- by the game's own animations, which run only while they show.
@@ -184,6 +189,7 @@ local defaults = {
 	hidePlate = true,
 	hideIcon = false,
 	tint = 0.3,
+	questLine = false,
 }
 for _, k in ipairs(KINDS) do
 	defaults[k.key] = k.id ~= "quest"   -- (quest objects mostly have the game's own sparkle)
@@ -281,6 +287,9 @@ P.page = { id = KEY, label = L["Loot Sparkles"],
 			  desc = L["Hides the name or empty bar under the glints; only the sparkle shows."] },
 			{ type = "toggle", key = KEY .. ".hideIcon", label = L["Hide the Interact Icon"], disabled = GlintsOff,
 			  desc = L["The game's small pickaxe, leaf or hand icon."] },
+			{ type = "toggle", key = KEY .. ".questLine", label = L["Objective Line"],
+			  disabled = function(get) return GlintsOff(get) or get(KEY .. ".questObjects") ~= true end,
+			  desc = L["The objective's count under a quest object, like 3/8."] },
 		} },
 		{ label = L["Safe Self-Cast"], items = {
 			{ type = "dropdown", key = KEY .. ".safeCast", label = L["Pause the Interact Key"], disabled = GlintsOff,
@@ -350,6 +359,7 @@ end
 
 -- Quest objectives not done yet, in small letters, read again after the quest log changes.
 local objectives, objectivesStale = {}, true
+local objectiveText = {}   -- the same objectives as the game words them, in the same order
 local questByGuid = {}   -- GUID -> part of an unfinished objective (cleared with the log)
 
 local function Clean(s)
@@ -360,6 +370,7 @@ end
 local function ReadObjectives()
 	objectivesStale = false
 	wipe(objectives)
+	wipe(objectiveText)
 	local Q = C_QuestLog
 	if not (Q and Q.GetNumQuestLogEntries and Q.GetQuestIDForLogIndex and Q.GetQuestObjectives) then return end
 	for i = 1, Ask(Q.GetNumQuestLogEntries) or 0 do
@@ -369,7 +380,10 @@ local function ReadObjectives()
 			for _, o in ipairs(list) do
 				if not o.finished and type(o.text) == "string" and not Secret(o.text) then
 					local t = Clean(o.text)
-					if #t >= 4 then objectives[#objectives + 1] = t end
+					if #t >= 4 then
+						objectives[#objectives + 1] = t
+						objectiveText[#objectives] = o.text
+					end
 				end
 			end
 		end
@@ -399,6 +413,30 @@ local function ForQuest(unit, name)
 	end
 	if guid then questByGuid[guid] = yes end
 	return yes
+end
+
+local function Trim(s) return (s:gsub("^[%s%-]+", ""):gsub("%s+$", "")) end
+
+-- A quest object's objective line as the game words it ("Webwood Egg: 3/8"), or nil.
+local function ObjectiveLine(unit)
+	if QUEST_LINE and C_TooltipInfo then
+		local data = Ask(C_TooltipInfo.GetUnit, unit)
+		for _, line in ipairs(type(data) == "table" and type(data.lines) == "table" and data.lines or {}) do
+			local text = line.leftText
+			if not Secret(line.type) and line.type == QUEST_LINE and type(text) == "string" and not Secret(text) then
+				text = Trim(text)
+				if text ~= "" then return text end
+			end
+		end
+	end
+	local name = Ask(UnitName, unit)
+	if type(name) ~= "string" or #name < 4 then return nil end
+	if objectivesStale then ReadObjectives() end
+	local n = Clean(name)
+	for i, t in ipairs(objectives) do
+		if t:find(n, 1, true) or (#t >= 5 and n:find(t, 1, true)) then return Trim(objectiveText[i] or "") end
+	end
+	return nil
 end
 
 -- Corpses: the ones just looted count as empty for a moment (LOOTED_HOLD).
@@ -579,6 +617,10 @@ local function Build()
 	sparkle.name = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	sparkle.name:SetTextColor(0.62, 0.62, 0.62)
 	sparkle.name:Hide()
+	-- A quest object's objective ("3/8 ..."), under the glints (Objective Line).
+	sparkle.objective = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	sparkle.objective:SetPoint("TOP", f, "CENTER", 0, -(SPREAD * 0.7 + 8))
+	sparkle.objective:Hide()
 	return sparkle
 end
 
@@ -708,6 +750,7 @@ local function Release()
 	sparkle.frame:Hide()
 	sparkle.frame:ClearAllPoints()
 	sparkle.frame:SetParent(UIParent)
+	sparkle.objective:Hide()
 	sparkle.plate, sparkle.kind = nil, nil
 end
 
@@ -738,6 +781,16 @@ local function Attach(plate, unit, kind, grey)
 			if holder then sparkle.name:SetPoint("TOP", holder, "BOTTOM", 0, -2)
 			else sparkle.name:SetPoint("CENTER", plate, "CENTER", 0, 0) end
 			sparkle.name:Show()
+		end
+	end
+	if kind == "quest" and G("questLine") == true then
+		local line = ObjectiveLine(unit)
+		if line then
+			local c = G("questObjectsColor")
+			if type(c) ~= "table" or type(c[1]) ~= "number" then c = KIND.quest.color end
+			sparkle.objective:SetText(line)
+			sparkle.objective:SetTextColor(c[1], c[2], c[3])
+			sparkle.objective:Show()
 		end
 	end
 	Paint()

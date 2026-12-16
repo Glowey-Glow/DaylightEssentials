@@ -149,18 +149,26 @@ end
 -- Out of a fight only.
 -- ---------------------------------------------------------------------------------------------
 
+-- (Another part's key uses the same rows and box: ns.KeyBinds.Add, below. Its entry names its part
+-- for the chat lines and its window's look, and says when UPDATE_BINDINGS is worth hearing.)
 local ACTIONS = { { id = NEXT, label = L["Next World Marker"] }, { id = CLEAR, label = L["Clear World Markers"] },
 	{ id = FOCUS, label = L["Focus and Mark"] } }
 local function Command(name) return "CLICK " .. name .. ":LeftButton" end
+local function ActionOf(name)
+	for _, a in ipairs(ACTIONS) do if a.id == name then return a end end
+	return nil
+end
 local function LabelOf(name)
-	for _, a in ipairs(ACTIONS) do if a.id == name then return a.label end end
-	return name
+	local a = ActionOf(name)
+	return a and a.label or name
 end
 
-local function Say(text)
+-- A chat line, headed by the part the key belongs to (Marker Keys for its own three).
+local function Say(text, name)
+	local a = name and ActionOf(name)
 	local chat = _G.DEFAULT_CHAT_FRAME
 	if chat and chat.AddMessage then
-		chat:AddMessage(L["%s: %s"]:format("|cff73a0ff" .. L["Marker Keys"] .. "|r", text))
+		chat:AddMessage(L["%s: %s"]:format("|cff73a0ff" .. (a and a.part or L["Marker Keys"]) .. "|r", text))
 	end
 end
 
@@ -236,12 +244,12 @@ local function Refresh(force)
 	if ns.Host and ns.Host.RefreshOptions then pcall(ns.Host.RefreshOptions) end
 end
 
-local function FightSaid() Say(L["Keys can't be set in a fight."]) end
+local function FightSaid(name) Say(L["Keys can't be set in a fight."], name) end
 
 -- Binds key to one of the three (its button's name); key nil clears every key of it. True when done.
 function P.Bind(name, key)
 	if InCombatLockdown() then
-		FightSaid()
+		FightSaid(name)
 		return false
 	end
 	if type(SetBinding) ~= "function" then return false end
@@ -256,7 +264,7 @@ function P.Bind(name, key)
 		if k1 then SetBinding(k1, nil) end
 		if k2 then SetBinding(k2, nil) end
 		Save()
-		Say(L["%s: %s"]:format(ns.Pop(LabelOf(name)), L["Not Set"]))
+		Say(L["%s: %s"]:format(ns.Pop(LabelOf(name)), L["Not Set"]), name)
 		Refresh(true)
 		return true
 	end
@@ -272,15 +280,15 @@ function P.Bind(name, key)
 		if other then SetBinding(key, was) end
 		if k1 then SetBinding(k1, action) end
 		if k2 then SetBinding(k2, action) end
-		Say(L["The key couldn't be set."])
+		Say(L["The key couldn't be set."], name)
 		Refresh(true)
 		return false
 	end
 	-- (A second key stays second, as in the game's window; the old primary is let go.)
 	if k2 and k2 ~= key then SetBinding(k2, action) end
 	Save()
-	Say(L["%s: %s"]:format(ns.Pop(LabelOf(name)), ns.Pop(KeyText(key) or key)))
-	if other then Say(L["Taken from %s."]:format(ns.Pop(ActionName(was)))) end
+	Say(L["%s: %s"]:format(ns.Pop(LabelOf(name)), ns.Pop(KeyText(key) or key)), name)
+	if other then Say(L["Taken from %s."]:format(ns.Pop(ActionName(was))), name) end
 	Refresh(true)
 	return true
 end
@@ -350,7 +358,8 @@ local function BuildBox()
 			if text and text ~= "" then h = h + math.ceil(fs:GetStringHeight() or 14) + 6 end
 		end
 		box:SetHeight(h + 40)
-		ns.SkinWindow(box, nil, KEY)
+		local a = ActionOf(boxFor)
+		ns.SkinWindow(box, nil, a and a.key or KEY)
 	end
 	box:SetScript("OnKeyDown", function(_, key)
 		if key == "ESCAPE" or InCombatLockdown() then P.KeyBox(nil) else Take(key) end
@@ -387,8 +396,9 @@ local function BuildBox()
 	box:RegisterEvent("PLAYER_REGEN_DISABLED")
 	box:SetScript("OnEvent", function()
 		if not box:IsShown() then return end
+		local name = boxFor
 		P.KeyBox(nil)
-		FightSaid()
+		FightSaid(name)
 	end)
 	if ns.Pad and type(ns.Pad.Follow) == "function" then
 		box.padFirst = function() return box.clear:IsShown() and box.clear or close end
@@ -402,7 +412,7 @@ end
 -- Opens the box for one of the three keys (its button's name), or closes it (nil).
 function P.KeyBox(name)
 	if name and InCombatLockdown() then
-		FightSaid()
+		FightSaid(name)
 		return
 	end
 	if name then
@@ -434,7 +444,11 @@ local bindEvents = CreateFrame("Frame")
 bindEvents:SetScript("OnEvent", function() Refresh(false) end)
 local hearing = false
 local function Listen()
+	-- (On while Marker Keys is on, or while another part's key row shows: its live().)
 	local on = G("on") == true
+	for _, a in ipairs(ACTIONS) do
+		if not on and a.live then on = a.live() == true end
+	end
 	if on == hearing then return end
 	hearing = on
 	if on then
@@ -484,6 +498,22 @@ P.page = { id = KEY, label = L["Marker Keys"],
 		{ label = L["Marker Order"], desc = L["Next World Marker steps through these; None skips a step."],
 		  items = orderItems },
 	} }
+
+-- Another part's key on its own page, with these rows' box and binding (Pet Reminder's Fix Taunt
+-- Autocast): Add({ id = button name, label = row and box title, part = chat heading, key = its
+-- settings key for the box's look, live = when its row shows }). Listen() again when live() may
+-- have changed.
+ns.KeyBinds = {
+	Add = function(action)
+		if not ActionOf(action.id) then ACTIONS[#ACTIONS + 1] = action end
+		Listen()
+	end,
+	Listen = Listen,
+	KeyText = function(name) return P.KeyText(name) end,
+	KeyBox = function(name) P.KeyBox(name) end,
+	Bind = function(name, key) return P.Bind(name, key) end,
+	TIPS = KEY_TIPS,
+}
 
 _G.BINDING_HEADER_DAYLIGHTESSENTIALS = _G.BINDING_HEADER_DAYLIGHTESSENTIALS or "Glowey's Essentials"
 _G["BINDING_NAME_CLICK " .. NEXT .. ":LeftButton"] = L["Marker Keys: Next World Marker"]

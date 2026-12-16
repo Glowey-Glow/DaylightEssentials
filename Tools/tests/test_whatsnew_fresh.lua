@@ -5,8 +5,9 @@
 -- as read. A class without mana keeps 1.19.0 as a hidden entry (EssentialsGuide.lua), so 1.19.0 is
 -- saved, and no character after it gets a What's New card: 1.19.0's is written for players updating.
 -- Before the fix the warrior saved 1.18.0 and the mage got the 1.19.0 card.
---   1 WARRIOR  the welcome (Daylight UI's setup window), answered; no card; 1.19.0 read
---   2 MAGE, 3 ROGUE, 4 PRIEST  no card; 1.19.0 stays read
+-- (1.20.0, shown to every class, is NEWS[1] now: the welcome saves it.)
+--   1 WARRIOR  the welcome (Daylight UI's setup window), answered; no card; 1.20.0 read
+--   2 MAGE, 3 ROGUE, 4 PRIEST  no card; 1.20.0 stays read
 local out, fails, checks = {}, {}, 0
 local function check(tag, ok, detail)
 	checks = checks + 1
@@ -52,7 +53,7 @@ if SESSION == 1 then
 else
 	check(tag .. ": no What's New card", #news == 0, table.concat(news, ","))
 end
-check(tag .. ": 1.19.0 is the newest read", G and G.newsSeen == "1.19.0", G and G.newsSeen)
+check(tag .. ": 1.20.0 is the newest read", G and G.newsSeen == "1.20.0", G and G.newsSeen)
 
 local errs = {} for i = 1, #ERRORS do errs[#errs + 1] = ERRORS[i]:sub(1, 400) end
 return table.concat(out, "\n") .. string.format("\n%s: %d checks, %d failed%s\nother errors: %d\n%s",

@@ -43,12 +43,31 @@
 -- form's own rank, e.g. Sunfire's cat and bear ranks) has no number: it spends no mana. ("Free"
 -- stays for a cost of 0.)
 --
+-- Look (all set to reproduce the look before they existed): Font (API.FontRow; "general" is the
+-- player's font, API.FontFile), Outline (the OUTLINE it always had), Shadow (off), a nudge on X and
+-- Y, and Own Colors (off: the look's inks as before) for Plenty / Low / Out / Free. The colors feed
+-- the color curves (CurvesFor), which are made again on any setting change, so they hold in a fight
+-- with secret mana too.
+--
+-- Spell Ranks (its own page, off to start, for every class): a button holding a lower rank than the
+-- best the player knows shows "R3" in the warning ink. Rank n is the last number of the spell's
+-- subtext (C_Spell.GetSpellSubtext; the client's Spell.NameSubtext reads "Rank 3"), so it reads in
+-- every language; the spell from GetActionInfo ("spell", or a macro's "spell" subtype, as Blizzard's
+-- ActionButton.lua:1038-1052 reads it). Not shown when C_ActionBar.IsHighestSpellRank says it is the
+-- highest (ActionBarFrameDocumentation.lua:815; Forever's camelot ActionButtonUtilOverrides.lua:5
+-- calls it on spellbook spells), nor unless the spellbook holds a higher rank of the same name
+-- (C_SpellBook.GetSpellBookItemInfo subName): whichever "highest" the game means, only a rank below
+-- one the player knows is marked. It sits where nothing else is: bottom left, or the middle of the
+-- left edge while Casts Left sits bottom left or Daylight UI shows spell costs (ActionBars
+-- look.costs). Same text layer, font, outline and shadow as Casts Left. Read again on the bar
+-- events, SPELLS_CHANGED, LEARNED_SPELL_IN_SKILL_LINE, UPDATE_MACROS and SPELL_TEXT_UPDATE.
+--
 -- What it costs: nothing for a class without mana (no page either: Options.lua), or with it off. With it on: on a mana change,
 -- two curve reads by the game per spell on your bars and a text set per button; the curves are made
 -- again only when a cost, your maximum mana or a setting changes (a buff, a level, gear, a new
 -- spell). What sits on the bars is looked at again when a bar changes. No timers.
 
--- luacheck: read globals C_ActionBar C_SpellBook UnitPowerType GetShapeshiftFormID
+-- luacheck: read globals C_ActionBar C_SpellBook UnitPowerType GetShapeshiftFormID GetActionInfo
 local _, ns = ...
 if ns.off then return end
 
@@ -61,6 +80,21 @@ local Safe = ns.Safe
 local FrameNum = ns.FrameNum   -- (a frame's width, level or scale, plain, else the fallback)
 
 local P = ns.Part({ key = KEY, label = L["Casts Left"] })
+
+-- Spell Ranks: its own part and page (every class), drawn on Casts Left's text layer.
+local RKEY = "rankMarks"
+local RG = ns.Reader(RKEY)
+local Ranks = ns.Part({ key = RKEY, label = L["Spell Ranks"] })
+Ranks.defaults = { on = false }
+Ranks.page = { id = RKEY, label = L["Spell Ranks"],
+	desc = L["A lower rank than the best known shows R and its number."],
+	groups = {
+		{ label = L["Spell Ranks"], items = {
+			{ type = "toggle", key = RKEY .. ".on", label = L["On"],
+			  desc = L["Marks old ranks on the action bars, like R3."] },
+		} },
+	} }
+local function RankOn() return RG("on") == true end
 
 -- The spells, by class and name (every rank: the name is what the Main Spell picker lists), from
 -- CastsLeftSpells.lua. The first id names it in the game's language. Every class's are known (a
@@ -134,7 +168,28 @@ P.defaults = {
 	combatOnly = false,
 	main = "off",
 	mainScale = 1,
+	font = "general",
+	outline = "outline",
+	shadow = false,
+	x = 0,
+	y = 0,
+	ownColors = false,
+	colorPlenty = { 1, 1, 1 },
+	colorLow = { 1, 0.82, 0.25 },
+	colorOut = { 1, 0.3, 0.3 },
+	colorFree = { 0.45, 0.75, 1 },
 }
+
+local OUTLINES = { none = L["None"], outline = L["Outline"], thick = L["Thick Outline"] }
+local OUTLINE_FLAG = { none = "", outline = "OUTLINE", thick = "THICKOUTLINE" }
+
+-- The font picker (Daylight UI's, each font in itself; Host's list without it).
+local fontRow
+if API.FontRow then
+	local ok, row = pcall(API.FontRow, KEY .. ".font", L["Font"], L["The font of the numbers."])
+	if ok and type(row) == "table" then fontRow = row end
+end
+local function ColorsOff(get) return get(KEY .. ".ownColors") ~= true end
 
 P.page = { id = KEY, label = L["Casts Left"],
 	desc = L["Casts left on current mana, on each spell's button."],
@@ -159,11 +214,26 @@ P.page = { id = KEY, label = L["Casts Left"],
 		{ label = L["Look"], items = {
 			{ type = "dropdown", key = KEY .. ".corner", label = L["Corner"], values = CORNERS },
 			{ type = "slider", key = KEY .. ".size", label = L["Text Size"], min = 8, max = 18, step = 1 },
+			{ type = "dropdown", key = KEY .. ".outline", label = L["Outline"], values = OUTLINES,
+			  order = { "none", "outline", "thick" } },
+			{ type = "toggle", key = KEY .. ".shadow", label = L["Shadow"] },
+			{ type = "slider", key = KEY .. ".x", label = L["Text Left / Right"], min = -10, max = 10, step = 1, unit = "px" },
+			{ type = "slider", key = KEY .. ".y", label = L["Text Up / Down"], min = -10, max = 10, step = 1, unit = "px" },
 			{ type = "slider", key = KEY .. ".warnAt", label = L["Warn At (Casts)"], min = 0, max = 5, step = 1,
 			  desc = L["Warning color at this many casts, red at 0. 0: red only."] },
 			{ type = "toggle", key = KEY .. ".lowOnly", label = L["Only Show When Low"],
 			  desc = L["Hidden until a spell is down to %s."]:format(ns.Pop(L["Show At (Casts)"])) },
 			{ type = "slider", key = KEY .. ".lowAt", label = L["Show At (Casts)"], min = 1, max = 20, step = 1 },
+		} },
+		{ label = L["Colors"], items = {
+			{ type = "toggle", key = KEY .. ".ownColors", label = L["Own Colors"],
+			  desc = L["Off: the look's colors."] },
+			{ type = "color", key = KEY .. ".colorPlenty", label = L["Plenty"], disabled = ColorsOff },
+			{ type = "color", key = KEY .. ".colorLow", label = L["Low"], disabled = ColorsOff,
+			  desc = L["At %s or fewer."]:format(ns.Pop(L["Warn At (Casts)"])) },
+			{ type = "color", key = KEY .. ".colorOut", label = L["Out"], disabled = ColorsOff,
+			  desc = L["Not enough mana."] },
+			{ type = "color", key = KEY .. ".colorFree", label = L["Free"], disabled = ColorsOff },
 		} },
 		{ label = L["Main Spell"], items = {
 			{ type = "dropdown", key = KEY .. ".main", label = L["Main Spell"], values = MAIN_VALUES, order = MAIN_ORDER,
@@ -171,6 +241,18 @@ P.page = { id = KEY, label = L["Casts Left"],
 			{ type = "slider", key = KEY .. ".mainScale", label = L["Size"], min = 0.7, max = 2, step = 0.05, unit = "%" },
 		} },
 	} }
+
+-- (The font row after Text Size, where the picker exists.)
+if fontRow then
+	for _, g in ipairs(P.page.groups) do
+		for i, item in ipairs(g.items) do
+			if item.key == KEY .. ".size" then
+				table.insert(g.items, i + 1, fontRow)
+				break
+			end
+		end
+	end
+end
 
 local MANA = Enum and Enum.PowerType and Enum.PowerType.Mana or 0
 local CAP = 99
@@ -263,8 +345,16 @@ local function MaxMana()
 	return nil
 end
 
+-- Own Colors: each ink's own pick.
+local OWN = { VALUE = "colorPlenty", WARN = "colorLow", BAD = "colorOut" }
+local function Own(key)
+	if G("ownColors") ~= true then return nil end
+	local c = G(key)
+	if type(c) == "table" and type(c[1]) == "number" and type(c[2]) == "number" and type(c[3]) == "number" then return c end
+	return nil
+end
 local function Ink(role)
-	local c = ns.Colors()[role]
+	local c = (OWN[role] and Own(OWN[role])) or ns.Colors()[role]
 	if type(c) == "table" then return c[1], c[2], c[3] end
 	return 1, 1, 1
 end
@@ -328,17 +418,38 @@ end
 -- The numbers
 -- ---------------------------------------------------------------------------------------------
 
+local RankPlace   -- (below)
 local function Place(s)
 	local corner = G("corner") or "TOPLEFT"
 	local x = (corner == "TOPLEFT" or corner == "BOTTOMLEFT") and 2 or (corner == "TOPRIGHT" and -2 or 0)
 	local y = (corner == "TOPLEFT" or corner == "TOPRIGHT") and -2 or (corner == "BOTTOMLEFT" and 2 or 0)
 	s.fs:ClearAllPoints()
-	s.fs:SetPoint(corner, s.owner, corner, x, y)
+	s.fs:SetPoint(corner, s.owner, corner, x + (G("x") or 0), y + (G("y") or 0))
+	if s.rank then RankPlace(s) end
+end
+
+-- The font file: the Font row's pick ("general": the player's font, API.FontFile), else the font.
+local function FontFile()
+	local key = G("font")
+	if type(API.FontFile) == "function" and type(key) == "string" then
+		local ok, file = pcall(API.FontFile, key)
+		if ok and type(file) == "string" and file ~= "" then return file end
+	end
+	return API.Font()
 end
 
 local function Font(fs, scale)
 	local size = math.floor((G("size") or 11) * (scale or 1) + 0.5)
-	if not fs:SetFont(API.Font(), size, "OUTLINE") then fs:SetFontObject("NumberFontNormalSmall") end
+	local flag = OUTLINE_FLAG[G("outline") or "outline"] or "OUTLINE"
+	if not fs:SetFont(FontFile(), size, flag) and not fs:SetFont(API.Font(), size, flag) then
+		fs:SetFontObject("NumberFontNormalSmall")
+	end
+	if G("shadow") == true then
+		fs:SetShadowColor(0, 0, 0, 1)
+		fs:SetShadowOffset(1, -1)
+	else
+		fs:SetShadowOffset(0, 0)
+	end
 end
 
 -- Fading with the button. Daylight UI fades a bar button three ways, and the number follows each:
@@ -525,7 +636,8 @@ end
 local function Write(fs, r, prefix)
 	if r.free then
 		fs:SetText(prefix and (prefix .. " " .. L["Free"]) or L["Free"])
-		fs:SetTextColor(API.Accent())
+		local own = Own("colorFree")
+		if own then fs:SetTextColor(own[1], own[2], own[3]) else fs:SetTextColor(API.Accent()) end
 		fs:SetAlpha(1)
 		return true
 	end
@@ -658,17 +770,125 @@ local function SpellOn(slot)
 	return nil
 end
 
+-- ---------------------------------------------------------------------------------------------
+-- Spell Ranks
+-- ---------------------------------------------------------------------------------------------
+
+-- The last number in a spell's subtext ("Rank 3", "Rang 3", "Ранг 3"), or nil.
+local function RankNum(text)
+	if type(text) ~= "string" or not Safe(text) then return nil end
+	local last
+	for d in text:gmatch("%d+") do last = d end
+	return last and tonumber(last) or nil
+end
+
+-- The best rank the player knows of each spell, by name (the spellbook), read again after
+-- SPELLS_CHANGED / LEARNED_SPELL_IN_SKILL_LINE / SPELL_TEXT_UPDATE.
+local bestRank, bookStale = {}, true
+local function ReadBook()
+	bookStale = false
+	wipe(bestRank)
+	local B = C_SpellBook
+	if not (B and B.GetNumSpellBookSkillLines and B.GetSpellBookSkillLineInfo and B.GetSpellBookItemInfo) then return end
+	local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 0
+	local okN, lines = pcall(B.GetNumSpellBookSkillLines)
+	if not okN or not Safe(lines) or type(lines) ~= "number" then return end
+	for i = 1, lines do
+		local okL, line = pcall(B.GetSpellBookSkillLineInfo, i)
+		if okL and type(line) == "table" and Safe(line.itemIndexOffset) and Safe(line.numSpellBookItems)
+			and type(line.itemIndexOffset) == "number" and type(line.numSpellBookItems) == "number" then
+			for j = line.itemIndexOffset + 1, line.itemIndexOffset + line.numSpellBookItems do
+				local okI, item = pcall(B.GetSpellBookItemInfo, j, bank)
+				if okI and type(item) == "table" and Safe(item.name) and type(item.name) == "string" then
+					local n = RankNum(item.subName)
+					if not n and type(item.spellID) == "number" and C_Spell and C_Spell.GetSpellSubtext then
+						local okS, sub = pcall(C_Spell.GetSpellSubtext, item.spellID)
+						if okS then n = RankNum(sub) end
+					end
+					if n and n > (bestRank[item.name] or 0) then bestRank[item.name] = n end
+				end
+			end
+		end
+	end
+end
+
+-- A button's spell rank when it is below the best known (a number), else nil.
+local function RankOf(slot)
+	if type(GetActionInfo) ~= "function" then return nil end
+	local ok, kind, id, sub = pcall(GetActionInfo, slot)
+	if not ok or not Safe(kind) or not Safe(id) or not Safe(sub) then return nil end
+	local spell = (kind == "spell" and id) or (kind == "macro" and sub == "spell" and id) or nil
+	if type(spell) ~= "number" then return nil end
+	local A = C_ActionBar
+	if A and A.IsHighestSpellRank then
+		local okH, high = pcall(A.IsHighestSpellRank, spell)
+		if okH and Safe(high) and high == true then return nil end
+	end
+	if not (C_Spell and C_Spell.GetSpellSubtext) then return nil end
+	local okS, subtext = pcall(C_Spell.GetSpellSubtext, spell)
+	local n = okS and RankNum(subtext)
+	local name = SpellName(spell)
+	if not (n and name) then return nil end
+	if bookStale then ReadBook() end
+	local best = bestRank[name]
+	if best and best > n then return n end
+	return nil
+end
+
+-- Where the mark sits: bottom left, or the middle of the left edge when Casts Left sits bottom
+-- left or Daylight UI draws spell costs at the bottom (ActionBars look.costs with look.costPos
+-- "bottomleft" or "bottom": DaylightUI_ActionBars Skin.lua:284 COST_POS, Defaults.lua:182).
+local function RankCorner()
+	local corner = On() and G("bars") and (G("corner") or "TOPLEFT") or nil
+	local costBelow = false
+	if not ns.standalone and type(API.GetSetting) == "function" then
+		local ok, v = pcall(API.GetSetting, "ActionBars", "look.costs")
+		if ok and v == true then
+			local okP, pos = pcall(API.GetSetting, "ActionBars", "look.costPos")
+			costBelow = not (okP and pos == "topleft")
+		end
+	end
+	if corner == "BOTTOMLEFT" or costBelow then return "LEFT" end
+	return "BOTTOMLEFT"
+end
+ns.RankCorner = RankCorner
+
+RankPlace = function(s)
+	local at = RankCorner()
+	s.rank:ClearAllPoints()
+	s.rank:SetPoint(at, s.owner, at, 2 + (G("x") or 0), (at == "BOTTOMLEFT" and 2 or 0) + (G("y") or 0))
+end
+
+local function SetRank(s, n)
+	if not n then
+		if s.rank then s.rank:SetText("") end
+		return
+	end
+	if not s.rank then
+		s.rank = s.layer:CreateFontString(nil, "OVERLAY")
+		s.rank:SetJustifyH("LEFT")
+		Font(s.rank, (s.scale or 1) * 0.85)
+		RankPlace(s)
+	end
+	s.rank:SetText(L["R%d"]:format(n))
+	-- (The look's warning ink: Casts Left's Own Colors are its counts', not this mark's.)
+	local c = ns.Colors().WARN
+	if type(c) == "table" then s.rank:SetTextColor(c[1], c[2], c[3]) else s.rank:SetTextColor(1, 0.82, 0.25) end
+end
+
 local pendingMake = false
 local function ScanBars()
 	local want = On() and G("bars")
+	local ranks = RankOn()
 	for _, prefix in ipairs(BAR_NAMES) do
 		for i = 1, 12 do
 			local btn = _G[prefix .. i]
 			if type(btn) == "table" and btn.GetObjectType then
-				local slot = want and SlotOf(btn)
-				local spell = slot and SpellOn(slot)
+				local slot = (want or ranks) and SlotOf(btn)
+				local spell = want and slot and SpellOn(slot)
+				local rank = ranks and slot and RankOf(slot)
 				local s = spots[btn]
-				if spell and not s then
+				if (spell or rank) and not s then
 					-- (Text made out of a fight only: these are the game's secure buttons.)
 					if InCombatLockdown() then
 						pendingMake = true
@@ -678,6 +898,7 @@ local function ScanBars()
 				end
 				if s then
 					s.spell = spell
+					SetRank(s, rank)
 					FollowChain(s)
 					Sync(s)
 				end
@@ -942,6 +1163,10 @@ local function OnEvent(_, event, unit, kind)
 	elseif event == "SPELLS_CHANGED" or event == "PLAYER_LEVEL_UP" then
 		mainSpell = nil
 		wipe(costs)
+		bookStale = true
+		ScanSoon()
+	elseif event == "LEARNED_SPELL_IN_SKILL_LINE" or event == "SPELL_TEXT_UPDATE" then
+		bookStale = true
 		ScanSoon()
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		Paint()
@@ -965,18 +1190,31 @@ local UNIT_EVENTS = { "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_AURA", "UNIT_D
 
 -- Heard only by a class with mana, with it on. (The Cooldown Manager's watch starts the first time
 -- it's on: nothing at all is set up for a class that leaves it off.)
-local listening = false
+-- Spell Ranks' own (with the bar events above, for Spell Ranks alone too).
+local RANK_EVENTS = { "LEARNED_SPELL_IN_SKILL_LINE", "UPDATE_MACROS", "SPELL_TEXT_UPDATE" }
+local listening, listeningBars, listeningRanks = false, false, false
 local function Listen()
-	local on = On()
-	if not driver or on == listening then return end
-	listening = on
-	if on then
-		StartCdm()
-		for _, e in ipairs(EVENTS) do pcall(driver.RegisterEvent, driver, e) end
-		for _, e in ipairs(UNIT_EVENTS) do pcall(driver.RegisterUnitEvent, driver, e, "player") end
-	else
-		for _, e in ipairs(EVENTS) do pcall(driver.UnregisterEvent, driver, e) end
-		for _, e in ipairs(UNIT_EVENTS) do pcall(driver.UnregisterEvent, driver, e) end
+	if not driver then return end
+	local on, ranks = On(), RankOn()
+	if on and not listening then StartCdm() end
+	if on ~= listening then
+		listening = on
+		for _, e in ipairs(UNIT_EVENTS) do
+			if on then pcall(driver.RegisterUnitEvent, driver, e, "player") else pcall(driver.UnregisterEvent, driver, e) end
+		end
+	end
+	local bars = on or ranks
+	if bars ~= listeningBars then
+		listeningBars = bars
+		for _, e in ipairs(EVENTS) do
+			if bars then pcall(driver.RegisterEvent, driver, e) else pcall(driver.UnregisterEvent, driver, e) end
+		end
+	end
+	if ranks ~= listeningRanks then
+		listeningRanks = ranks
+		for _, e in ipairs(RANK_EVENTS) do
+			if ranks then pcall(driver.RegisterEvent, driver, e) else pcall(driver.UnregisterEvent, driver, e) end
+		end
 	end
 end
 
@@ -984,23 +1222,40 @@ function P.Login()
 	local _, token = UnitClass("player")
 	class = Safe(token) and token or nil
 	FillOrder()
+	-- (The event frame for every class: Spell Ranks works without mana too. On() is false for a
+	-- class without mana, so Casts Left itself does nothing there.)
+	driver = CreateFrame("Frame")
+	driver:SetScript("OnEvent", OnEvent)
 	-- (A class without mana has no Casts Left at all: no page, no unlock-mode line.)
-	if ns.HasMana() == false then return end
-	-- (Its Main Spell line can be placed from any mana class's character in unlock mode.)
-	ns.me.RegisterTestPart(KEY, L["Casts Left"])
-	if not ManaClass(class) then
-		if ns.Previewing(KEY) then
+	if ns.HasMana() ~= false then
+		-- (Its Main Spell line can be placed from any mana class's character in unlock mode.)
+		ns.me.RegisterTestPart(KEY, L["Casts Left"])
+		if ManaClass(class) then
+			manaShown = ReadManaShown()
+			BuildMain()
+		elseif ns.Previewing(KEY) then
 			BuildMain()
 			PaintMain({}, false)
 		end
-		return
 	end
-	manaShown = ReadManaShown()
-	BuildMain()
-	driver = CreateFrame("Frame")
-	driver:SetScript("OnEvent", OnEvent)
 	Listen()
-	if On() then ScanSoon() end
+	if On() or RankOn() then ScanSoon() end
+end
+
+-- Spell Ranks switched: the bars looked at again (the marks come or go).
+function Ranks.Setting()
+	if not driver then return end
+	Listen()
+	bookStale = true
+	ScanBars()
+end
+
+-- Daylight UI's spell costs shown or hidden: the marks move out of their way.
+if ns.me and type(ns.me.On) == "function" then
+	ns.me.On("SettingChanged", function(scope, path)
+		if scope ~= "ActionBars" or (path ~= "look.costs" and path ~= "look.costPos" and path ~= nil and path ~= "") then return end
+		for _, s in pairs(spots) do if s.rank then RankPlace(s) end end
+	end)
 end
 
 function P.Setting()
@@ -1013,6 +1268,7 @@ function P.Setting()
 	wipe(curves)
 	for _, s in pairs(spots) do
 		Font(s.fs, s.scale)
+		if s.rank then Font(s.rank, (s.scale or 1) * 0.85) end
 		Place(s)
 	end
 	ScanBars()
@@ -1031,7 +1287,12 @@ function P.Style()
 	if not driver then return end
 	wipe(curves)
 	hidAll = false
-	for _, s in pairs(spots) do Font(s.fs, s.scale) end
+	for _, s in pairs(spots) do
+		Font(s.fs, s.scale)
+		if s.rank then Font(s.rank, (s.scale or 1) * 0.85) end
+	end
+	-- (The marks' warning ink, again.)
+	if RankOn() then ScanBars() end
 	Paint()
 end
 
