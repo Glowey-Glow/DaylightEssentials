@@ -2,7 +2,7 @@
 
 ## Unreleased
 - Updates: the switch is now named Newer Version Alert, and once turned off it can be turned on again (it stayed off before).
-- Welcome, tours and What's New: shown as soon as what was in the way closes (a fight, Daylight UI's setup guide, another plugin's guide), with no check on a timer (shared code: GloweyLib 1.6.0).
+- Welcome, tours and What's New: shown once what was in the way closes (a fight, Daylight UI's setup guide, another plugin's guide), with no check on a timer (shared code: GloweyLib 1.6.0).
 
 ## 1.20.0
 - Daylight UI 3.0: the Home page's search finds Essentials' settings again while Glowey's plugins share the "Glowey's" entry, and picking one opens its page (shared code: GloweyLib Hub MINOR 5).
