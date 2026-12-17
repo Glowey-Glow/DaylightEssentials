@@ -26,7 +26,7 @@ local function read(name)
 end
 
 local VERSION = "1.20.0"   -- the newest What's New entry (1.20.0: the new parts)
-local DOCS = "1.20.0"      -- the release (the new parts, with its own What's New entry)
+local DOCS = "1.20.1"      -- the release (library update only: no What's New entry of its own)
 local changelog, curse = read("CHANGELOG.md"), read("CURSEFORGE.md")
 
 local top = changelog:match("\n## ([%d%.]+)")
@@ -39,7 +39,7 @@ end
 check("CURSEFORGE.md has one New in section", count == 1, count)
 check("CURSEFORGE.md's New in is " .. DOCS, newIn == DOCS, newIn)
 local firstNew = curse:match("\n## New in [%d%.]+\r?\n%- %*%*([^:*]+):%*%*")
-check("CURSEFORGE.md's New in leads with Pet Taunt Autocast", firstNew == "Pet Taunt Autocast", firstNew)
+check("CURSEFORGE.md's New in leads with Newer Version Alert", firstNew == "Newer Version Alert", firstNew)
 check("What's New's newest entry is " .. VERSION, ns.NEWS[1] and ns.NEWS[1].version == VERSION, ns.NEWS[1] and ns.NEWS[1].version)
 check("What's New's next entries are 1.19.0, 1.18.0", ns.NEWS[2] and ns.NEWS[2].version == "1.19.0" and ns.NEWS[3] and ns.NEWS[3].version == "1.18.0", ns.NEWS[2] and ns.NEWS[2].version)
 for _, pair in ipairs({ { "CHANGELOG.md", changelog }, { "CURSEFORGE.md", curse } }) do
