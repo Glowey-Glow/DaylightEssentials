@@ -454,9 +454,7 @@ L["Left and right spots, from screen center."] = "Puntos izquierdo y derecho, de
 L["Left and right spots: up or down from screen center."] = "Puntos izquierdo y derecho: arriba o abajo desde el centro."
 
 -- 2026-11-16 additions
-L["Tell Me When a Newer Version Is Out"] = "Avisarme cuando salga una versión nueva"
 L["Updates"] = "Actualizaciones"
-L["Your copy tells others in your guild and group which version it is, and you hear about a newer one (once a session). Off: nothing is sent or heard."] = "Tu copia indica su versión a los demás de tu hermandad y tu grupo, y te avisa de una más nueva (una vez por sesión). Desactivado: no se envía ni se recibe nada."
 
 -- 2026-11-16 additions (welcome)
 L["Back"] = "Volver"

@@ -454,9 +454,7 @@ L["Left and right spots, from screen center."] = "左右位置距屏幕中心的
 L["Left and right spots: up or down from screen center."] = "左右位置：相对屏幕中心上下。"
 
 -- 2026-11-16 additions
-L["Tell Me When a Newer Version Is Out"] = "有新版本时通知我"
 L["Updates"] = "更新"
-L["Your copy tells others in your guild and group which version it is, and you hear about a newer one (once a session). Off: nothing is sent or heard."] = "你安装的这个插件会向公会和队伍中的其他人告知其版本，有更新版本时也会通知你（每次登录一次）。关闭：不发送也不接收任何内容。"
 
 -- 2026-11-16 additions (welcome)
 L["Back"] = "上一步"

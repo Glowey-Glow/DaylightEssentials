@@ -454,9 +454,7 @@ L["Left and right spots, from screen center."] = "Левая и правая т�
 L["Left and right spots: up or down from screen center."] = "Левая и правая точки: выше или ниже центра экрана."
 
 -- 2026-11-16 additions
-L["Tell Me When a Newer Version Is Out"] = "Сообщать о новой версии"
 L["Updates"] = "Обновления"
-L["Your copy tells others in your guild and group which version it is, and you hear about a newer one (once a session). Off: nothing is sent or heard."] = "Ваша копия сообщает другим в гильдии и группе свою версию, а вы узнаёте о более новой (раз за сеанс). Выкл.: ничего не отправляется и не принимается."
 
 -- 2026-11-16 additions (welcome)
 L["Back"] = "Назад"

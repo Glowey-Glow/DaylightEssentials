@@ -6,13 +6,9 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.20.0
-- **Pet Taunt Autocast:** warns when the pet's taunt autocasts in a dungeon (or doesn't, solo), with a one-press fix and its own key.
-- **Spell Ranks:** marks action buttons holding a lower rank than the one known, like R2.
-- **Casts Left Look:** choose its font, outline, shadow, position and colors.
-- **Combat Alert:** new lines for No Target, Group Member Died and Aggro.
-- **More, Each Off Until Turned On:** Loot Sparkles' objective line, Enemy Nearby's rare creatures, Party XP on the XP Bar.
-- **XP Bar:** stays clear of a moved damage meter, and opens its details when the meter fades out.
+## New in 1.20.1
+- **Newer Version Alert:** the update switch's new name; once turned off, it can be turned on again.
+- **Welcome, Tours and What's New:** shown once a fight, Daylight UI's setup guide or another plugin's guide closes, with no check on a timer.
 
 ---
 
