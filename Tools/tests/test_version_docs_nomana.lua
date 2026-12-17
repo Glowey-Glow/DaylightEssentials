@@ -38,14 +38,18 @@ for i, n in ipairs(ns.NEWS) do
 end
 
 local G = _G.DaylightEssentialsDB and _G.DaylightEssentialsDB.guide
--- (The login: a player from 1.18.0 who read it, no card, 1.18.0 stays the newest read: the hidden
--- 1.19.0 is never marked read by What's New.)
-check("the login left 1.18.0 the newest read", G and G.welcomed == true and G.newsSeen == "1.18.0", G and G.newsSeen)
 local function Card()
 	for _, c in ipairs({ UIParent:GetChildren() }) do
 		if c.body and c.main and c:IsShown() then return c end
 	end
 end
+-- (The login: a player from 1.18.0 who read it gets the 1.20.0 card once Daylight UI's setup guide
+-- closes (GloweyLib Guide MINOR 7 asks again as it hides; the old 5 s retry hadn't come round by
+-- now) and has 1.20.0 read after, never the hidden 1.19.0.)
+check("the login: the 1.20.0 card, 1.20.0 the newest read", G and G.welcomed == true and G.newsSeen == "1.20.0"
+	and Card() ~= nil, G and G.newsSeen)
+if Card() then Card():Hide() end
+Advance(0.5)
 for _, case in ipairs({ { "1.16.0", { "1.20.0", "1.18.0", "1.17.0" }, "1.20.0" }, { "1.17.2", { "1.20.0", "1.18.0" }, "1.20.0" },
 		{ "1.18.0", { "1.20.0" }, "1.20.0" }, { "1.18.1", { "1.20.0" }, "1.20.0" }, { "1.18.2", { "1.20.0" }, "1.20.0" },
 		{ "1.19.0", { "1.20.0" }, "1.20.0" }, { "1.20.0", {}, "1.20.0" } }) do

@@ -428,7 +428,7 @@ end
 -- (The page the welcome's Open Options shows: EssentialsGuide.lua.)
 ns.firstPage = pages[1] and pages[1].id
 
--- The "Tell Me When a Newer Version Is Out" switch (Update.lua), on the first page.
+-- The "Newer Version Alert" switch (GloweyLib Update.lua), on the first page.
 if ns.UpdateGroup and pages[1] then table.insert(pages[1].groups, ns.UpdateGroup()) end
 -- "Overlaps With Other Addons" (GloweyLib Clash.lua: the window of other addons doing the same jobs), there too.
 if ns.ClashGroup and pages[1] then table.insert(pages[1].groups, ns.ClashGroup()) end
