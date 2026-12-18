@@ -5,8 +5,9 @@
 -- never in a fight (held until it ends); on someone joining. A party member's message (their GUID,
 -- level 20, 7000 of 10000) puts a mark on the bar in their class color at 70%, and the hover lists
 -- "Party", then "Ayla" with "Level 20, 70%". A member at another level: no mark, listed with their
--- level. A message from a GUID not in the party, or the player's own, is ignored. A member who
--- leaves is forgotten. The row shows on Daylight UI's real options window.
+-- level. A message from a GUID not in the party, or the player's own, is ignored, and so is one whose
+-- sender isn't the member its GUID names. A member who leaves is forgotten.
+-- The row shows on Daylight UI's real options window.
 UnitLevel = function(u) if u == "party2" then return 22 end return 20 end
 UnitXP = function() return XP or 4000 end
 UnitXPMax = function() return 10000 end
@@ -104,7 +105,10 @@ local function Marks()
 	walk(frame)
 	return found
 end
-local function Msg(guid, level, cur, max) Fire("CHAT_MSG_ADDON", "GloweyEssXP", ("1\t%s\t%d\t%d\t%d"):format(guid, level, cur, max), "PARTY", "Ayla-") end
+-- (sender: CHAT_MSG_ADDON's 4th value; on this client a same-realm name can come as "Name-". The
+-- stand-in's Ambiguate leaves it as it is, the worst case: PartyXP.lua cuts the "-" part itself.)
+Ambiguate = function(name, ctx) assert(ctx == "none") return name end
+local function Msg(guid, level, cur, max, sender) Fire("CHAT_MSG_ADDON", "GloweyEssXP", ("1\t%s\t%d\t%d\t%d"):format(guid, level, cur, max), "PARTY", sender or "Ayla-") end
 
 -- Off to start.
 check("Party XP is off to start (its default)", D:Get(E, "xpBar.partyXP") == false)
@@ -148,7 +152,12 @@ check("... in the mage's class color", m[1] ~= nil and sr == cr and sg == cg and
 	tostring(sr) .. "," .. tostring(sg) .. "," .. tostring(sb) .. " want " .. tostring(cr) .. "," .. tostring(cg) .. "," .. tostring(cb))
 check("the hover lists 'Party'", TipHas("Party"))
 check("... and 'Ayla' at 'Level 20, 70%'", TipHas("Ayla", "Level 20, 70%"))
-Msg(GUIDS.party2, 22, 100, 12000) Advance(0.5)
+-- A member can't speak for another: Ayla sending Brann's GUID is ignored (COMPLY-B-6).
+Msg(GUIDS.party2, 30, 100, 12000, "Ayla-") Advance(0.5)
+check("a message about another member, from Ayla: ignored", not TipHas("Brann"))
+Msg(GUIDS.party2, 30, 100, 12000, "Kara-OtherRealm") Advance(0.5)
+check("... and from someone outside the party: ignored", not TipHas("Brann"))
+Msg(GUIDS.party2, 22, 100, 12000, "Brann-") Advance(0.5)
 check("a member at another level: still one mark", #Marks() == 1, #Marks())
 check("... listed at 'Level 22, 0.8%'", TipHas("Brann", "Level 22, 0.8%"))
 Msg("Player-1-0000FFFF", 20, 5000, 10000) Advance(0.5)

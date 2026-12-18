@@ -31,8 +31,10 @@
 -- A rare gets its own alert line ("Rare: Name"), with the same wait before the same one alerts again.
 --
 -- What it costs: nothing while it's off. On, a look at each nameplate as it appears and at your
--- target, focus and mouseover as they change; once a second while anyone is listed or a nameplate
--- is up, a look at the players on screen and the list's fading. No timers otherwise.
+-- target, focus and mouseover as they change. No ticker: a name in sight stays bright with no
+-- look (the plate, target and focus are known from their events), and one timer is set only for
+-- the next moment the list changes by time (a name out of sight dims a step or leaves), or to look
+-- again at a plate not readable yet, a few times at most (Schedule).
 
 -- luacheck: read globals UnitIsDead C_VignetteInfo
 
@@ -408,10 +410,10 @@ local frame, body, title, empty   -- frame: what /dui unlock moves; body: the li
 local shell, content              -- in body: the window (can be left off), and the title over it
 local rows = {}
 local list, byKey = {}, {}        -- the players listed, in order; key -> entry
-local plates = {}                 -- the nameplate units up now
+local plates = {}                 -- the nameplate units up now: unit -> the key listed, or false (not read yet)
+local held = {}                   -- "target" / "focus" -> the key listed for it now
 local previewing = false
 local awake = false               -- listening for enemies (on, and not resting in an instance)
-local ticker
 
 local PREVIEW = {
 	{ name = "Shadowstep", class = "ROGUE", level = 60, guild = "Night Watch", kos = true, age = 1 },
@@ -622,8 +624,26 @@ end
 -- Drawing the list
 -- ---------------------------------------------------------------------------------------------
 
+-- The names in sight now (a nameplate up, the target, the focus): seen this moment. Kept from the
+-- events (NAME_PLATE_UNIT_ADDED / _REMOVED, PLAYER_TARGET_CHANGED, PLAYER_FOCUS_CHANGED), so nothing
+-- is read again to know it.
+local function InSight()
+	local keys = {}
+	for _, key in pairs(plates) do if key then keys[key] = true end end
+	for _, key in pairs(held) do if key then keys[key] = true end end
+	return keys
+end
+local function Fresh()
+	local now = GetTime()
+	for key in pairs(InSight()) do
+		local e = byKey[key]
+		if e then e.seen = now end
+	end
+end
+
 local function Paint(force)
 	if not frame then return end
+	if not previewing then Fresh() end
 	local now = GetTime()
 	local n
 	if previewing then
@@ -679,6 +699,7 @@ local function Newest(a, b) return a.added > b.added end
 local sortedAt   -- the list's version when it was last sorted
 local function Tidy()
 	if InCombatLockdown() then return end
+	Fresh()
 	local now, keep = GetTime(), max(15, G("keep") or 60)
 	local wait = G("throttle") or 120
 	for k, t in pairs(lastAlert) do
@@ -706,17 +727,63 @@ end
 -- Seeing players
 -- ---------------------------------------------------------------------------------------------
 
-local Tick -- below
+-- No ticker: the list changes on the game's events, and on one timer (C_Timer.After) set for the
+-- next moment something on it changes by time alone: a name out of sight dims a step (FADE_STEPS
+-- steps from 5 s to its Shown After Out of Sight time) or leaves the list. A name in sight never
+-- needs one. A nameplate whose player can't be read yet (a secret or unknown name) is looked at
+-- again on UNIT_NAME_UPDATE, at a fight's end, and at most RETRY_LOOKS times a second apart after
+-- the last event that showed it. With nothing to wait for, no timer is set.
+local FADE_STEPS, RETRY_LOOKS = 10, 5
+local wakeAt, wakeGen = nil, 0
+local retries = 0
+local Schedule, Wake -- below
 
-local function StartTicker()
-	if not ticker then ticker = C_Timer.NewTicker(1, function() Tick() end) end
+local function WakeAt(t)
+	if wakeAt and wakeAt <= t + 0.01 then return end
+	wakeAt = t
+	wakeGen = wakeGen + 1
+	local gen = wakeGen
+	-- (A timer set for a later moment that an earlier one replaced runs, and does nothing.)
+	C_Timer.After(max(0.05, t - GetTime()), function() if gen == wakeGen then Wake() end end)
 end
 
-local function StopTicker()
-	if ticker then
-		ticker:Cancel()
-		ticker = nil
+local function StopWake()
+	wakeAt = nil
+	wakeGen = wakeGen + 1
+end
+
+-- The next moment the list changes by time alone, or nil.
+function Schedule()
+	if not awake then
+		StopWake()
+		return
 	end
+	Fresh()
+	local now = GetTime()
+	local keep = max(15, G("keep") or 60)
+	local step = max(1, (keep - 5) / FADE_STEPS)
+	local fight = InCombatLockdown()
+	local sight, nextAt = InSight(), nil
+	local function at(t) if t > now and (not nextAt or t < nextAt) then nextAt = t end end
+	for _, e in ipairs(list) do
+		if not sight[e.key] then
+			local age = now - e.seen
+			if age < 5 then
+				at(e.seen + 5)
+			elseif age <= keep then
+				at(e.seen + math.min(keep, 5 + (floor((age - 5) / step) + 1) * step) + 0.01)
+			elseif not fight then
+				at(now + 0.05)   -- (out of the fight now: Tidy takes it off)
+			end
+		end
+	end
+	for _, key in pairs(plates) do
+		if key == false and retries < RETRY_LOOKS then
+			at(now + 1)
+			break
+		end
+	end
+	if nextAt then WakeAt(nextAt) else StopWake() end
 end
 
 -- A player or rare seen: listed (or seen again). Also for a rare named by the minimap's icon (no
@@ -763,7 +830,7 @@ local function Spot(unit, known)
 			version = version + 1
 			Alert(key, name, class, level, rare)
 			PaintSoon()
-			StartTicker()
+			Schedule()
 		end
 	end
 	-- A Kill on Sight name typed in lower case takes the game's spelling.
@@ -774,6 +841,8 @@ end
 
 -- Nameplates are followed only for players (their names may be secret for now, readable later).
 local function Plate(unit)
+	-- (What was in sight was seen until now: a plate that turns friendly starts fading from here.)
+	Fresh()
 	-- (Friendly and not attackable, as the game says plainly: a duel stays, a secret answer is
 	-- looked at again later.)
 	if Yes(Read(UnitIsFriend, "player", unit)) and not Yes(Read(UnitCanAttack, "player", unit)) then
@@ -781,9 +850,11 @@ local function Plate(unit)
 		return
 	end
 	if Yes(Read(UnitIsPlayer, unit)) or LookRare(unit) then
-		plates[unit] = true
-		Spot(unit)
-		StartTicker()
+		-- (false: not readable yet; looked at again, Schedule.)
+		local key = Spot(unit)
+		plates[unit] = key or false
+		if not key then retries = 0 end
+		Schedule()
 	else
 		plates[unit] = nil
 	end
@@ -798,31 +869,46 @@ local function Vignette(guid, onMinimap)
 	if type(info) ~= "table" or not Safe(info.atlasName) or not Safe(info.name) or not Safe(info.isDead) then return end
 	if not VIGNETTE_RARE[info.atlasName] or info.isDead or type(info.name) ~= "string" or info.name == "" then return end
 	Spot(nil, { "rare:" .. Fold(info.name), info.name, nil })
-	StartTicker()
+	Schedule()
 end
 
-function Tick()
-	if not awake then
-		StopTicker()
-		return
+-- The timer's moment (Schedule): unread plates looked at again, then the list tidied and drawn.
+function Wake()
+	wakeAt = nil
+	if not awake then return end
+	local unread = false
+	for unit, key in pairs(plates) do
+		if key == false then
+			unread = true
+			plates[unit] = Spot(unit) or false
+		end
 	end
-	for unit in pairs(plates) do Spot(unit) end
-	Spot("target")
-	Spot("focus")
+	if unread then retries = retries + 1 end
 	Tidy()
 	Paint()
-	if #list == 0 and next(plates) == nil then StopTicker() end
+	Schedule()
 end
 
 -- Everyone in sight now (as it wakes).
 local function Sweep()
+	Fresh()
 	wipe(plates)
 	for i = 1, 40 do
 		local unit = "nameplate" .. i
 		if Yes(Read(UnitExists, unit)) then Plate(unit) end
 	end
-	Spot("target")
-	Spot("focus")
+	held.target = Spot("target")
+	held.focus = Spot("focus")
+	Schedule()
+end
+
+-- The target or focus changed: the one held before was last seen now.
+local function Hold(unit)
+	local was = held[unit]
+	local e = was and byKey[was]
+	if e then e.seen = GetTime() end
+	held[unit] = Spot(unit)
+	Schedule()
 end
 
 local function Clear()
@@ -830,8 +916,9 @@ local function Clear()
 	wipe(byKey)
 	wipe(folded)
 	wipe(plates)
+	wipe(held)
 	version = version + 1
-	StopTicker()
+	StopWake()
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -841,7 +928,8 @@ end
 local BASE = { "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_DISABLED",
 	"PLAYER_REGEN_ENABLED", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }
 local DETECT = { "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_TARGET_CHANGED",
-	"UPDATE_MOUSEOVER_UNIT", "PLAYER_FOCUS_CHANGED", "UNIT_FACTION", "VIGNETTE_MINIMAP_UPDATED" }
+	"UPDATE_MOUSEOVER_UNIT", "PLAYER_FOCUS_CHANGED", "UNIT_FACTION", "VIGNETTE_MINIMAP_UPDATED",
+	"UNIT_NAME_UPDATE" }
 
 local function Listen(events, on)
 	for _, e in ipairs(events) do
@@ -872,23 +960,39 @@ local function OnEvent(_, event, unit, ...)
 	if event == "NAME_PLATE_UNIT_ADDED" then
 		if type(unit) == "string" then Plate(unit) end
 	elseif event == "NAME_PLATE_UNIT_REMOVED" then
-		if type(unit) == "string" then plates[unit] = nil end
-	elseif event == "UNIT_FACTION" then
-		-- A plate turned friendly or hostile (a duel, a flag): looked at again.
+		-- (Its player was in sight until now: the fading starts from here.)
+		if type(unit) == "string" then
+			local e = plates[unit] and byKey[plates[unit]]
+			if e then e.seen = GetTime() end
+			plates[unit] = nil
+			Schedule()
+		end
+	elseif event == "UNIT_FACTION" or event == "UNIT_NAME_UPDATE" then
+		-- A plate turned friendly or hostile (a duel, a flag), or its name came: looked at again.
 		if type(unit) == "string" and unit:find("^nameplate%d") then Plate(unit) end
 	elseif event == "PLAYER_TARGET_CHANGED" then
-		Spot("target")
+		Hold("target")
 	elseif event == "UPDATE_MOUSEOVER_UNIT" then
 		Spot("mouseover")
 	elseif event == "PLAYER_FOCUS_CHANGED" then
-		Spot("focus")
+		Hold("focus")
 	elseif event == "VIGNETTE_MINIMAP_UPDATED" then
 		Vignette(unit, (...))
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		-- The fight's names join the order; the list and its buttons are laid out again.
+		-- Plates whose player couldn't be read in the fight are looked at again.
 		version = version + 1
+		-- So are those seen in it with no room left on the list (listed now, as it sorts).
+		retries = 0
+		for u, key in pairs(plates) do
+			if key == false or not byKey[key] then plates[u] = Spot(u) or false end
+		end
+		for u, key in pairs(held) do
+			if key and not byKey[key] then held[u] = Spot(u) end
+		end
 		Tidy()
 		Paint(true)
+		Schedule()
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		-- The list holds its order from here on. A name seen a moment ago may still wait for its
 		-- button (PaintSoon, PlaceSoon): laid now, or every row would target the one above or below.
@@ -1074,6 +1178,8 @@ function P.Setting()
 	Update()
 	Tidy()
 	PaintSoon()
+	-- (Shown After Out of Sight may have changed: the next moment is set again.)
+	Schedule()
 end
 
 function P.Style()
