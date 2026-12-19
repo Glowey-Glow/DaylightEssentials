@@ -108,12 +108,16 @@ check("... once while it lasts", count("Aggro") == 1, count("Aggro"))
 THREAT = 0 Fire("UNIT_THREAT_SITUATION_UPDATE", "player") Advance(0.5)
 ROLE = "TANK" THREAT = 3 Fire("UNIT_THREAT_SITUATION_UPDATE", "player") Advance(2)
 check("as Tank: nothing", count("Aggro") == 1, count("Aggro"))
+-- (No role set, owner 2026-12-15: the line still fires, for the real tank too.)
+ROLE, THREAT = "NONE", 0 Fire("UNIT_THREAT_SITUATION_UPDATE", "player") Advance(0.5)
+THREAT = 3 Fire("UNIT_THREAT_SITUATION_UPDATE", "player") Advance(2)
+check("no role set: 'Aggro' (the real tank too)", count("Aggro") == 2, count("Aggro"))
 ROLE, THREAT = "DAMAGER", 0 Fire("UNIT_THREAT_SITUATION_UPDATE", "player") Advance(0.5)
 GROUPED = false THREAT = 3 Fire("UNIT_THREAT_SITUATION_UPDATE", "player") Advance(2)
-check("solo: nothing", count("Aggro") == 1, count("Aggro"))
+check("solo: nothing", count("Aggro") == 2, count("Aggro"))
 GROUPED, THREAT = true, 0 Fire("UNIT_THREAT_SITUATION_UPDATE", "player") Advance(0.5)
 SECRET_THREAT = true Fire("UNIT_THREAT_SITUATION_UPDATE", "player") Advance(2)
-check("a secret status: nothing", count("Aggro") == 1, count("Aggro"))
+check("a secret status: nothing", count("Aggro") == 2, count("Aggro"))
 SECRET_THREAT = false
 
 -- The rows on Daylight UI's real options window.
