@@ -29,10 +29,11 @@
 --
 -- What it costs: nothing while it's off. On, it looks when the game says something changed (a
 -- buff, a target, a nameplate, the mouse over a player, the group, a mount...). A look every 1.5
--- seconds runs only while it waits on something the game sends no word of: a prompt on screen (its
--- player may walk off, your rebuff counts down), or a player who wants your buff but is out of
--- reach (range has no event). With nobody to offer, nothing runs; something due later (your own
--- buff reaching its rebuff time, a "Not Now" running out) wakes it once, then. The buffs of each
+-- seconds runs only while it waits on something the game sends no word of (a prompt on screen whose
+-- player may walk off, a player who wants your buff but is out of reach: range has no event), and
+-- for 20 looks at most after the game's last word. With nothing to wait for, nothing runs; something
+-- due later (your own buff reaching its rebuff time, its row's minutes counting down, a "Not Now"
+-- running out) wakes it once, then. The buffs of each
 -- player are read once and kept until that player's buffs change (UNIT_AURA). No timers in a fight.
 
 local _, ns = ...
@@ -1456,6 +1457,14 @@ local function SelfOffer()
 	local now = GetTime()
 	if tried[guid] and now - tried[guid] < TRIED then Wake(tried[guid] + TRIED) return nil end
 	if snoozed[guid] and now - snoozed[guid] < SNOOZE then Wake(snoozed[guid] + SNOOZE) return nil end
+	-- (Its "n min left" / "n sec left" changes then: a look at that moment, Wake.)
+	if not missing and type(left) == "number" and left > 0 then
+		if left > 60 then
+			Wake(now + left - 60 * (math.ceil(left / 60) - 1) + 0.05)
+		else
+			Wake(now + math.max(0.2, left - math.floor(left)) + 0.05)
+		end
+	end
 	local short = Read(UnitName, "player") or ""
 	return { guid = guid, unit = "player", name = FullName("player") or short, short = short, class = class,
 		spell = spell, reason = "self", left = left, missing = missing }
@@ -1625,12 +1634,13 @@ local function LookSoon(delay)
 end
 
 -- A look every 1.5 seconds only while it waits on what the game sends no word of: the prompt
--- showing someone (they may walk off; your rebuff's minutes count down), a player who wants your
--- buff out of reach, or a warlock on the move (swimming has no event: looked at while you move).
--- Else it rests, woken by events, and once at the soonest time something falls due (Wake).
+-- showing someone (they may walk off), a player who wants your buff out of reach, or a warlock on
+-- the move (swimming has no event: looked at while you move), and then REACH_LOOKS looks at most
+-- (30 s) after the game's last word (every event sets them again: OnEvent). Then it rests, woken by
+-- events, and once at the soonest time something falls due (Wake): a "Not Now" running out, your
+-- buff reaching its rebuff time, your rebuff row's "n min left" ticking down.
 local ticker
--- (Someone out of reach and nothing on screen: looked at for 30 seconds after the last word from
--- the game, then it rests until the next one. In a city someone always wants a buff from afar.)
+-- (In a city someone always wants a buff from afar; a prompt can stay up all evening.)
 local REACH_LOOKS = 20
 local reachLeft = REACH_LOOKS
 local moving = false   -- a warlock moving (PLAYER_STARTED_MOVING .. PLAYER_STOPPED_MOVING)
@@ -1644,11 +1654,11 @@ local function Rest()
 end
 Settle = function()
 	local held = offers[1] ~= nil or (class == "WARLOCK" and moving)
-	local waiting = not previewing and (held or (reach and reachLeft > 0))
+	local waiting = not previewing and (held or reach) and reachLeft > 0
 	if waiting and G("enabled") and not InCombatLockdown() then
 		if not ticker then
 			ticker = C_Timer.NewTicker(1.5, function()
-				if not (offers[1] ~= nil or (class == "WARLOCK" and moving)) then reachLeft = reachLeft - 1 end
+				reachLeft = reachLeft - 1
 				if not looking then Look() end
 			end)
 		end
@@ -1932,8 +1942,10 @@ local EVENTS = { "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN
 	"READY_CHECK", "SPELLS_CHANGED", "PLAYER_UPDATE_RESTING", "PLAYER_MOUNT_DISPLAY_CHANGED", "ZONE_CHANGED_NEW_AREA",
 	"PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "UNIT_IN_RANGE_UPDATE", "UNIT_CONNECTION", "UNIT_PHASE",
 	"UPDATE_MOUSEOVER_UNIT", "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "SPELL_UPDATE_USABLE" }
--- A warlock's breath is offered only while swimming, which has no event: moving is.
-local WARLOCK_EVENTS = { "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING" }
+-- A warlock's breath is offered only while swimming, which has no event: moving is, and the
+-- breath timer starting under water (MIRROR_TIMER_START, UnitDocumentation.lua; Blizzard's
+-- MirrorTimer.lua listens to it the same way).
+local WARLOCK_EVENTS = { "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING", "MIRROR_TIMER_START" }
 
 -- Heard only out of a fight: nothing reads players' buffs or the nameplates in one (Look waits,
 -- NoteBuffs too), and the end of the fight forgets every buff read before it. The nameplates up

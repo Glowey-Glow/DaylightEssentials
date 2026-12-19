@@ -6,7 +6,8 @@
 -- SendAddonMessage, ChatInfoDocumentation.lua; heard as CHAT_MSG_ADDON) to the party (or the
 -- dungeon finder's group: INSTANCE_CHAT), never a raid. Each message carries the sender's GUID,
 -- so a member is known by GUID and matched to the party's units (the realm part of a name is ""
--- on this client: names are never keys). Sent when the player's XP or level changes and when
+-- on this client: names are never keys); a message is taken only from the member it names
+-- (its sender is that unit: Heard). Sent when the player's XP or level changes and when
 -- someone new joins the party, at most once every 10 s (a single trailing timer), never in a
 -- fight (held until it ends) or while the game keeps addons from chatting
 -- (C_ChatInfo.InChatMessagingLockdown). Members who leave are forgotten. No timer otherwise.
@@ -14,6 +15,7 @@
 -- Message: "1\t<GUID>\t<level>\t<xp>\t<xp to level>" (xp to level 0 at the level cap).
 
 -- luacheck: read globals LE_PARTY_CATEGORY_INSTANCE LE_PARTY_CATEGORY_HOME UnitXP UnitXPMax GetMaxPlayerLevel C_ChatInfo
+-- luacheck: read globals Ambiguate
 
 local _, ns = ...
 if ns.off then return end
@@ -103,7 +105,25 @@ local function Repaint()
 	if ns.XPBarRepaint then ns.XPBarRepaint() end
 end
 
-local function Heard(prefix, text)
+-- The sender's character name alone: Ambiguate(sender, "none") (PlayerScriptDocumentation.lua;
+-- Blizzard's Forever chat code does the same, TextToSpeechFrame.lua:974), then anything from a "-"
+-- on cut (a realm part, or the "-" left by this client's empty realm name). A character name holds
+-- no "-". nil when unreadable or secret.
+local function SenderName(sender)
+	if not Safe(sender) or type(sender) ~= "string" or sender == "" then return nil end
+	local who = sender
+	if type(Ambiguate) == "function" then
+		local ok, short = pcall(Ambiguate, sender, "none")
+		if ok and Safe(short) and type(short) == "string" and short ~= "" then who = short end
+	end
+	who = who:match("^([^%-]+)")
+	return who
+end
+
+-- A message counts only from the member it is about: the GUID inside it must be a party unit's
+-- and the sender that unit (CHAT_MSG_ADDON's 4th value, ChatInfoDocumentation.lua), so one member
+-- can't set another's level or XP.
+local function Heard(prefix, text, sender)
 	if prefix ~= PREFIX or not Safe(text) or type(text) ~= "string" then return end
 	local guid, level, cur, max = text:match("^1\t([^\t]+)\t(%d+)\t(%d+)\t(%d+)$")
 	if not guid or guid == Read(UnitGUID, "player") then return end
@@ -111,6 +131,8 @@ local function Heard(prefix, text)
 	if not unit then return end
 	local name = Read(UnitName, unit)
 	if type(name) ~= "string" or name == "" then return end
+	local who = SenderName(sender)
+	if not who or who ~= name:match("^([^%-]+)") then return end
 	local _, class = Read(UnitClass, unit)
 	members[guid] = { name = name, class = type(class) == "string" and class or nil,
 		level = tonumber(level), cur = tonumber(cur), max = tonumber(max) }
@@ -140,9 +162,9 @@ end
 local EVENTS = { "CHAT_MSG_ADDON", "GROUP_ROSTER_UPDATE", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP",
 	"PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED" }
 
-local function OnEvent(_, event, a, b)
+local function OnEvent(_, event, a, b, _, d)
 	if event == "CHAT_MSG_ADDON" then
-		Heard(a, b)
+		Heard(a, b, d)
 	elseif event == "GROUP_ROSTER_UPDATE" then
 		Roster()
 	elseif event == "PLAYER_XP_UPDATE" then

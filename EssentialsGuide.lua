@@ -2,7 +2,7 @@
 -- up in their own moments (a fight, a group, a missing pet, a key held), and each one's options page
 -- has a live preview. The welcome says what it adds and what it can stand in for, and its main
 -- button opens Essentials' options. A news entry may carry a What's New tour of what it adds.
-local _, ns = ...
+local ADDON, ns = ...
 local Guide = ns.Guide
 if not Guide then return end
 local L = ns.L
@@ -208,7 +208,28 @@ function ns.WelcomeTakes()
 	return t
 end
 
-Guide.Setup({
+-- Where the settings are in Daylight UI's options, asked when the text is drawn: GloweyLib Hub's Path
+-- gives the rail's own words ("Plugins > Glowey's Essentials" on Daylight UI 3.0.1 and later, where
+-- each plugin has its own section under its title; "Plugins > Glowey's > Essentials" while an older
+-- one folds Glowey's plugins), nil without Daylight UI (then Glowey's own window: /glowey).
+function ns.SettingsPath()
+	local Hub = ns.Hub
+	local path = not ns.standalone and Hub and Hub.Path and Hub.Path(ADDON)
+	return type(path) == "string" and path ~= "" and path or nil
+end
+
+-- The welcome's first sentence. The guide reads spec.intro as it draws the welcome (Guide.lua
+-- WelcomeBody), so the spec's intro is looked up through its metatable each time: the path is
+-- the one the options window shows then (the fold is decided as plugins join, after this file).
+function ns.WelcomeIntro()
+	local path = ns.SettingsPath()
+	if path then
+		return L["Small screen extras. Each has a page in Daylight UI's options (%s): live preview, settings, on/off switch."]:format(path)
+	end
+	return L["Small screen extras. Each has a page in Glowey's settings (/glowey): live preview, settings, on/off switch."]
+end
+
+Guide.Setup(setmetatable({
 	name = "Glowey's Essentials",
 	db = function() return _G.DaylightEssentialsDB end,
 	-- (A player from before the welcome: anything saved besides the guide's own.)
@@ -221,8 +242,7 @@ Guide.Setup({
 		end
 		return false
 	end,
-	intro = ns.standalone and L["Small screen extras. Each has a page in Glowey's settings (/glowey): live preview, settings, on/off switch."]
-		or L["Small screen extras. Each has a page in Daylight UI's options (Plugins > Essentials): live preview, settings, on/off switch."],
+	-- (intro: ns.WelcomeIntro, through the metatable below.)
 	heading = L["What It Adds:"],
 	takes = function() return ns.WelcomeTakes() end,
 	-- (2026-11-16: everyone gets the welcome once more with this release.)
@@ -263,4 +283,4 @@ Guide.Setup({
 			end
 		end,
 	},
-})
+}, { __index = function(_, k) if k == "intro" then return ns.WelcomeIntro() end end }))

@@ -195,11 +195,17 @@ P.page = { id = KEY, label = L["Stance / Aura / Form"],
 -- Player shows) as it's added and each time one of them changes here.
 local PLACE = { "spot", "size", "x", "y" }
 
+-- Saved through Daylight UI's public me.SetSetting (API 1.26, API.md "Daylight UI's settings in your
+-- own window"), as a click on that card's row would, from this page's controls: the row's checks
+-- (range, choices) apply, and Daylight UI tells its module. Its rows show once the slot is shown
+-- (Texts.Add), so this runs after it. A Daylight UI older than API 1.26 has no SetSetting: the slot
+-- keeps the place Daylight UI gives it.
 local function Place(slot)
+	if type(me) ~= "table" or type(me.SetSetting) ~= "function" then return end
 	local base = "player.texts." .. slot .. "."
 	for _, field in ipairs(PLACE) do
 		local v = ns.API.GetSetting(ns.ADDON, KEY .. "." .. field)
-		if v ~= nil then pcall(ns.DUI.Set, ns.DUI, "UnitFrames", base .. field, v) end
+		if v ~= nil then pcall(me.SetSetting, "UnitFrames", base .. field, v) end
 	end
 end
 

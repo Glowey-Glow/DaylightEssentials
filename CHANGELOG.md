@@ -1,5 +1,15 @@
 # Glowey's Essentials
 
+## Unreleased
+- Welcome: names the settings where the options window shows them, read as it opens ("Plugins > Glowey's Essentials" on Daylight UI 3.0.1 and later); it said "Plugins > Essentials" (shared code: GloweyLib Hub 6).
+- Daylight UI 3.0.1 and later: Essentials' pages are in its own "Glowey's Essentials" section, all of them listed and found by the Home search (shared code: GloweyLib Hub 6).
+- XP Bar: Party XP takes a member's level and XP only from that member; a message about someone else is ignored.
+- Enemy Nearby: no check every second. A name in sight (nameplate, target, focus) stays bright without being looked at again; out of sight it dims in steps and leaves on time. A nameplate whose name can't be read yet is looked at again when the game sends its name, at a fight's end, and at most 5 more times.
+- Buff Manners: its 1.5 s look stops 30 s after the game's last event (it ran as long as a prompt showed or a warlock moved). The Rebuff Me row's time left still counts down. Warlocks: Unending Breath is also looked for when the breath timer starts under water.
+- Stance / Aura / Form: its position, size and nudges are saved into Daylight UI's player frame text through Daylight UI's public settings call (API 1.26), as a click on that card does.
+- Updates: version messages use the new format of GloweyLib 1.7.0; releases before it and this one no longer hear each other.
+- LICENSE: says Glowey's Essentials runs on its own and integrates with Daylight UI when installed (it said Daylight UI was needed), with the current name.
+
 ## 1.20.1
 - Updates: the switch is now named Newer Version Alert, and once turned off it can be turned on again (it stayed off before).
 - Welcome, tours and What's New: shown once what was in the way closes (a fight, Daylight UI's setup guide, another plugin's guide), with no check on a timer (shared code: GloweyLib 1.6.0).
@@ -113,7 +123,7 @@
 - Nameplate Text: Your Target Only still finds your target's plate where the game keeps "which unit is which" secret, and a number isn't dropped early because its plate's visibility was secret.
 
 ## 1.15.0
-- New: Loot Sparkles (off to start). Quest items keep the game's loot sparkle after a graphics preset turns it off, with your outline left as it is or turned off too. Herbs, ore veins, quest objects, corpses with loot, corpses to skin and lockboxes get glints as you near them, in a color per kind, grey while you can't use them yet, and only for your own gathering professions if you like. Safe Self-Cast pauses the interact key in a fight, or near other units too, so a spell with no target can't land on what it picked. Every game setting it changes is put back when it's off.
+- New: Loot Sparkles (off to start). Quest items keep the game's loot sparkle after a graphics preset turns it off, with your outline left as it is or turned off too. Herbs, ore veins, quest objects, corpses with loot, corpses to skin and lockboxes get glints as you near them, in a color per kind, gray while you can't use them yet, and only for your own gathering professions if you like. Safe Self-Cast pauses the interact key in a fight, or near other units too, so a spell with no target can't land on what it picked. Every game setting it changes is put back when it's off.
 - Loot Sparkles and Daylight UI: while Daylight UI's Show Quest Item Sparkles is on, Daylight UI keeps them; Essentials Keeps Quest Sparkles hands that job to Essentials for the session. While Forever Loot Sparkles - Herbs & Ores is loaded, the glints wait (the two would hide each other's).
 - Translations: every text is now in all six languages (German, Spanish, French, Korean, Russian and Chinese), Casts Left, the blessings by class in Buff Manners, Loot Sparkles and the Glowey's plugins window included.
 
