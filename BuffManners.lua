@@ -1969,6 +1969,14 @@ local function QuietInCombat(on)
 end
 
 local SLOW_WORD = { SPELL_UPDATE_USABLE = true, UPDATE_MOUSEOVER_UNIT = true, UNIT_IN_RANGE_UPDATE = true }
+-- A prompt still up once the 1.5 s look rests: a change on someone it shows (a buff they got, their
+-- nameplate gone) is looked at once. While the look runs it sees that itself.
+local function Shown(unit)
+	if ticker or previewing then return end
+	for _, o in ipairs(offers) do
+		if o.unit == unit and o.reason ~= "self" then return LookSoon(0.5) end
+	end
+end
 local function OnEvent(_, event, unit, info)
 	if event == "UNIT_AURA" then
 		-- Only a buff added or taken away changes what we read (refreshed timers and stacks don't).
@@ -1980,7 +1988,10 @@ local function OnEvent(_, event, unit, info)
 				changed = (type(added) == "table" and #added > 0) or (type(removed) == "table" and #removed > 0)
 			end
 		end
-		if changed then Forget(unit) end
+		if changed then
+			Forget(unit)
+			Shown(unit)
+		end
 		if unit == "player" then NoteBuffs(info) end
 		return
 	elseif event == "NAME_PLATE_UNIT_ADDED" then
@@ -1990,6 +2001,7 @@ local function OnEvent(_, event, unit, info)
 	elseif event == "NAME_PLATE_UNIT_REMOVED" then
 		Forget(unit)
 		plates[unit] = nil
+		Shown(unit)
 		return
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		QuietInCombat(true)

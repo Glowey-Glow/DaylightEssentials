@@ -800,6 +800,8 @@ local function Spot(unit, known)
 	local now = GetTime()
 	local e = byKey[key]
 	if e then
+		-- (Back in sight after the row started fading: bright again now, nothing else would paint it.)
+		if now - e.seen >= 5 then PaintSoon() end
 		e.seen = now
 		e.name = name
 		if class then e.class = class end

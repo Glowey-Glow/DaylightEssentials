@@ -81,10 +81,17 @@ check("... and no Enemy Nearby timer meanwhile", TIMERS - timers0 == 0 and TICKE
 
 -- The plate goes.
 Fire("NAME_PLATE_UNIT_REMOVED", "nameplate1") PLATES.nameplate1 = nil
-timers0 = TIMERS
 Advance(12)
 row = Row("shadowstep")
 check("out of sight 12 s: dimmed", row and row:GetAlpha() < 1, row and row:GetAlpha())
+-- (Back before it left the list: bright at once, with no timer asking for it. Then gone again.)
+PLATES.nameplate1 = { name = "Shadowstep", level = 60 }
+Fire("NAME_PLATE_UNIT_ADDED", "nameplate1") Advance(1)
+row = Row("shadowstep")
+check("back in sight: bright again", row and row:GetAlpha() == 1, row and row:GetAlpha())
+Fire("NAME_PLATE_UNIT_REMOVED", "nameplate1") PLATES.nameplate1 = nil
+timers0 = TIMERS
+Advance(12)
 Advance(50)
 check("out of sight 62 s: off the list", not Listed("shadowstep"))
 local fading = TIMERS - timers0

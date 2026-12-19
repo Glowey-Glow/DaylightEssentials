@@ -9,6 +9,8 @@
 - Stance / Aura / Form: its position, size and nudges are saved into Daylight UI's player frame text through Daylight UI's public settings call (API 1.26), as a click on that card does.
 - Updates: version messages use the new format of GloweyLib 1.7.0; releases before it and this one no longer hear each other.
 - LICENSE: says Glowey's Essentials runs on its own and integrates with Daylight UI when installed (it said Daylight UI was needed), with the current name.
+- Enemy Nearby: a dimmed name is bright again as soon as that player is back in sight.
+- Buff Manners: a prompt left up goes when that player gets the buff from someone else, or their nameplate leaves.
 
 ## 1.20.1
 - Updates: the switch is now named Newer Version Alert, and once turned off it can be turned on again (it stayed off before).
