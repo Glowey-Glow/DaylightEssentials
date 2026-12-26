@@ -1,8 +1,9 @@
 -- Loot Sparkles: things worth walking over to sparkle.
 --   * Quest items: the game's own loot sparkle stays on. Graphics presets switch it off
 --     (outlineModeShowLootEffectWhenDisabled), so it is set again a moment after any graphics
---     change. Your outline mode is left as you set it unless "Outline Off Too" is on: the game draws
---     either its outline or the sparkle on a quest item, never both.
+--     change. Your outline mode is left as you set it unless "Outline Off Too" is on: then it is off
+--     too. (Whether the sparkle also shows while the outline is on isn't proven: the setting's name says
+--     "when disabled", Daylight UI's Sparkles.lua:4-5 says it shows with the outline on.)
 --   * Herbs, ore veins, quest objects, corpses with loot, corpses to skin and lockboxes you can pick:
 --     a cluster of glints, in a color per kind, on the thing the interact key would use (the game's
 --     "softinteract" unit). Grey when you can't use it yet (skill too low, locked).
@@ -40,7 +41,7 @@
 -- Items here. While that is on, Daylight UI keeps them, unless "Who Keeps Quest Sparkles" is
 -- Essentials: then Daylight UI's switch is turned off for the session through its plugin API (me.Override,
 -- never saved; logging out or changing it yourself gives it back) and this part keeps them, with the
--- outline off as Daylight UI had it.
+-- outline as you set it, as Daylight UI leaves it (since its 2.8.1).
 -- Forever Loot Sparkles - Herbs & Ores: with it on, the glints here start off (both would hang on
 -- the same nameplate and fight over the same settings); turn them on here and off in it if you'd
 -- rather this did it.
@@ -249,9 +250,8 @@ P.page = { id = KEY, label = L["Loot Sparkles"],
 			  tips = { { "on", L["Quest givers sparkle too: the game has one setting for both."] },
 				{ "off", L["May need a game restart."] } } },
 			{ type = "toggle", key = KEY .. ".outlineOff", label = L["Outline Off Too"], disabled = QuestOff,
-			  desc = L["The game shows its pointer outline or the quest sparkle, never both."],
-			  tips = { { "on", L["Outline off; the sparkle always shows."] },
-				{ "off", L["Outline setting unchanged."] } } },
+			  desc = L["Also turns off the game's Outline Mode."],
+			  tips = { { "off", L["Outline setting unchanged."] } } },
 			-- (A choice naming both addons, not a switch whose "on" could be misread. Still saved
 			-- as the takeQuest switch: Essentials is true, Daylight UI false.)
 			{ type = "dropdown", label = L["Who Keeps Quest Sparkles"],
@@ -1015,30 +1015,26 @@ end
 
 local function QuestApply()
 	if not CanWrite() then return end
-	local s = DB()
-	if QuestMine() then
+	local s, mine = DB(), QuestMine()
+	-- (What the player had is forgotten only as it's given back, never before.)
+	if mine then
 		if s.quest == nil then s.quest = GetCV(QUEST_CVAR) or false end
 		SetCV(QUEST_CVAR, "1")
-		-- (Taken from Daylight UI, the outline goes as it had it.)
-		if G("outlineOff") == true or override then
-			s.outline = s.outline or {}
-			for _, n in ipairs(OUTLINE_CVARS) do
-				if s.outline[n] == nil then s.outline[n] = GetCV(n) or false end
-				SetCV(n, "0")
-			end
-		elseif s.outline then
-			for n, v in pairs(s.outline) do if v ~= false then SetCV(n, v) end end
-			s.outline = nil
-		end
-	else
-		-- Given back only while Daylight UI isn't keeping it itself.
-		if s.quest ~= nil and DaylightQuestOn() ~= true then
-			if s.quest ~= false then SetCV(QUEST_CVAR, s.quest) end
-		end
+	elseif s.quest ~= nil and DaylightQuestOn() ~= true then
+		-- Given back only while Daylight UI isn't keeping it itself: until then it stays kept.
+		if s.quest ~= false then SetCV(QUEST_CVAR, s.quest) end
 		s.quest = nil
-		if s.outline and DaylightQuestOn() ~= true then
-			for n, v in pairs(s.outline) do if v ~= false then SetCV(n, v) end end
+	end
+	-- The outline goes with Outline Off Too only, and comes back whoever keeps the sparkle then: Daylight
+	-- UI hasn't touched it since 2.8.1 (its Sparkles.lua), so nobody else gives it back.
+	if mine and G("outlineOff") == true then
+		s.outline = s.outline or {}
+		for _, n in ipairs(OUTLINE_CVARS) do
+			if s.outline[n] == nil then s.outline[n] = GetCV(n) or false end
+			SetCV(n, "0")
 		end
+	elseif s.outline then
+		for n, v in pairs(s.outline) do if v ~= false then SetCV(n, v) end end
 		s.outline = nil
 	end
 end
@@ -1200,9 +1196,11 @@ function P.Setting() Sync() end
 
 -- Daylight UI's own switch changed (by the player, or by the end of our override).
 if ns.me and ns.me.On then
-	ns.me.On("SettingChanged", function(scope, path)
+	ns.me.On("SettingChanged", function(scope, path, _, by)
 		if scope ~= "QoL" or path ~= "lootSparkles" then return end
-		if override and DaylightQuestOn() == true then
+		-- (At logout Daylight UI gives back what plugins hold, "hold": DaylightUI/API.md "SettingChanged",
+		-- since 1.26. No pick of the player's: theirs stays saved, and our hold is taken again at login.)
+		if override and by ~= "hold" and DaylightQuestOn() == true then
 			-- Turned back on in Daylight UI: the player's pick. Ours stands down.
 			override = nil
 			pcall(ns.DUI.Set, ns.DUI, ADDON, KEY .. ".takeQuest", false)

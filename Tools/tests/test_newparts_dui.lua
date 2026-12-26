@@ -96,7 +96,7 @@ local PAGES = {
 	  grayed = { ["Alert Sound"] = true } },
 	{ "instanceReset", { "On" } },
 	{ "graphics", { "On", "Preset", "Raids and Battlegrounds Too", "Apply Preset", "Put Back Graphics",
-		"Takes effect at once, no restart.", "Setting: now > Balanced" }, grayed = { ["Put Back Graphics"] = true } },
+		"Takes effect at once, no restart.", "Setting: Now > Balanced" }, grayed = { ["Put Back Graphics"] = true } },
 	{ "range", { "On", "Range Spell", "Watching Fireball on a hidden bar.",
 		"Updates on target change and when starting or stopping moving.", "A target moving while the player stands still isn't followed.", "Hide While in Range", "Only in a Fight",
 		"Shape", "Size", "In Range", "Out of Range", "Window Position" } },
@@ -120,7 +120,7 @@ end
 -- (Opened once: the switch is flipped with the page open, as a player does, never opened again.)
 ns.Host.OpenOptions("graphics") Advance(1.5)
 local function Table()
-	local row, fs = Row(_G.DaylightUIOptions, "Setting: now >")
+	local row, fs = Row(_G.DaylightUIOptions, "Setting: Now >")
 	local text = fs and fs:GetText() or ""
 	local lines = select(2, text:gsub("\n", "")) + 1
 	return row, fs, text, lines

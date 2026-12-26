@@ -1297,7 +1297,7 @@ end
 
 local function BoxLayout()
 	local now = KeyText(G("key"))
-	box.now:SetText(L["Now: %s"]:format(now or L["none"]))
+	box.now:SetText(L["Now: %s"]:format(now or L["None"]))
 	local game = GetBindingKey and GetBindingKey("CLICK " .. BUTTON .. ":LeftButton")
 	box.game:SetText(game and L["Also in Key Bindings: %s"]:format(KeyText(game) or game) or "")
 	box.clear:SetShown(now ~= nil)

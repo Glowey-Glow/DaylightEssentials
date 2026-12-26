@@ -2,9 +2,9 @@
 -- Combat Alert's three new lines, each off to start: with all three off nothing new shows. On:
 --   No Target: a fight starting with no target shows "No Target" (after "+ Combat"); losing the
 --     target mid-fight shows it again; out of a fight, never.
---   Group Member Died: party2 dying (UNIT_HEALTH, UnitIsDead) shows "Brann died" once, not again on
+--   Group Member Died: party2 dying (UNIT_HEALTH, UnitIsDead) shows "Brann Died" once, not again on
 --     the next health event; alive and dead again: shown again. A feigning hunter: nothing. UNIT_DIED
---     with party3's GUID: "Kara died".
+--     with party3's GUID: "Kara Died".
 --   Aggro: in a party without the Tank role, UNIT_THREAT_SITUATION_UPDATE for the player with status
 --     3 shows "Aggro" once; as Tank, nothing; solo, nothing; a secret status says nothing.
 -- The three rows show on Daylight UI's real options window.
@@ -62,7 +62,7 @@ HAS_TARGET = false
 COMBAT = true Fire("PLAYER_REGEN_DISABLED") Advance(3)
 DEAD.party2 = true Fire("UNIT_HEALTH", "party2") Advance(3)
 THREAT = 3 Fire("UNIT_THREAT_SITUATION_UPDATE", "player") Advance(3)
-check("all off: only '+ Combat' shows", saw("+ Combat") and not saw("No Target") and not saw("Brann died") and not saw("Aggro"),
+check("all off: only '+ Combat' shows", saw("+ Combat") and not saw("No Target") and not saw("Brann Died") and not saw("Aggro"),
 	table.concat(SHOWN, ", "))
 COMBAT = false Fire("PLAYER_REGEN_ENABLED") Advance(3)
 DEAD.party2 = nil THREAT = 0
@@ -85,18 +85,18 @@ check("out of a fight: never", not saw("No Target"), table.concat(SHOWN, ", "))
 D:Set("DaylightEssentials", "combatAlert.died", true) Advance(0.5)
 SHOWN = {}
 DEAD.party2 = true Fire("UNIT_HEALTH", "party2") Advance(2)
-check("party2 dies: 'Brann died'", saw("Brann died"), table.concat(SHOWN, ", "))
+check("party2 dies: 'Brann Died'", saw("Brann Died"), table.concat(SHOWN, ", "))
 Fire("UNIT_HEALTH", "party2") Advance(2)
-check("... once, not on the next health event", count("Brann died") == 1, count("Brann died"))
+check("... once, not on the next health event", count("Brann Died") == 1, count("Brann Died"))
 DEAD.party2 = nil Fire("UNIT_HEALTH", "party2") Advance(1)
 DEAD.party2 = true Fire("UNIT_HEALTH", "party2") Advance(2)
-check("alive, then dead again: said again", count("Brann died") == 2, count("Brann died"))
+check("alive, then dead again: said again", count("Brann Died") == 2, count("Brann Died"))
 DEAD.party1, FEIGN.party1 = true, true Fire("UNIT_HEALTH", "party1") Advance(2)
-check("a hunter feigning death: nothing", not saw("Ayla died"))
+check("a hunter feigning death: nothing", not saw("Ayla Died"))
 DEAD.party3 = true Fire("UNIT_DIED", GUIDS.party3) Advance(2)
-check("UNIT_DIED with party3's GUID: 'Kara died'", saw("Kara died"), table.concat(SHOWN, ", "))
+check("UNIT_DIED with party3's GUID: 'Kara Died'", saw("Kara Died"), table.concat(SHOWN, ", "))
 Fire("UNIT_HEALTH", "player") Advance(1)
-check("the player's own health event: no line for anyone else", count("Kara died") == 1)
+check("the player's own health event: no line for anyone else", count("Kara Died") == 1)
 
 -- Aggro.
 D:Set("DaylightEssentials", "combatAlert.aggro", true) Advance(0.5)

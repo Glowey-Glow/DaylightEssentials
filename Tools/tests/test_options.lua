@@ -136,7 +136,7 @@ local ns = NSOF.DaylightEssentials
 local NEW_ROWS = {
 	{ "petReminder", { "Pet Taunt Autocast" } },
 	{ "combatAlert", { "More Lines", "No Target", "Group Member Died", "Aggro" } },
-	{ "enemyNearby", { "Rare Creatures" } },
+	{ "enemyNearby", { "Rare Creatures", "Show Header" } },
 	{ "xpBar", { "Party XP" } },
 	{ "rankMarks", { "Spell Ranks", "On" } },
 	{ "castsLeft", { "Font", "Outline", "Shadow", "Text Left / Right", "Text Up / Down", "Colors", "Own Colors",

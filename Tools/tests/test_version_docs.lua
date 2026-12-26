@@ -1,12 +1,13 @@
 -- mods: InfoPanel,Buffs,Chat
 -- class: MAGE
 -- luacheck: ignore 113 (the runner's ADDON_ROOT and the game stand-in's globals)
--- The version the player reads is one version everywhere: Casts Left for every class with mana is a
--- big feature, so it ships as 1.19.0 (the minor goes up). CHANGELOG's newest section, CURSEFORGE.md's
--- one "New in" section and the newest What's New entry agree; 1.18.2 (never released) is gone from
--- all three. What's New reaches players from 1.17 and 1.18 (their newsSeen older than 1.19.0) and
--- marks 1.19.0 read. And the text fixes: no "Nothing changes for a new install" (a new install does
--- get the five parts off), no "on on " (turn it on on its page). Casts Left, the reason for the minor version, leads the New in.
+-- The version the player reads is one version everywhere (VERSION below): CHANGELOG's newest section
+-- (until the owner publishes it is Unreleased, right above the release before), CURSEFORGE.md's one
+-- "New in" section and the newest What's New entry agree; 1.18.2 (never released)
+-- is gone from all three. What's New reaches players from every release since 1.17 (their newsSeen older
+-- than VERSION) with each entry they haven't read, and marks VERSION read. The feature the minor goes up
+-- for leads the New in: Show When Targeted. And the text fixes: no "Nothing changes for a new install" (a
+-- new install does get 1.18.0's five parts off), no "on on " (turn it on on its page).
 Login()
 Advance(3)
 if _G.DaylightUIInstaller then _G.DaylightUIInstaller:Hide() end
@@ -25,12 +26,17 @@ local function read(name)
 	return s
 end
 
-local VERSION = "1.20.0"   -- the newest What's New entry (1.20.0: the new parts)
-local DOCS = "1.20.1"      -- the release (library update only: no What's New entry of its own)
+local VERSION = "1.21.0"   -- the newest What's New entry
+local DOCS = VERSION       -- the release (its own number when it has no entry of its own, as 1.20.1 had none)
+local BEFORE = "1.20.1"    -- the release before it
 local changelog, curse = read("CHANGELOG.md"), read("CURSEFORGE.md")
 
-local top = changelog:match("\n## ([%d%.]+)")
-check("CHANGELOG's newest section is " .. DOCS, top == DOCS, top)
+-- (Two states pass, nothing else: "Unreleased" on top with BEFORE right below it, until the owner
+-- publishes; then DOCS on top.)
+local heads = {}
+for h in changelog:gmatch("\n## ([^\r\n]+)") do heads[#heads + 1] = h end
+check("CHANGELOG's newest section is " .. DOCS .. ", or Unreleased right above " .. BEFORE,
+	heads[1] == DOCS or (heads[1] == "Unreleased" and heads[2] == BEFORE), tostring(heads[1]) .. ", " .. tostring(heads[2]))
 local newIn, count = nil, 0
 for v in curse:gmatch("\n## New in ([%d%.]+)") do
 	newIn = newIn or v
@@ -39,9 +45,10 @@ end
 check("CURSEFORGE.md has one New in section", count == 1, count)
 check("CURSEFORGE.md's New in is " .. DOCS, newIn == DOCS, newIn)
 local firstNew = curse:match("\n## New in [%d%.]+\r?\n%- %*%*([^:*]+):%*%*")
-check("CURSEFORGE.md's New in leads with Newer Version Alert", firstNew == "Newer Version Alert", firstNew)
+check("CURSEFORGE.md's New in leads with Show When Targeted", firstNew == "Show When Targeted", firstNew)
 check("What's New's newest entry is " .. VERSION, ns.NEWS[1] and ns.NEWS[1].version == VERSION, ns.NEWS[1] and ns.NEWS[1].version)
-check("What's New's next entries are 1.19.0, 1.18.0", ns.NEWS[2] and ns.NEWS[2].version == "1.19.0" and ns.NEWS[3] and ns.NEWS[3].version == "1.18.0", ns.NEWS[2] and ns.NEWS[2].version)
+check("What's New's next entries are 1.20.0, 1.19.0, 1.18.0", ns.NEWS[2] and ns.NEWS[2].version == "1.20.0"
+	and ns.NEWS[3] and ns.NEWS[3].version == "1.19.0" and ns.NEWS[4] and ns.NEWS[4].version == "1.18.0", ns.NEWS[2] and ns.NEWS[2].version)
 for _, pair in ipairs({ { "CHANGELOG.md", changelog }, { "CURSEFORGE.md", curse } }) do
 	check(pair[1] .. ": no 1.18.2", pair[2]:find("1.18.2", 1, true) == nil)
 end
@@ -66,20 +73,24 @@ local castsLeft = curse:match("\n### Casts Left[^\n]*\r?\n([^\n]+)")
 check("CURSEFORGE.md: What's in it has a Casts Left section", castsLeft ~= nil)
 check("CURSEFORGE.md: the Casts Left section says it starts off",
 	castsLeft and castsLeft:find("Off until turned on from its page", 1, true) ~= nil, castsLeft)
-for name, body in curse:gmatch("\n### ([^\n]-) %(new in 1%.18%.0%)\r?\n([^\n]+)") do
-	check("CURSEFORGE.md: " .. name .. " says it starts off", body:find("Off until turned on from its page.", 1, true) ~= nil, body)
+-- (By name: the headings no longer say "(new in 1.18.0)", so looking for that found nothing to check.)
+for _, name in ipairs({ "Repair Reminder", "Instance Reset Note", "Graphics Presets", "Range Cross", "Marker Keys" }) do
+	local body = curse:match("\n### " .. name .. "\r?\n([^\n]+)")
+	check("CURSEFORGE.md: " .. name .. " says it starts off",
+		body ~= nil and body:find("Off until turned on from its page.", 1, true) ~= nil, body or "no such section")
 end
 
--- What's New for players on 1.17 and 1.18 (and the owner's unreleased 1.18.2 build): the card shows
--- the entries newer than what was read, and marks 1.19.0 read.
+-- What's New for players on 1.17 to 1.20 (and the owner's unreleased 1.18.2 build): the card shows
+-- the entries newer than what was read, and marks VERSION read. (1.20.1 had no entry: it reads as 1.20.0.)
 local G = _G.DaylightEssentialsDB and _G.DaylightEssentialsDB.guide
 local function Card()
 	for _, c in ipairs({ UIParent:GetChildren() }) do
 		if c.body and c.main and c:IsShown() then return c end
 	end
 end
-for _, case in ipairs({ { "1.17.2", { "1.20.0", "1.19.0", "1.18.0" } }, { "1.18.0", { "1.20.0", "1.19.0" } }, { "1.18.1", { "1.20.0", "1.19.0" } },
-		{ "1.18.2", { "1.20.0", "1.19.0" } }, { "1.19.0", { "1.20.0" } }, { "1.19.1", { "1.20.0" } } }) do
+for _, case in ipairs({ { "1.17.2", { VERSION, "1.20.0", "1.19.0", "1.18.0" } }, { "1.18.0", { VERSION, "1.20.0", "1.19.0" } },
+		{ "1.18.1", { VERSION, "1.20.0", "1.19.0" } }, { "1.18.2", { VERSION, "1.20.0", "1.19.0" } }, { "1.19.0", { VERSION, "1.20.0" } },
+		{ "1.19.1", { VERSION, "1.20.0" } }, { "1.20.0", { VERSION } }, { "1.20.1", { VERSION } } }) do
 	local seen, want = case[1], case[2]
 	if G then G.newsSeen = seen end
 	if _G.DaylightUIInstaller then _G.DaylightUIInstaller:Hide() end

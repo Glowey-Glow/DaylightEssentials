@@ -69,7 +69,7 @@ local WANT = {
 	instanceReset = { { "toggle", "On" } },
 	graphics = { { "toggle", "On" }, { "dropdown", "Preset" }, { "toggle", "Raids and Battlegrounds Too" },
 		{ "button", "Apply Preset" }, { "button", "Put Back Graphics" }, { "text", "Takes effect at once" },
-		{ "text", "Setting: now >" } },
+		{ "text", "Setting: Now >" } },
 	range = { { "toggle", "On" }, { "dropdown", "Range Spell" }, { "text", "Watching" },
 		{ "toggle", "Hide While in Range" }, { "toggle", "Only in a Fight" }, { "dropdown", "Shape" },
 		{ "slider", "Size" }, { "color", "In Range" }, { "color", "Out of Range" }, { "button", "Window Position" } },
@@ -386,9 +386,11 @@ check(CLASS .. " standalone: asking for it opens another page", S.page ~= ADDON 
 local text = {}
 for _, n in ipairs(ns.NEWS or {}) do for _, l in ipairs(n.lines or {}) do text[#text + 1] = l end end
 local news = table.concat(text, "\n")
-check(CLASS .. " standalone: 1.19.0 only a hidden entry, no lines (after 1.20.0)", ns.NEWS[1] and ns.NEWS[1].version == "1.20.0"
-	and ns.NEWS[2] and ns.NEWS[2].version == "1.19.0"
-	and ns.NEWS[2].hidden == true and #(ns.NEWS[2].lines or {}) == 0, ns.NEWS[2] and ns.NEWS[2].version)
+local at
+for i, n in ipairs(ns.NEWS) do if n.version == "1.19.0" then at = i end end
+local hid, above = ns.NEWS[at or 0], ns.NEWS[(at or 0) - 1]
+check(CLASS .. " standalone: 1.19.0 only a hidden entry, no lines (right after 1.20.0)", above and above.version == "1.20.0" and not above.hidden
+	and hid.hidden == true and #(hid.lines or {}) == 0, at)
 check(CLASS .. " standalone: What's New never names Casts Left", not news:find("Casts Left", 1, true))
 local key = ns.WhatsNewTour.steps[2].key
 if type(key) == "function" then key = key() end

@@ -1,10 +1,10 @@
 -- class: HUNTER
 -- luacheck: ignore 111 112 113 121 122 131 142 143 (the game stand-in's globals, set and read here)
 -- Pet Reminder: Pet Taunt Autocast. Off to start (no line with Growl on autocast in a dungeon).
--- Switched on: in a dungeon with Growl on autocast the player sees "Growl on autocast" and a
+-- Switched on: in a dungeon with Growl on autocast the player sees "Growl on Autocast" and a
 -- "Turn Autocast Off" button under it; a real Click() on the secure button runs the game's own
 -- "/petautocastoff Growl" (its macrotext), the pet bar says autocast is off (PET_BAR_UPDATE) and the
--- line and button go. Solo outside an instance with it off: "Growl autocast off" and "Turn Autocast
+-- line and button go. Solo outside an instance with it off: "Growl Autocast Off" and "Turn Autocast
 -- On" (/petautocaston Growl). In a group outside: nothing. In a fight the line stays, the button
 -- goes (it can't be armed there). Another rank's ID (14921, Growl rank 7) counts. Its row shows on
 -- Daylight UI's real options window, and Key Bindings names the button.
@@ -77,7 +77,7 @@ check("... so Growl on autocast in a dungeon shows nothing", not showing(), word
 
 D:Set("DaylightEssentials", "petReminder.taunt", true) Advance(0.5)
 check("switched on, in a dungeon with Growl on autocast: the line shows", showing())
-check("it reads 'Growl on autocast'", words() == "Growl on autocast", words())
+check("it reads 'Growl on Autocast'", words() == "Growl on Autocast", words())
 local b, look = button()
 check("the plain button under it reads 'Turn Autocast Off'", look and look:IsShown() and look.text:GetText() == "Turn Autocast Off",
 	look and look.text:GetText())
@@ -93,7 +93,7 @@ check("... and the button with it", not b:IsShown() and not look:IsShown())
 -- Solo outside an instance, autocast off: warns, and the button turns it on.
 INSIDE, KIND = false, "none"
 Fire("ZONE_CHANGED_NEW_AREA") Advance(0.5)
-check("solo outside, autocast off: 'Growl autocast off'", showing() and words() == "Growl autocast off", words())
+check("solo outside, autocast off: 'Growl Autocast Off'", showing() and words() == "Growl Autocast Off", words())
 check("... the button reads 'Turn Autocast On'", look:IsShown() and look.text:GetText() == "Turn Autocast On", look.text:GetText())
 check("... its macro is /petautocaston Growl", b:IsShown() and b:GetAttribute("*macrotext1") == "/petautocaston Growl",
 	b:GetAttribute("*macrotext1"))
@@ -109,7 +109,7 @@ GROUPED = false
 -- A raid instance, another rank's ID on the bar.
 INSIDE, KIND, AUTOCAST, GROWL_ID = true, "raid", true, 14921
 Fire("ZONE_CHANGED_NEW_AREA") Advance(0.5)
-check("a raid, Growl rank 7 (14921) on autocast: the line shows", showing() and words() == "Growl on autocast", words())
+check("a raid, Growl rank 7 (14921) on autocast: the line shows", showing() and words() == "Growl on Autocast", words())
 
 -- In a fight the line stays and the button goes; after it, the button is back.
 COMBAT = true Fire("PLAYER_REGEN_DISABLED") Advance(0.5)

@@ -6,9 +6,15 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.20.1
-- **Newer Version Alert:** the update switch's new name; once turned off, it can be turned on again.
-- **Welcome, Tours and What's New:** shown once a fight, Daylight UI's setup guide or another plugin's guide closes, with no check on a timer.
+## New in 1.21.0
+- **Show When Targeted:** in Enemy Nearby, an enemy targeting you is marked with You beside the name. On from the start.
+- **Show Range:** in Enemy Nearby, a circle beside each name: green dot in reach, red ring out of reach, gray when the game can't tell. On from the start.
+- **Click to Target:** now a switch in Enemy Nearby. Off, a left click on a name does nothing.
+- **Show Header:** a new switch in Enemy Nearby. Off, the words Enemies Nearby above the names are hidden.
+- **Kill on Sight With a Surname:** `/kos add First Surname` now finds that player.
+- **No Threats:** what Enemy Nearby says while its list is empty.
+- **Less Work in the Background:** Enemy Nearby no longer checks its list every second, and Buff Manners stops looking 30 seconds after the game's last event.
+- **Settings Pages:** all listed again, and found by the Home search, on Daylight UI 3.0.1 or later with another of Glowey's addons on.
 
 ---
 
@@ -25,8 +31,8 @@ How long you've been fighting, and the last fight's length for a few seconds aft
 - **More Lines** (each off until turned on): **No Target** (a fight with nothing targeted), **Group Member Died** and **Aggro** (a mob attacks you in a group while you don't have the Tank role).
 
 ### Pet Reminder
-For hunters and warlocks: "No pet" or "Pet is passive" until it's sorted. Quiet while you're mounted, flying, dead, resting in a town (your choice) or under Demonic Sacrifice. Its sample shows on every character in test mode, so you can place it from anyone. It glows while it shows.
-- **Pet Taunt Autocast** (off until turned on): warns when the pet's taunt autocast is wrong for the place (on in dungeons and raids, off when solo outside), with a **Fix Taunt Autocast** button under it that sets it out of a fight. Its key: on the page or in Key Bindings.
+For hunters and warlocks: "No Pet" or "Pet Is Passive" until it's sorted. Quiet while you're mounted, flying, dead, resting in a town (your choice) or under Demonic Sacrifice. Its sample shows on every character in test mode, so you can place it from anyone. It glows while it shows.
+- **Pet Taunt Autocast** (off until turned on): warns when the pet's taunt autocast is wrong for the place (on in dungeons and raids, off when solo outside), with a button under it that sets it out of a fight: **Turn Autocast On** or **Turn Autocast Off**. Its key, **Fix Taunt Autocast**, can be set on the page or in Key Bindings.
 
 ### Casts Left
 Casts left on current mana, on the button of each attack, heal, control and defense spell, combat totems and the healers' dispels included: in the warning color at **Warn At (Casts)**, a red 0 when there isn't mana for one. **On Halo**, **On the Cooldown Manager** and a larger **Main Spell** line too. In cat or bear form the numbers hide until a form with mana. Off until turned on from its page; mages: on from the start. Warriors and rogues don't see the page.
@@ -43,12 +49,13 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 
 ### Enemy Nearby
 - A small list of enemy players seen near you lately: level and name in class color, newest at the top. Names fade while unseen and leave after a minute (your choice).
-- **Click a name to target that player.** In a fight the list keeps its order, and players seen during it are added below.
+- **Click a name to target that player** (**Click to Target**, on by default). In a fight the list keeps its order, and players seen during it are added below.
+- **Who targets you and who is in reach** (both on by default): **Show When Targeted** marks an enemy targeting you with You; **Show Range** puts a circle beside each name, a green dot in reach, a red ring out of reach, gray when the player can't be attacked or is out of sight, or the game can't tell.
 - **Choose a Name** and **Target the Top Name** keys; with a controller, D-pad steps the names, A targets, Y opens the row's menu.
-- **Kill on Sight:** right-click a name for Essentials' menu, or use `/kos add Name`, `/kos remove Name`, `/kos list`. Shared by all your characters, and marked in red.
+- **Kill on Sight:** right-click a name for Essentials' menu, or use `/kos add Name`, `/kos remove Name`, `/kos list` (with a surname: `/kos add First Surname`). Shared by all your characters, and marked in red.
 - The alert glows while it's up, red for Kill on Sight.
 - **Alerts:** a line mid-screen and a sound when someone on your Kill on Sight list shows up, and, if you like, when any new enemy does.
-- **Windowless** if you prefer just the names. Rests in battlegrounds and dungeons unless you ask otherwise.
+- **Windowless** leaves off the window behind the list. The words Enemies Nearby above the names stay unless **Show Header** (on by default) is off. The list rests in battlegrounds and dungeons unless you ask otherwise.
 - It sees players through nameplates, your target, focus and mouseover, so keep enemy nameplates shown (the switch is on its page).
 - **Rare Creatures** (off until turned on): rare and rare elite creatures join the list, with an alert; click to target.
 
@@ -103,7 +110,7 @@ For paladins: "Seal Missing" while you have no seal up, in the same gentle pulse
 - **Party XP** (off until turned on): party members who run Essentials with it on share their level and XP: a mark on the bar for each one at your level, and all of them in its hover. Sent to the party only (never a raid), and taken only from the member it's about.
 
 ### Loot Sparkles
-- **Quest items keep their sparkle:** the game's own loot sparkle is set again whenever a graphics preset turns it off. **Outline Off Too** turns off the outline round what you point at, so the sparkle always shows (the game draws one or the other).
+- **Quest items keep their sparkle:** the game's own loot sparkle is set again whenever a graphics preset turns it off. **Outline Off Too** also turns off the game's Outline Mode: the outlines around quest objectives and what you point at.
 - **Sparkle What's Near:** herbs, ore veins, quest objects, corpses with loot, corpses to skin and lockboxes to pick get glints as you near them, in a color per kind (Color Strength keeps them seen on snow and sand), gray while you can't use them yet. **Only Known Professions** keeps herbs, ore and skinning to the professions you know.
 - **Safe Self-Cast:** pauses the interact key in a fight (or near other units too), so a spell cast with no target can't land on what it picked.
 - **Plays well with others:** while Daylight UI's Show Quest Item Sparkles is on, Daylight UI keeps quest sparkles (**Who Keeps Quest Sparkles** picks Daylight UI or Essentials); while Forever Loot Sparkles - Herbs & Ores is loaded, the glints wait. Every game setting it changes is put back when it's off.
@@ -137,7 +144,7 @@ Keys for **Next World Marker** (drops world markers at the pointer, in the order
 - **Move things:** **Move Window** (Window Position, on each part's page) shows samples to place; press **Lock Windows** when you're done. `/dui test` shows them too.
 - **Settings:** with Daylight UI, its options > **Plugins > Glowey's Essentials**, one page per part (on Daylight UI before 3.0.1 with two or more of Glowey's addons: **Plugins > Glowey's > Essentials**). Without it, the Glowey's Addons window (**/glowey**).
 - **Key bindings:** Key Bindings > AddOns > Glowey's Essentials (Buff Manners, Enemy Nearby, Secondary Stats, Halo, Marker Keys and Pet Reminder).
-- **What's New:** under Help on Essentials' first options page, with **Start Tour**.
+- **What's New:** under Help on Essentials' first options page.
 - **Newer Version Alert** (Updates, on from the start): tells your guild and group which version you run, and says once in chat when another player has a newer one. Off: nothing is sent or heard.
 - **Put Everything Back:** under Help on Essentials' first options page, gives back everything Essentials has taken over from Daylight UI or the game.
 

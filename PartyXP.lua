@@ -15,7 +15,7 @@
 -- Message: "1\t<GUID>\t<level>\t<xp>\t<xp to level>" (xp to level 0 at the level cap).
 
 -- luacheck: read globals LE_PARTY_CATEGORY_INSTANCE LE_PARTY_CATEGORY_HOME UnitXP UnitXPMax GetMaxPlayerLevel C_ChatInfo
--- luacheck: read globals Ambiguate
+-- luacheck: read globals Ambiguate Constants
 
 local _, ns = ...
 if ns.off then return end
@@ -120,19 +120,33 @@ local function SenderName(sender)
 	return who
 end
 
+-- A party unit's name as SenderName gives it, "First Surname". UnitName's second answer is the
+-- surname on this client, joined with the client's own separator (blizzard_framexmlutil/camelot/
+-- nameutil.lua), a space (blizzard_chatframebase/shared/slashcommands.lua:1163), as EnemyNearby.lua's
+-- FullName does; the first name alone where there is none.
+local function UnitWhole(name, surname)
+	if type(surname) == "string" and surname ~= "" then
+		local C = type(Constants) == "table" and Constants.CharacterNameSeparatorConsts
+		local sep = type(C) == "table" and C.CHARACTERNAME_SURNAME_SEPARATOR
+		if not Safe(sep) or type(sep) ~= "string" or sep == "" then sep = " " end
+		name = name .. sep .. surname
+	end
+	return name:match("^([^%-]+)")
+end
+
 -- A message counts only from the member it is about: the GUID inside it must be a party unit's
 -- and the sender that unit (CHAT_MSG_ADDON's 4th value, ChatInfoDocumentation.lua), so one member
--- can't set another's level or XP.
+-- can't set another's level or XP. (Read: nil when either half of the name is secret.)
 local function Heard(prefix, text, sender)
 	if prefix ~= PREFIX or not Safe(text) or type(text) ~= "string" then return end
 	local guid, level, cur, max = text:match("^1\t([^\t]+)\t(%d+)\t(%d+)\t(%d+)$")
 	if not guid or guid == Read(UnitGUID, "player") then return end
 	local unit = PartyByGuid()[guid]
 	if not unit then return end
-	local name = Read(UnitName, unit)
+	local name, surname = Read(UnitName, unit)
 	if type(name) ~= "string" or name == "" then return end
 	local who = SenderName(sender)
-	if not who or who ~= name:match("^([^%-]+)") then return end
+	if not who or who ~= UnitWhole(name, surname) then return end
 	local _, class = Read(UnitClass, unit)
 	members[guid] = { name = name, class = type(class) == "string" and class or nil,
 		level = tonumber(level), cur = tonumber(cur), max = tonumber(max) }

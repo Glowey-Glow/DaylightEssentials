@@ -503,7 +503,7 @@ local function Collect(d)
 		Add(L["Rested XP"], L["%s (%s%%)"]:format(Big(d.rested), Pct(d.rested, d.max)))
 	end
 	if G("session") then
-		Add(L["This Session"], L["%s XP, %d kills, %d quests"]:format(Big(d.sesXP), d.sesKills, d.sesQuests))
+		Add(L["This Session"], L["%s XP, %d Kills, %d Quests"]:format(Big(d.sesXP), d.sesKills, d.sesQuests))
 	end
 end
 
@@ -1578,11 +1578,12 @@ local function Build()
 	barText = API.Text(textLayer, "small", "CENTER")
 	barText:SetPoint("CENTER", textLayer, "CENTER", 0, 0)
 	barText:SetWordWrap(false)
-	-- The hover: the details, nothing to click.
+	-- The hover: the details, nothing to click. (Clicks off after the scripts: setting OnEnter or
+	-- OnLeave turns them on again.)
 	body:EnableMouse(true)
-	body:SetMouseClickEnabled(false)
 	body:SetScript("OnEnter", OnEnterBox)
 	body:SetScript("OnLeave", OnLeaveBox)
+	body:SetMouseClickEnabled(false)
 	frame:HookScript("OnShow", function() WatchTracker() end)
 	-- (Put away while open: it comes back as just the bar.)
 	frame:HookScript("OnHide", function()

@@ -7,6 +7,9 @@
 -- "Party", then "Ayla" with "Level 20, 70%". A member at another level: no mark, listed with their
 -- level. A message from a GUID not in the party, or the player's own, is ignored, and so is one whose
 -- sender isn't the member its GUID names. A member who leaves is forgotten.
+-- Names as on this client: Ayla has a surname, UnitName's second answer ("Ayla", "Stone"), and a sender
+-- reads "Ayla Stone", bare or with a "-" and maybe a realm after it; Brann has none. Another Ayla isn't
+-- her, and a sender or a surname the game keeps secret is no match.
 -- The row shows on Daylight UI's real options window.
 UnitLevel = function(u) if u == "party2" then return 22 end return 20 end
 UnitXP = function() return XP or 4000 end
@@ -17,13 +20,14 @@ GetXPExhaustion = function() return 0 end
 GROUPED = false
 GUIDS = { party1 = "Player-1-0000000A", party2 = "Player-1-0000000B" }
 PNAMES = { party1 = "Ayla", party2 = "Brann" }
+PSURNAMES = { party1 = "Stone" }
 PCLASS = { party1 = "MAGE", party2 = "PRIEST" }
 IsInGroup = function() return GROUPED end
 IsInRaid = function() return false end
 do
 	local guid, name, class = UnitGUID, UnitName, UnitClass
 	UnitGUID = function(u) if GROUPED and GUIDS[u] then return GUIDS[u] end return guid(u) end
-	UnitName = function(u) if GROUPED and PNAMES[u] then return PNAMES[u] end return name(u) end
+	UnitName = function(u) if GROUPED and PNAMES[u] then return PNAMES[u], PSURNAMES[u] end return name(u) end
 	UnitClass = function(u) if GROUPED and PCLASS[u] then return PCLASS[u], PCLASS[u] end return class(u) end
 end
 SENT = {}   -- (Essentials' own prefix only: GloweyLib's update check sends its version too)
@@ -105,10 +109,11 @@ local function Marks()
 	walk(frame)
 	return found
 end
--- (sender: CHAT_MSG_ADDON's 4th value; on this client a same-realm name can come as "Name-". The
--- stand-in's Ambiguate leaves it as it is, the worst case: PartyXP.lua cuts the "-" part itself.)
+-- (sender: CHAT_MSG_ADDON's 4th value, first name and surname with a space between; on this client a
+-- same-realm name can come with a "-" at its end. The stand-in's Ambiguate leaves it as it is, the
+-- worst case: PartyXP.lua cuts the "-" part itself.)
 Ambiguate = function(name, ctx) assert(ctx == "none") return name end
-local function Msg(guid, level, cur, max, sender) Fire("CHAT_MSG_ADDON", "GloweyEssXP", ("1\t%s\t%d\t%d\t%d"):format(guid, level, cur, max), "PARTY", sender or "Ayla-") end
+local function Msg(guid, level, cur, max, sender) Fire("CHAT_MSG_ADDON", "GloweyEssXP", ("1\t%s\t%d\t%d\t%d"):format(guid, level, cur, max), "PARTY", sender or "Ayla Stone-") end
 
 -- Off to start.
 check("Party XP is off to start (its default)", D:Get(E, "xpBar.partyXP") == false)
@@ -152,14 +157,43 @@ check("... in the mage's class color", m[1] ~= nil and sr == cr and sg == cg and
 	tostring(sr) .. "," .. tostring(sg) .. "," .. tostring(sb) .. " want " .. tostring(cr) .. "," .. tostring(cg) .. "," .. tostring(cb))
 check("the hover lists 'Party'", TipHas("Party"))
 check("... and 'Ayla' at 'Level 20, 70%'", TipHas("Ayla", "Level 20, 70%"))
+-- Her name with nothing after it, and with a realm.
+Msg(GUIDS.party1, 20, 7100, 10000, "Ayla Stone") Advance(0.5)
+check("sender 'Ayla Stone': taken (71%)", TipHas("Ayla", "Level 20, 71%"))
+Msg(GUIDS.party1, 20, 7200, 10000, "Ayla Stone-OtherRealm") Advance(0.5)
+check("sender 'Ayla Stone-OtherRealm': taken (72%)", TipHas("Ayla", "Level 20, 72%"))
+-- Another one of her first name, and Brann: neither speaks for her.
+Msg(GUIDS.party1, 20, 9000, 10000, "Ayla Frost-") Advance(0.5)
+check("another surname, 'Ayla Frost-': ignored (still 72%)", TipHas("Ayla", "Level 20, 72%"))
+Msg(GUIDS.party1, 20, 9100, 10000, "Brann-") Advance(0.5)
+check("another member, 'Brann-': ignored (still 72%)", TipHas("Ayla", "Level 20, 72%"))
+-- What the game keeps secret is no match, and no error: the sender, then her surname.
+SECRET = setmetatable({}, {})
+do
+	local was = issecretvalue
+	issecretvalue = function(v) return v == SECRET end
+	Msg(GUIDS.party1, 20, 9200, 10000, SECRET)
+	PSURNAMES.party1 = SECRET
+	Msg(GUIDS.party1, 20, 9300, 10000)
+	PSURNAMES.party1 = "Stone"
+	issecretvalue = was
+end
+Advance(0.5)
+check("a secret sender, then a secret surname: ignored (still 72%)", TipHas("Ayla", "Level 20, 72%"))
+Msg(GUIDS.party1, 20, 7000, 10000) Advance(0.5)
+check("... and her next message is taken (70%)", TipHas("Ayla", "Level 20, 70%"))
 -- A member can't speak for another: Ayla sending Brann's GUID is ignored (COMPLY-B-6).
-Msg(GUIDS.party2, 30, 100, 12000, "Ayla-") Advance(0.5)
+Msg(GUIDS.party2, 30, 100, 12000, "Ayla Stone-") Advance(0.5)
 check("a message about another member, from Ayla: ignored", not TipHas("Brann"))
 Msg(GUIDS.party2, 30, 100, 12000, "Kara-OtherRealm") Advance(0.5)
 check("... and from someone outside the party: ignored", not TipHas("Brann"))
+-- Brann has no surname: UnitName's second answer is nothing, or an empty text.
 Msg(GUIDS.party2, 22, 100, 12000, "Brann-") Advance(0.5)
 check("a member at another level: still one mark", #Marks() == 1, #Marks())
 check("... listed at 'Level 22, 0.8%'", TipHas("Brann", "Level 22, 0.8%"))
+PSURNAMES.party2 = ""
+Msg(GUIDS.party2, 22, 6000, 12000, "Brann") Advance(0.5)
+check("an empty surname: taken by the first name (50%)", TipHas("Brann", "Level 22, 50%"))
 Msg("Player-1-0000FFFF", 20, 5000, 10000) Advance(0.5)
 Msg("Player-1-00000001", 20, 9000, 10000) Advance(0.5)
 check("a stranger's GUID and the player's own: ignored", #Marks() == 1)

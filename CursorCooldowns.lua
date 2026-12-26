@@ -146,7 +146,18 @@ end
 local function ReadyOff(get) return get(KEY .. ".enabled") == false or get(KEY .. ".ready") == false end
 
 local function SlotRow(i)
-	return { type = "dropdown", label = L["Ability %d"]:format(i),
+	local function Choices()
+		local values, keys = { [NONE] = L["None"] }, {}
+		for name in pairs(Known()) do values[name] = name end
+		-- A pick this character doesn't know (yet) stays listed.
+		local cur = PickName(Picks(), i)
+		if cur then values[cur] = cur end
+		for k in pairs(values) do if k ~= NONE then keys[#keys + 1] = k end end
+		table.sort(keys)
+		table.insert(keys, 1, NONE)
+		return values, keys
+	end
+	local row = { type = "dropdown", label = L["Ability %d"]:format(i),
 		desc = i == 1 and L["Shows by the pointer when ready. Lists known abilities; picks saved per class."] or nil,
 		default = function() return NONE end,
 		get = function()
@@ -163,18 +174,15 @@ local function SlotRow(i)
 			return true
 		end,
 		shownAs = function(v) return v == NONE and L["None"] or Short(v) end,
-		choices = function()
-			local values, keys = { [NONE] = L["None"] }, {}
-			for name in pairs(Known()) do values[name] = name end
-			-- A pick this character doesn't know (yet) stays listed.
-			local cur = PickName(Picks(), i)
-			if cur then values[cur] = cur end
-			for k in pairs(values) do if k ~= NONE then keys[#keys + 1] = k end end
-			table.sort(keys)
-			table.insert(keys, 1, NONE)
-			return values, keys
-		end,
 		disabled = ReadyOff }
+	if ns.standalone then
+		-- (Host's own page asks values and order, at each paint: Retrack has it painted again.)
+		row.values = function() return (Choices()) end
+		row.order = function() return select(2, Choices()) end
+	else
+		row.choices = Choices
+	end
+	return row
 end
 
 P.page = { id = KEY, label = L["Cursor Cooldowns"],
@@ -724,6 +732,8 @@ local function Retrack()
 	knownDirty = true
 	Track()
 	RefreshReady(true)
+	-- (The ability lists on Host's own page, if it's open.)
+	if ns.standalone and ns.Host and ns.Host.RefreshOptions then ns.Host.RefreshOptions() end
 end
 
 -- Cooldown and usable updates come in bursts (several in one frame as a spell goes off): the

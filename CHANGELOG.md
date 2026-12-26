@@ -1,16 +1,29 @@
 # Glowey's Essentials
 
-## Unreleased
-- Welcome: names the settings where the options window shows them, read as it opens ("Plugins > Glowey's Essentials" on Daylight UI 3.0.1 and later); it said "Plugins > Essentials" (shared code: GloweyLib Hub 6).
-- Daylight UI 3.0.1 and later: Essentials' pages are in its own "Glowey's Essentials" section, all of them listed and found by the Home search (shared code: GloweyLib Hub 6).
+## 1.21.0
+- Enemy Nearby: new Show When Targeted, on by default: an enemy targeting you is marked with You between chevrons, at the right of the name.
+- Enemy Nearby: new Show Range, on by default: a circle beside each name. Green dot: in reach. Red ring: out of reach. Gray: can't attack or tell, or out of sight. Cat and bear form go by their own attacks; every other form, Ghost Wolf too, by the class's usual ones.
+- Enemy Nearby: new Click to Target switch, on by default. Off, a left click on a name does nothing; a right-click still opens its menu, and the Target the Top Name key and a controller still target. Changed in a fight, it takes effect when the fight ends.
+- Enemy Nearby: new Show Header switch (List Configuration), on by default. Off, the words Enemies Nearby above the names are hidden and the names take their place. Changed in a fight, it takes effect when the fight ends.
+- Fixed: Kill on Sight: a name typed with a space, as in `/kos add First Surname`, now finds that player. Before, only a dash between the two names did. Both work now, and names already on the list stay.
+- Enemy Nearby: a click on a name asks for the player by first name and surname with a space between them, as the game writes them. Before, it used a dash.
+- Enemy Nearby: the empty list says No Threats.
+- Enemy Nearby: a name in sight (nameplate, target, focus) stays bright, and a dimmed one is bright again as soon as that player is back in sight. The list is no longer checked every second; only Show Range keeps asking the game, four times a second, while a listed name is in sight.
+- Buff Manners: a prompt left up goes when that player gets the buff from someone else, or their nameplate leaves. Its look every 1.5 seconds stops 30 seconds after the game's last event. Before, it ran as long as a prompt showed or a warlock moved.
+- Buff Manners: for warlocks, Unending Breath is also looked for when the breath timer starts under water.
+- Fixed: Buff Manners: the prompt for a player who walks up comes sooner, once their nameplate shows and they are close enough.
 - XP Bar: Party XP takes a member's level and XP only from that member; a message about someone else is ignored.
-- Enemy Nearby: no check every second. A name in sight (nameplate, target, focus) stays bright without being looked at again; out of sight it dims in steps and leaves on time. A nameplate whose name can't be read yet is looked at again when the game sends its name, at a fight's end, and at most 5 more times.
-- Buff Manners: its 1.5 s look stops 30 s after the game's last event (it ran as long as a prompt showed or a warlock moved). The Rebuff Me row's time left still counts down. Warlocks: Unending Breath is also looked for when the breath timer starts under water.
-- Stance / Aura / Form: its position, size and nudges are saved into Daylight UI's player frame text through Daylight UI's public settings call (API 1.26), as a click on that card does.
-- Updates: version messages use the new format of GloweyLib 1.7.0; releases before it and this one no longer hear each other.
-- LICENSE: says Glowey's Essentials runs on its own and integrates with Daylight UI when installed (it said Daylight UI was needed), with the current name.
-- Enemy Nearby: a dimmed name is bright again as soon as that player is back in sight.
-- Buff Manners: a prompt left up goes when that player gets the buff from someone else, or their nameplate leaves.
+- Fixed: XP Bar: clicks now pass through it to what is behind it.
+- Fixed: Loot Sparkles: picking Essentials under Who Keeps Quest Sparkles now lasts after logging out (Daylight UI 3.0 or later) and leaves the game's Outline Mode alone, unless Outline Off Too is on. Before, the pick turned Outline Mode off and it stayed off. If Essentials was picked before, Outline Mode may still be off: turn it on again once in the game's Options > Graphics (raid settings too).
+- Stance / Aura / Form: position, size and nudges are saved through Daylight UI's own settings call (API 1.26), as the text's card under Frames > Player saves them. On an older Daylight UI, the text keeps the place Daylight UI gives it.
+- Settings: with Daylight UI 3.0.1 or later and another of Glowey's addons on, all of Essentials' pages are listed again, under Plugins > Glowey's Essentials, and the Home search finds them. The welcome names that place too; before, it said Plugins > Essentials.
+- Fixed: Options: after a session without Daylight UI, a Daylight UI profile keeps its own options and takes over only what was changed in that session, an option set back to its default included.
+- Fixed: Welcome: when a fight starts while it is open in Daylight UI's setup window, it now waits for an answer. Before, the fight answered it, and Open Options did nothing.
+- Fixed: Progress bars, such as the XP Bar: without Daylight UI, their fill and background now show. Before, both were missing until Blizzard Style was switched on and off.
+- Fixed: Cursor Cooldowns and Buff Manners: without Daylight UI, the Ability 1 to Ability 6 and Buff dropdowns now list their choices. Before, they were empty.
+- Text: status words now use capitals like the rest, such as No Pet and Entering Combat.
+- Updates: Newer Version Alert uses a new message format, so this version and earlier ones no longer hear of each other's version. Its words are in Korean too.
+- License: says Glowey's Essentials runs on its own and integrates with Daylight UI when installed. Before, it said Daylight UI was needed.
 
 ## 1.20.1
 - Updates: the switch is now named Newer Version Alert, and once turned off it can be turned on again (it stayed off before).

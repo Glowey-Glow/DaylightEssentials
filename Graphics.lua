@@ -288,7 +288,7 @@ end
 function P.Table()
 	local preset = G("preset")
 	if not PRESETS[preset] then preset = "balanced" end
-	local lines = { L["%s: now > %s"]:format(L["Setting"], NAMES[preset]) }
+	local lines = { L["%s: Now > %s"]:format(L["Setting"], NAMES[preset]) }
 	local raidHead = false
 	for _, row in ipairs(P.Plan(preset, G("raid") ~= false)) do
 		if row.raid and not raidHead then

@@ -8,6 +8,10 @@
 --   no Enemy Nearby timer is set at all;
 -- - a plate whose name can't be read yet ("Unknown") is looked at again at most 5 times after the
 --   last event, and listed at once when UNIT_NAME_UPDATE brings its name.
+-- All of that with Show Range off, and never a ticker. The one exception, allowed by the owner: with
+-- Show Range on, exactly one ticker of 0.25 s, only while the list is seen and a listed name has a live
+-- unit; canceled when the plate goes, the list is hidden, or the switch or the part is turned off. No
+-- C_Timer.After of its own, and still no look at the plate's name.
 --[==[before
 UNKNOWNOBJECT = "Unknown"
 PLATES = {}
@@ -37,12 +41,33 @@ C_Timer.After = function(s, fn)
 	if info and tostring(info.source):find("EnemyNearby", 1, true) then TIMERS = TIMERS + 1 end
 	return after(s, fn)
 end
-TICKERS = 0
+-- Its tickers: how many were ever made (TICKERS), how many run now (RUNNING), the last one's seconds.
+TICKERS, RUNNING, EVERY = 0, 0, nil
 local ticker = C_Timer.NewTicker
 C_Timer.NewTicker = function(s, fn, n)
 	local info = debug.getinfo(fn, "S")
-	if info and tostring(info.source):find("EnemyNearby", 1, true) then TICKERS = TICKERS + 1 end
-	return ticker(s, fn, n)
+	local real = ticker(s, fn, n)
+	if not (info and tostring(info.source):find("EnemyNearby", 1, true)) then return real end
+	TICKERS, RUNNING, EVERY = TICKERS + 1, RUNNING + 1, s
+	local on = true
+	return { Cancel = function()
+		if on then on, RUNNING = false, RUNNING - 1 end
+		return real:Cancel()
+	end }
+end
+-- Its range questions, counted (level 3: past this function and the pcall it is asked through). Other
+-- files get the answer they got before.
+ASKED = 0
+C_Spell = C_Spell or {}
+local inRange = C_Spell.IsSpellInRange
+C_Spell.IsSpellInRange = function(...)
+	local info = debug.getinfo(3, "S")
+	if info and tostring(info.source):find("EnemyNearby", 1, true) then
+		ASKED = ASKED + 1
+		return true
+	end
+	if inRange then return inRange(...) end
+	return true
 end
 ]==]
 Login() Advance(2)
@@ -57,6 +82,10 @@ end
 local errBefore = #ERRORS
 check("Enemy Nearby is on (its default), Shown After Out of Sight 60 s",
 	D:Get(E, "enemyNearby.enabled") == true and D:Get(E, "enemyNearby.keep") == 60)
+check("Show Range is on (its default), and no ticker runs with nobody listed",
+	D:Get(E, "enemyNearby.range") == true and TICKERS == 0, TICKERS)
+-- (Off for everything up to the last part.)
+D:Set(E, "enemyNearby.range", false) Advance(1)
 local list = _G.DaylightEssentialsEnemyNearby
 local function Row(key)
 	for _, c in ipairs({ list.__kids[1]:GetChildren() }) do
@@ -112,6 +141,60 @@ check("... then left until an event", (LOOKS.nameplate2 or 0) == looks and TIMER
 PLATES.nameplate2.name = "Frostweaver"
 Fire("UNIT_NAME_UPDATE", "nameplate2") Advance(0.5)
 check("its name comes (UNIT_NAME_UPDATE): listed", Listed("frostweaver"))
+check("Show Range off all along: never a ticker, never a range question", TICKERS == 0 and ASKED == 0,
+	TICKERS .. " tickers, " .. ASKED .. " questions")
+
+-- Show Range on.
+Advance(6)   -- (past the timer a newly listed name leaves)
+-- (Whatever the class, it knows its attacks.)
+NSOF.DaylightEssentials.SpellKnown = function() return true end
+D:Set(E, "enemyNearby.range", true) Advance(1)
+check("Show Range on, a listed name in sight: one ticker", TICKERS == 1 and RUNNING == 1,
+	TICKERS .. " made, " .. RUNNING .. " running")
+check("... of 0.25 s", EVERY == 0.25, EVERY)
+looks0, timers0 = LOOKS.nameplate2 or 0, TIMERS
+local asked = ASKED
+check("... and it asks", asked > 0, asked)
+Advance(90)
+check("... again and again", ASKED > asked, ASKED - asked)
+check("in sight for 90 s more: still that one ticker", TICKERS == 1 and RUNNING == 1, TICKERS .. " made, " .. RUNNING .. " running")
+check("... no other Enemy Nearby timer", TIMERS - timers0 == 0, TIMERS - timers0)
+check("... and no look at the plate's name", (LOOKS.nameplate2 or 0) - looks0 <= 1, (LOOKS.nameplate2 or 0) - looks0)
+-- (A second name in sight: the same ticker asks for both.)
+PLATES.nameplate3 = { name = "Ironhide", level = 60 }
+Fire("NAME_PLATE_UNIT_ADDED", "nameplate3") Advance(1)
+check("two names in sight: one ticker for both", Listed("ironhide") and TICKERS == 1 and RUNNING == 1, TICKERS .. " made, " .. RUNNING .. " running")
+Fire("NAME_PLATE_UNIT_REMOVED", "nameplate3") PLATES.nameplate3 = nil
+Advance(0.5)
+check("one of them gone: it still runs", TICKERS == 1 and RUNNING == 1, TICKERS .. " made, " .. RUNNING .. " running")
+
+-- The list hidden, then back.
+list:Hide()
+check("the list hidden: canceled", RUNNING == 0, RUNNING)
+asked = ASKED
+Advance(3)   -- (less than the 5 s after which the gone name's first dimming draws, and shows, the list)
+check("... and nothing is asked meanwhile", RUNNING == 0 and ASKED == asked, ASKED - asked)
+list:Show() Advance(0.5)
+check("the list back: one ticker again", TICKERS == 2 and RUNNING == 1, TICKERS .. " made, " .. RUNNING .. " running")
+
+-- No live unit: the name is still listed, with nothing to ask.
+Fire("NAME_PLATE_UNIT_REMOVED", "nameplate2") PLATES.nameplate2 = nil
+check("its plate gone: canceled at once", RUNNING == 0, RUNNING)
+asked = ASKED
+Advance(5)
+check("... still listed, no ticker, nothing asked", Listed("frostweaver") and RUNNING == 0 and ASKED == asked,
+	RUNNING .. " running, " .. (ASKED - asked) .. " questions")
+
+-- The switch, then the whole part, turned off with a name in sight.
+PLATES.nameplate2 = { name = "Frostweaver", level = 58 }
+Fire("NAME_PLATE_UNIT_ADDED", "nameplate2") Advance(1)
+check("its plate back: one ticker", RUNNING == 1, RUNNING)
+D:Set(E, "enemyNearby.range", false) Advance(0.5)
+check("Show Range turned off: canceled", RUNNING == 0, RUNNING)
+D:Set(E, "enemyNearby.range", true) Advance(0.5)
+check("on again: one ticker", RUNNING == 1, RUNNING)
+D:Set(E, "enemyNearby.enabled", false) Advance(0.5)
+check("Enemy Nearby turned off: canceled", RUNNING == 0, RUNNING)
 
 local errs = {} for i = errBefore + 1, #ERRORS do errs[#errs + 1] = ERRORS[i]:sub(1, 400) end
 return table.concat(out, "\n") .. string.format("\n%s: %d checks, %d failed%s\nother errors: %d\n%s",

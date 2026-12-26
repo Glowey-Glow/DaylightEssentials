@@ -579,13 +579,20 @@ P.page = { id = KEY, label = L["Buff Manners"],
 			{ type = "dropdown", label = L["Buff"],
 			  desc = L["Buffs received this session, on you now, or listed."],
 			  default = function() return NO_PICK end,
-			  get = function() return P.picked or NO_PICK end,
+			  get = function()
+				-- (Host's own page asks this before the list: a pick no longer listed goes first.)
+				if ns.standalone then P.SpellChoices() end
+				return P.picked or NO_PICK
+			  end,
 			  set = function(v)
 				P.picked = (type(v) == "string" and v ~= NO_PICK) and v or nil
 				return true
 			  end,
 			  shownAs = function(v) return P.SpellShown(v) end,
-			  choices = function() return P.SpellChoices() end },
+			  -- (Host's own page asks values and order, Daylight UI choices.)
+			  values = ns.standalone and function() return (P.SpellChoices()) end or nil,
+			  order = ns.standalone and function() return (select(2, P.SpellChoices())) end or nil,
+			  choices = not ns.standalone and function() return P.SpellChoices() end or nil },
 			{ type = "button", label = L["Always Thank"],
 			  desc = L["Thanks for this buff, however long."],
 			  func = function() P.ListPicked("always") end },
@@ -1122,12 +1129,12 @@ local offers = {}
 local previewing = false
 
 -- (Whole lines: "%s" is the player's name, in their class color.)
-local REASON = { buffed = L["%s  buffed you"], target = L["%s  target"], group = L["%s  group"], nearby = L["%s  nearby"] }
+local REASON = { buffed = L["%s  Buffed You"], target = L["%s  Target"], group = L["%s  Group"], nearby = L["%s  Nearby"] }
 
 -- The time left on a buff of yours: whole minutes, or seconds under one.
 local function Left(seconds)
-	if seconds >= 60 then return L["%d min left on you"]:format(math.ceil(seconds / 60)) end
-	return L["%d sec left on you"]:format(math.max(1, math.floor(seconds)))
+	if seconds >= 60 then return L["%d Min Left on You"]:format(math.ceil(seconds / 60)) end
+	return L["%d Sec Left on You"]:format(math.max(1, math.floor(seconds)))
 end
 
 local function Say(msg) print("|cff73a0ffBuff Manners|r: " .. msg) end
@@ -1201,7 +1208,7 @@ local function PaintRow(r, o)
 	r.icon:SetTexture(spell and spell.icon or o.icon or 136243)
 	r.title:SetText(spell and spell.name or L["Thank %s"]:format(o.short))
 	if o.reason == "self" then
-		r.sub:SetText(o.missing and L["Missing on you"] or Left(o.left or 0))
+		r.sub:SetText(o.missing and L["Missing on You"] or Left(o.left or 0))
 	else
 		local cr, cg, cb = 1, 1, 1
 		if o.class then cr, cg, cb = API.ClassColor(o.class) end
@@ -1968,7 +1975,8 @@ local function QuietInCombat(on)
 	end
 end
 
-local SLOW_WORD = { SPELL_UPDATE_USABLE = true, UPDATE_MOUSEOVER_UNIT = true, UNIT_IN_RANGE_UPDATE = true }
+local SLOW_WORD = { SPELL_UPDATE_USABLE = true, UPDATE_MOUSEOVER_UNIT = true, UNIT_IN_RANGE_UPDATE = true,
+	NAME_PLATE_UNIT_ADDED = true }
 -- A prompt still up once the 1.5 s look rests: a change on someone it shows (a buff they got, their
 -- nameplate gone) is looked at once. While the look runs it sees that itself.
 local function Shown(unit)
@@ -1997,7 +2005,14 @@ local function OnEvent(_, event, unit, info)
 	elseif event == "NAME_PLATE_UNIT_ADDED" then
 		Forget(unit)
 		plates[unit] = true
-		return
+		-- (A new player, never a creature, is a word of the game's like the others below: looked at, and
+		-- waited for while out of reach. The 1.5 s look sees them itself while it runs: only its count is
+		-- set again.)
+		if previewing or not Read(UnitIsPlayer, unit) then return end
+		if ticker then
+			reachLeft = REACH_LOOKS
+			return
+		end
 	elseif event == "NAME_PLATE_UNIT_REMOVED" then
 		Forget(unit)
 		plates[unit] = nil
@@ -2032,8 +2047,8 @@ local function OnEvent(_, event, unit, info)
 		moving = false
 	end
 	reachLeft = REACH_LOOKS
-	-- (The chatty ones, a mana tick, a mouseover, a range flip: half a second, so a stream of them
-	-- is two looks a second at most.)
+	-- (The chatty ones, a mana tick, a mouseover, a range flip, a nameplate: half a second, so a stream
+	-- of them is two looks a second at most.)
 	LookSoon(SLOW_WORD[event] and 0.5 or nil)
 end
 

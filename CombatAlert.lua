@@ -44,7 +44,7 @@ local function Off(get) return get(KEY .. ".enabled") == false end
 
 local WORDS = {
 	plus = { L["+ Combat"], L["- Combat"] },
-	words = { L["Entering combat"], L["Leaving combat"] },
+	words = { L["Entering Combat"], L["Leaving Combat"] },
 	short = { L["Combat"], L["Safe"] },
 }
 
@@ -57,7 +57,7 @@ P.page = { id = KEY, label = L["Combat Alert"],
 			{ type = "dropdown", key = KEY .. ".words", label = L["Alert Style"],
 			  values = { plus = L["+/- Combat"], words = L["Entering, Leaving"], short = L["Combat, Safe"] },
 			  tips = { { "plus", L["\"+ Combat\" and \"- Combat\""] },
-				{ "words", L["\"Entering combat\" and \"Leaving combat\""] },
+				{ "words", L["\"Entering Combat\" and \"Leaving Combat\""] },
 				{ "short", L["\"Combat\" and \"Safe\""] } } },
 			{ type = "slider", key = KEY .. ".hold", label = L["Stays for (Seconds)"], min = 0.5, max = 3, step = 0.25 },
 			{ type = "toggle", key = KEY .. ".sound", label = L["Sound on Combat Start"] },
@@ -183,7 +183,7 @@ local function CheckDeath(unit)
 	if dead[guid] then return end
 	dead[guid] = true
 	local name = Read(UnitName, unit)
-	if type(name) == "string" and name ~= "" then Line(L["%s died"]:format(name), "BAD") end
+	if type(name) == "string" and name ~= "" then Line(L["%s Died"]:format(name), "BAD") end
 end
 local function OnDied(guid)
 	if G("died") ~= true or type(guid) ~= "string" or not ns.Safe(guid) then return end

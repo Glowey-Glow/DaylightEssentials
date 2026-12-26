@@ -6,8 +6,9 @@
 -- the news entry carries it; each step's words are there (Title Case title, a key point of 10-90
 -- letters ending in a period); each step's open() shows what its target lights (the options row, or
 -- the Buff Manners / Enemy Nearby sample), its close() puts it back; when() leaves a step out with
--- its part off; the engine runs the whole tour from What's New and ends with nothing left up; and
--- every line the tour and the news use has its line in all six language files.
+-- its part off; the engine runs the whole tour from What's New and ends with nothing left up; the
+-- card's own buttons offer Start Tour only with 1.17.0 on it, else Okay alone; and every line the tour
+-- and the news use has its line in all six language files.
 Login()
 Advance(3)
 -- (Daylight UI's own first-run setup window is up on a fresh profile: the guide waits behind it.)
@@ -40,6 +41,28 @@ local function visible(t)
 	if t.IsVisible then return t:IsVisible() == true end
 	for _, f in ipairs(t) do if f.IsVisible and f:IsVisible() then return true end end
 	return false
+end
+-- What's New's card on screen (GloweyLib Guide.lua's note, a child of UIParent), and the words on the
+-- buttons it shows, the main one first: "Start Tour, Okay", or "Okay" alone.
+local function Card()
+	for _, c in ipairs({ UIParent:GetChildren() }) do
+		if c.body and c.main and c.other and c:IsShown() then return c end
+	end
+end
+local function Buttons()
+	local c, words = Card(), {}
+	if not c then return "no card" end
+	for _, b in ipairs({ c.main, c.other }) do
+		if b:IsShown() then words[#words + 1] = plain(b.text:GetText()) end
+	end
+	return table.concat(words, ", ")
+end
+-- Okay pressed (the main button of a card without a tour): true when the card goes and no tour starts.
+local function OkayCloses()
+	local c = Card()
+	if not c then return false end
+	c.main:Click()
+	return Card() == nil and not Guide.Running()
 end
 
 check("Daylight UI 3.0's What's New page in the setup window: the welcome waits behind it",
@@ -118,12 +141,37 @@ if G then G.newsSeen = "1.11.0" end
 if _G.DaylightUIInstaller then _G.DaylightUIInstaller:Hide() end
 Guide.News(false)
 Advance(0.5)
-check("after the update the news is 1.20.0", G and G.newsSeen == "1.20.0", G and G.newsSeen)
+local LATEST = "1.21.0"   -- the newest entry (EssentialsGuide.lua's first)
+check("after the update the news is " .. LATEST, G and G.newsSeen == LATEST, G and G.newsSeen)
+check("updated from 1.11.0, so 1.17.0 (the entry with the tour) is on the card: Start Tour, then Okay",
+	Buttons() == "Start Tour, Okay", Buttons())
+-- The newest entry's lines: Enemy Nearby's four new switches, said to start on (and they do); a surname
+-- in Kill on Sight. No word of a fight: a click there isn't promised.
+local top = ns.NEWS and ns.NEWS[1]
+local topText = top and plain(table.concat(top.lines, "\n")) or ""
+check(LATEST .. " is the newest news", top and top.version == LATEST, top and top.version)
+check(LATEST .. " has its five lines, no tour", top and #top.lines == 5 and top.tour == nil, top and #top.lines)
+for _, line in ipairs({
+	"New switches in Enemy Nearby, each on by default: Show When Targeted, Show Range, Click to Target, Show Header.",
+	"Show When Targeted: You between chevrons beside an enemy targeting this character.",
+	"Show Range: a green dot in reach, a red ring out of reach, gray when it can't tell.",
+	"Click to Target: turn it off and left clicks on a name do nothing.",
+	"Kill on Sight: /kos add First Surname now finds that player." }) do
+	local has = topText:find(line, 1, true) ~= nil
+	check(LATEST .. ": " .. line, has, not has and topText or nil)
+end
+check(LATEST .. " promises no click during a fight", topText ~= "" and not topText:lower():find("fight", 1, true)
+	and not topText:lower():find("combat", 1, true))
+local enemies
+for _, part in ipairs(ns.parts or {}) do if part.key == "enemyNearby" then enemies = part.defaults end end
+for _, key in ipairs({ "targetsYou", "range", "clickTarget", "header" }) do
+	check("Enemy Nearby's " .. key .. " is on by default, as " .. LATEST .. " says", enemies and enemies[key] == true, enemies and enemies[key])
+end
 -- 1.20.0's lines: the new parts, each off until turned on; Combat Alert's More Lines; the fix key on
 -- its page; Casts Left's look (a MAGE runs this: a class with mana); the XP Bar fixes.
-local new = ns.NEWS and ns.NEWS[1]
+local new = ns.NEWS and ns.NEWS[2]
 local newText = new and table.concat(new.lines, "\n") or ""
-check("1.20.0 is the newest news", new and new.version == "1.20.0", new and new.version)
+check("1.20.0 is next", new and new.version == "1.20.0", new and new.version)
 for _, part in ipairs({ "Pet Taunt Autocast", "Objective Line", "Rare Creatures", "Party XP", "Spell Ranks",
 	"More Lines", "No Target", "Group Member Died", "Aggro", "Fix Taunt Autocast", "Casts Left" }) do
 	check("1.20.0 names " .. part, newText:find(part, 1, true) ~= nil)
@@ -134,15 +182,15 @@ check("1.20.0 names Casts Left's new look", newText:find("font, outline, shadow,
 check("1.20.0 names the XP Bar fixes", newText:find("no longer covers a Daylight UI meter window", 1, true) ~= nil
 	and newText:find("expands while the meter is faded out", 1, true) ~= nil)
 -- 1.19.0's line: Casts Left for every class with mana, off until turned on (mages as before).
-local latest = ns.NEWS and ns.NEWS[2]
+local latest = ns.NEWS and ns.NEWS[3]
 local latestText = latest and table.concat(latest.lines, "\n") or ""
-check("1.19.0 is next", latest and latest.version == "1.19.0", latest and latest.version)
+check("1.19.0 is after it", latest and latest.version == "1.19.0", latest and latest.version)
 check("1.19.0 says Casts Left is for every class with mana, off until turned on",
 	latestText:find("Casts Left", 1, true) ~= nil and latestText:find("every class with mana, off until turned on from its page", 1, true) ~= nil, latestText)
 -- 1.18.0's lines: the five new parts, on from the start, Instance Reset Note speaking in group chat.
-local news = ns.NEWS and ns.NEWS[3]
+local news = ns.NEWS and ns.NEWS[4]
 local newsText = news and table.concat(news.lines, "\n") or ""
-check("1.18.0 is after it", news and news.version == "1.18.0", news and news.version)
+check("1.18.0 is after that", news and news.version == "1.18.0", news and news.version)
 for _, part in ipairs({ "Repair Reminder", "Instance Reset Note", "Graphics Presets", "Range Cross", "Marker Keys" }) do
 	check("1.18.0 names " .. part, newsText:find(part, 1, true) ~= nil)
 end
@@ -171,11 +219,29 @@ check("after it: no options", not optionsOpen())
 check("after it: no Enemy Nearby sample", not (_G.DaylightEssentialsEnemyNearby and _G.DaylightEssentialsEnemyNearby:IsShown()))
 check("after it: no Buff Manners sample", not (bmBody and bmBody:IsShown()))
 
--- Skipped on an options step (the tour's end right after a step on the options): they end closed,
--- never opened again by the engine's own close at the end.
+-- What's New again (the newest three versions, none with a tour): its card has Okay alone, which closes
+-- it and starts nothing. Only the card's own buttons say what a player is offered: the guide keeps the
+-- tour set up above, so Guide.Run would still start it.
 Guide.News(true)
 Advance(0.5)
-check("What's New again starts it", Guide.Run(Guide.NEWS_TOUR, false) == true)
+check("What's New again (" .. LATEST .. " and the two versions before it, no tour): only Okay",
+	Buttons() == "Okay", Buttons())
+check("its Okay closes the card, no tour starts", OkayCloses())
+
+-- The tour as a player starts it: the card after an update from 1.11.0 (1.17.0 is on it), its Start
+-- Tour pressed. True when the card offered it and the press started it.
+local function StartFromCard()
+	if G then G.newsSeen = "1.11.0" end
+	Guide.News(false)
+	Advance(0.5)
+	if Buttons() ~= "Start Tour, Okay" or Guide.Running() then return false end
+	Card().main:Click()
+	return Guide.Running()
+end
+
+-- Skipped on an options step (the tour's end right after a step on the options): they end closed,
+-- never opened again by the engine's own close at the end.
+check("the card with 1.17.0 on it: its Start Tour starts the tour", StartFromCard())
 Advance(1.5)
 check("its first step opened the options", optionsOpen())
 Guide.Skip()
@@ -188,9 +254,7 @@ check("skipped there: the options closed", not optionsOpen())
 -- never opened again by the engine at the end. Open before the tour: open again after it.
 D.Motion.On = function() return true end
 local function walkTo(n)
-	Guide.News(true)
-	Advance(0.5)
-	local okR = Guide.Run(Guide.NEWS_TOUR, false) == true
+	local okR = StartFromCard()
 	for _ = 2, n do Advance(1.5) Guide.Next() end
 	Advance(1.5)
 	return okR
@@ -217,8 +281,8 @@ D.Motion.On = function() return false end
 Advance(0.5)
 if optionsOpen() then D.OptionsPanel.Toggle() end
 
--- The options' What's New row (Help, on the first page: it offers the tour again), passing Daylight
--- UI's Validate.
+-- The options' What's New row (Help, on the first page: the newest three versions, none with a tour),
+-- passing Daylight UI's Validate.
 local whatsRow, firstPage
 for _, p in D.Options.Pages() do
 	for _, g in ipairs(p.groups or {}) do
@@ -235,8 +299,9 @@ check("that page passes Options.ValidatePage", firstPage and #bad == 0, table.co
 if whatsRow then
 	whatsRow.func()
 	Advance(0.5)
-	check("its button offers the tour (Start Tour, newest first)", Guide.Run(Guide.NEWS_TOUR, false) == true)
-	Guide.Skip()
+	check("its button shows the card with only Okay (no tour in the newest three versions)",
+		Buttons() == "Okay", Buttons())
+	check("that card's Okay closes it, no tour starts", OkayCloses())
 	Advance(1.5)
 end
 

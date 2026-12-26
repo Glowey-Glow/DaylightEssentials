@@ -1,5 +1,5 @@
--- Pet Reminder: for hunters and warlocks, a warning line while your pet is missing ("No pet") or
--- set to passive ("Pet is passive"), in a gentle pulse. Quiet while you're mounted, on a flight,
+-- Pet Reminder: for hunters and warlocks, a warning line while your pet is missing ("No Pet") or
+-- set to passive ("Pet Is Passive"), in a gentle pulse. Quiet while you're mounted, on a flight,
 -- dead, in a vehicle, resting in a town or inn (a choice), and for a warlock who sacrificed the
 -- demon on purpose (Demonic Sacrifice's buff). Only once you can call a pet (a hunter's Call Pet,
 -- a warlock's first demon). Move it with /dui unlock.
@@ -217,15 +217,15 @@ end
 local function Warning()
 	if not G("enabled") or not CALLS[class] or not Known(CALLS[class]) or Quiet() then return nil end
 	if not UnitExists("pet") then
-		if G("missing") and not Sacrificed() then return L["No pet"] end
+		if G("missing") and not Sacrificed() then return L["No Pet"] end
 		return nil
 	end
-	if G("passive") and Passive() then return L["Pet is passive"] end
+	if G("passive") and Passive() then return L["Pet Is Passive"] end
 	if G("taunt") == true then
 		local name, on = Taunt()
 		local want = name and TauntWanted()
 		if name and want ~= nil and on ~= want then
-			return (on and L["%s on autocast"] or L["%s autocast off"]):format(name), { name = name, on = want }
+			return (on and L["%s on Autocast"] or L["%s Autocast Off"]):format(name), { name = name, on = want }
 		end
 	end
 	return nil
@@ -336,7 +336,7 @@ end
 ns.PetTauntFix = function() return fixButton, fixLook end
 
 -- The sample (unlock or test mode) takes turns with both warnings, a few seconds each.
-local SAMPLES = { L["No pet"], L["Pet is passive"] }
+local SAMPLES = { L["No Pet"], L["Pet Is Passive"] }
 local sampleTicker, sampleAt = nil, 1
 
 local function StopSample()
