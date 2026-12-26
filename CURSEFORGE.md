@@ -6,15 +6,11 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.21.0
-- **Show When Targeted:** in Enemy Nearby, an enemy targeting you is marked with You beside the name. On from the start.
-- **Show Range:** in Enemy Nearby, a circle beside each name: green dot in reach, red ring out of reach, gray when the game can't tell. On from the start.
-- **Click to Target:** now a switch in Enemy Nearby. Off, a left click on a name does nothing.
-- **Show Header:** a new switch in Enemy Nearby. Off, the words Enemies Nearby above the names are hidden.
-- **Kill on Sight With a Surname:** `/kos add First Surname` now finds that player.
-- **No Threats:** what Enemy Nearby says while its list is empty.
-- **Less Work in the Background:** Enemy Nearby no longer checks its list every second, and Buff Manners stops looking 30 seconds after the game's last event.
-- **Settings Pages:** all listed again, and found by the Home search, on Daylight UI 3.0.1 or later with another of Glowey's addons on.
+## New in 1.21.1
+- **Show When Targeted:** since 1.21.0, Enemy Nearby marks an enemy targeting you. **Show Range** shows who is in reach, and **Click to Target** and **Show Header** can be switched off.
+- **Welcome and What's New:** they wait while Daylight UI's question box is up.
+- **Start Tour:** the What's New tour, offered when updating from before 1.17.0, now starts once a fight, another guide or Daylight UI's setup is over.
+- **Since 1.21.0, Kill on Sight:** `/kos add First Surname` finds that player.
 
 ---
 

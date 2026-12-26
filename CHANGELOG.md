@@ -1,5 +1,10 @@
 # Glowey's Essentials
 
+## 1.21.1
+- Fixed: Welcome and What's New: they wait while Daylight UI's question box is up, and so does the Buff Manners question about missing buffs.
+- Fixed: What's New: Start Tour, offered when updating from before 1.17.0, now waits for a fight, another guide or Daylight UI's setup to end. A chat line says so, and the tour starts afterward. Before, it never came.
+- Shared code: GloweyLib 1.7.1.
+
 ## 1.21.0
 - Enemy Nearby: new Show When Targeted, on by default: an enemy targeting you is marked with You between chevrons, at the right of the name.
 - Enemy Nearby: new Show Range, on by default: a circle beside each name. Green dot: in reach. Red ring: out of reach. Gray: can't attack or tell, or out of sight. Cat and bear form go by their own attacks; every other form, Ghost Wolf too, by the class's usual ones.
