@@ -731,7 +731,11 @@ end
 local waiting = false
 local ListenCombat   -- below
 
-local function ApplyReplace()
+-- changed: an option of ours is changing now. Daylight UI's text is then let go a frame later: inside
+-- the option's own action, Daylight UI 3.2 lists it as the player's change, and its Undo then saves
+-- its text as off (Options/Registry.lua:1031, 1207-1211).
+local releasing = false   -- a let-go waits for the next frame
+local function ApplyReplace(changed)
 	if InCombatLockdown() then
 		waiting = true   -- (set once the fight ends)
 		return
@@ -767,8 +771,16 @@ local function ApplyReplace()
 		local ok, handle = pcall(ns.me.Override, "general", "sct.enabled", false)
 		sctOff = ok and handle or nil
 	elseif not wantText and sctOff then
-		pcall(API.Off, sctOff)
-		sctOff = nil
+		if not changed then
+			pcall(API.Off, sctOff)
+			sctOff = nil
+		elseif not releasing then
+			releasing = true
+			C_Timer.After(0, function()
+				releasing = false
+				ApplyReplace()   -- (asked again: switched back on before the frame, it stays held)
+			end)
+		end
 	end
 	showsIncoming = nil
 	ListenCombat()
@@ -1037,7 +1049,7 @@ function P.Setting()
 	if not world then return end
 	ReadLook()
 	Listen()
-	ApplyReplace()
+	ApplyReplace(true)
 end
 
 function P.Style()

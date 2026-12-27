@@ -1,5 +1,8 @@
 # Glowey's Essentials
 
+## 1.21.2
+- Fixed: XP Bar, Nameplate Damage and Loot Sparkles: with Daylight UI 3.2, pressing its Undo button after turning off one of these parts, Replace Other XP Bars or Turn Off Daylight UI's Combat Text, or picking Daylight UI under Who Keeps Quest Sparkles, no longer switches Daylight UI's own XP bar, combat text or quest item sparkles off for good.
+
 ## 1.21.1
 - Fixed: Welcome and What's New: they wait while Daylight UI's question box is up, and so does the Buff Manners question about missing buffs.
 - Fixed: What's New: Start Tour, offered when updating from before 1.17.0, now waits for a fight, another guide or Daylight UI's setup to end. A chat line says so, and the tour starts afterward. Before, it never came.

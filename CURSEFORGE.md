@@ -6,10 +6,9 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.21.1
+## New in 1.21.2
 - **Show When Targeted:** since 1.21.0, Enemy Nearby marks an enemy targeting you. **Show Range** shows who is in reach, and **Click to Target** and **Show Header** can be switched off.
-- **Welcome and What's New:** they wait while Daylight UI's question box is up.
-- **Start Tour:** the What's New tour, offered when updating from before 1.17.0, now starts once a fight, another guide or Daylight UI's setup is over.
+- **Daylight UI 3.2:** its Undo button no longer switches Daylight UI's own XP bar, combat text or quest item sparkles off for good after a change to XP Bar, Nameplate Damage or Loot Sparkles.
 - **Since 1.21.0, Kill on Sight:** `/kos add First Surname` finds that player.
 
 ---

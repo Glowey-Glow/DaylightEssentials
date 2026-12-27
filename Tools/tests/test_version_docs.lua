@@ -27,8 +27,8 @@ local function read(name)
 end
 
 local VERSION = "1.21.0"   -- the newest What's New entry
-local DOCS = "1.21.1"      -- the release (its own number when it has no entry of its own, as 1.20.1 had none)
-local BEFORE = "1.21.0"    -- the release before it
+local DOCS = "1.21.2"      -- the release (its own number when it has no entry of its own, as 1.20.1 had none)
+local BEFORE = "1.21.1"    -- the release before it
 local changelog, curse = read("CHANGELOG.md"), read("CURSEFORGE.md")
 
 -- (Two states pass, nothing else: "Unreleased" on top with BEFORE right below it, until the owner

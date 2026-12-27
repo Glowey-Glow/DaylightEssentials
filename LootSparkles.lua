@@ -1192,7 +1192,18 @@ function P.Login()
 	end)
 end
 
-function P.Setting() Sync() end
+-- (A frame later: Daylight UI's switch let go inside the option's own action is listed by Daylight UI
+-- 3.2 as the player's change, and its Undo then saves that switch as off: Options/Registry.lua:1031,
+-- 1207-1211. All of Sync waits: QuestApply reads who keeps the sparkle after the hand-over.)
+local syncQueued = false
+function P.Setting()
+	if syncQueued then return end
+	syncQueued = true
+	C_Timer.After(0, function()
+		syncQueued = false
+		Sync()
+	end)
+end
 
 -- Daylight UI's own switch changed (by the player, or by the end of our override).
 if ns.me and ns.me.On then

@@ -1197,6 +1197,12 @@ local function HideGameBars(on)
 	gameHidden = on
 end
 
+-- (A changed option lets Daylight UI's bar go a frame later: inside the option's own action, Daylight
+-- UI 3.2 lists it as the player's change, and its Undo then saves its bar as off:
+-- Options/Registry.lua:1031, 1207-1211.)
+local changing = false    -- an option of ours is changing now (P.Setting)
+local releasing = false   -- a let-go waits for the next frame
+
 local function Replace(showing)
 	local want = showing and G("enabled") == true and G("replace") == true
 	if ns.standalone then
@@ -1207,6 +1213,16 @@ local function Replace(showing)
 		local ok, h = pcall(ns.me.Override, "InfoPanel", "xp.enabled", false)
 		override = ok and h or nil
 	elseif not want and override then
+		if changing then
+			if releasing then return end
+			releasing = true
+			C_Timer.After(0, function()
+				releasing = false
+				changing = false   -- (never inside an option's action here; an error in one left it set)
+				Replace(not AtCap())   -- (asked again: switched back on before the frame, it stays held)
+			end)
+			return
+		end
 		local h = override
 		override = nil
 		pcall(API.Off, h)
@@ -1732,7 +1748,9 @@ end
 function P.Setting()
 	lastString = nil
 	ForgetWidth()
+	changing = true
 	Refresh()
+	changing = false
 end
 
 function P.Style()
