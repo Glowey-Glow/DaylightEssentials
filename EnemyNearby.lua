@@ -468,7 +468,7 @@ local function Sound(key)
 	ns.Host.PlayAlert(key)
 end
 
--- A player came into the list: an alert, if they call for one and haven't had one lately.
+-- A player came into the list: an alert, if they call for one and haven't had one lately. True for a player's shown.
 local function Alert(key, name, class, level, rare)
 	if rare then
 		local now = GetTime()
@@ -494,6 +494,7 @@ local function Alert(key, name, class, level, rare)
 		ShowAlert(what and L["Enemy: %s (%s %s)"]:format(name, lvl, what) or L["Enemy: %s"]:format(name), "WARN", 2.5)
 		if G("soundNew") then Sound(G("newSound") or P.defaults.newSound) end
 	end
+	return true
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -1367,6 +1368,7 @@ end
 -- A player or rare seen: listed (or seen again). Also for a rare named by the minimap's icon (no
 -- unit): Spot(nil, { key, name, level }).
 local quiet = {}   -- (the names listed as Sweep began, empty outside it: one pushed off a full list stays off, a Kill on Sight name comes back with no alert)
+local told = {}    -- (Kill on Sight names alerted in this fight with no room on the list: key -> true)
 local function Spot(unit, known)
 	local key, name, class, level, guild, rare
 	if known then
@@ -1412,9 +1414,13 @@ local function Spot(unit, known)
 		end
 		if listed then
 			version = version + 1
-			if not quiet[key] then Alert(key, name, class, level, rare) end
+			if not (quiet[key] or told[key]) then Alert(key, name, class, level, rare) end
 			PaintSoon()
 			Schedule()
+		elseif not told[key] and G("alertKos") and IsKosKey(key) then
+			-- (No room until the fight ends: a Kill on Sight name is still said, once a fight, and not again as it is
+			-- listed right after. Anyone else is not.)
+			told[key] = Alert(key, name, class, level)
 		end
 	end
 	-- A Kill on Sight name typed in lower case, or stored with a dash, takes the game's spelling (the name
@@ -1525,6 +1531,7 @@ local function Clear()
 	wipe(plates)
 	wipe(held)
 	wipe(turned)
+	wipe(told)
 	for _, row in ipairs(rows) do ShowYou(row, false) end
 	version = version + 1
 	StopWake()
@@ -1631,6 +1638,7 @@ local function OnEvent(_, event, unit, ...)
 		for u, key in pairs(held) do
 			if key and not byKey[key] then held[u] = Spot(u) end
 		end
+		wipe(told)
 		Tidy()
 		Paint(true)
 		Schedule()

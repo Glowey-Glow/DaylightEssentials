@@ -1549,6 +1549,13 @@ local function Listen(on)
 	for _, e in ipairs(EVENTS) do
 		if on then frame:RegisterEvent(e) else frame:UnregisterEvent(e) end
 	end
+	-- (Nothing was heard while it was off: XP gained then is no gain of now, and the quest log may be another. What the
+	-- session has recorded stays. A fight may have begun or ended too.)
+	if on then
+		inFight = InCombatLockdown() == true
+		lastXP, lastMax, lastLevel = ReadXP()
+		CountQuests()
+	end
 end
 
 -- ---------------------------------------------------------------------------------------------

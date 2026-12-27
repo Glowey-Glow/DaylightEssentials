@@ -1520,16 +1520,27 @@ local function Refresh()
 	if not frame then return end
 	local on = G("enabled") == true
 	previewing = on and ns.Previewing(KEY)
+	local cameOn = on and not listening
 	Listen(on, (G("role") or "auto") == "auto")
+	-- (Off, no fight is heard starting or ending: coming on, it goes by what is so now.)
+	if cameOn then inFight = InCombatLockdown() == true end
 	sizedW, placeDirty = nil, true
 	Watching()
 	if not on then
+		-- (Folded for a fight whose end it won't hear: that fold goes, the player's own stays. No slide kept: Present
+		-- sets it anew.)
+		if combatFold then
+			combatFold = false
+			slideP, slideT = nil, nil
+			if slider then slider:Hide() end
+		end
 		frame:Hide()
 		if tab then tab:Hide() end
 		return
 	end
 	Choose()
 	Paint()
+	if cameOn and inFight then CombatFold(true) end
 end
 
 local function Build()

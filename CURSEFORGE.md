@@ -6,10 +6,13 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.21.2
+## New in 1.21.3
 - **Show When Targeted:** since 1.21.0, Enemy Nearby marks an enemy targeting you. **Show Range** shows who is in reach, and **Click to Target** and **Show Header** can be switched off.
-- **Daylight UI 3.2:** its Undo button no longer switches Daylight UI's own XP bar, combat text or quest item sparkles off for good after a change to XP Bar, Nameplate Damage or Loot Sparkles.
-- **Since 1.21.0, Kill on Sight:** `/kos add First Surname` finds that player.
+- **Kill on Sight:** a player on the list who shows up in a fight while Enemy Nearby is full now gives the alert, once per fight.
+- **XP Bar:** turned on in the middle of a session, it counts XP from then on, so the XP per hour is no longer too high.
+- **Loot Sparkles:** with Pause the Interact Key on, the key no longer stays paused when an NPC window was still open as a fight ended.
+- **Secondary Stats:** turned off or on in a fight, the box no longer stays folded or hidden after it.
+- **Daylight UI 3.2:** since 1.21.2, its Undo button no longer switches Daylight UI's own XP bar, combat text or quest item sparkles off for good after a change to XP Bar, Nameplate Damage or Loot Sparkles.
 
 ---
 

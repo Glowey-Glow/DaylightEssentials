@@ -1,5 +1,14 @@
 # Glowey's Essentials
 
+## 1.21.3
+- Fixed: Enemy Nearby: a Kill on Sight player who shows up in a fight while the list is full now gives the alert, once per fight. Before, there was none during the fight.
+- Fixed: XP Bar: turned on in the middle of a session, it counts XP from then on. Before, the first gain held all XP since login, and the XP per hour was too high.
+- Fixed: Loot Sparkles: with Pause the Interact Key on, the key works again once the last NPC window closes, when that window was still open as a fight ended. Before, it stayed paused until the next fight ended or a reload.
+- Fixed: Repair Reminder: turned off at a merchant and on again later, it no longer stays quiet until the next merchant closes. Turned on at a merchant, it waits until that one closes.
+- Fixed: Secondary Stats: turned off or on in a fight, Shows and Fold Away in Combat now go by whether a fight is on. Before, the box could stay folded or hidden after the fight.
+- Fixed: Settings: without Daylight UI, Open Settings on Essentials' page in the game's options no longer gives "action blocked" in a fight (shared code: GloweyLib 1.7.2).
+- Buff Manners: nameplates already up after a fight or a reload are now looked up the way the game's own nameplates do it.
+
 ## 1.21.2
 - Fixed: XP Bar, Nameplate Damage and Loot Sparkles: with Daylight UI 3.2, pressing its Undo button after turning off one of these parts, Replace Other XP Bars or Turn Off Daylight UI's Combat Text, or picking Daylight UI under Who Keeps Quest Sparkles, no longer switches Daylight UI's own XP bar, combat text or quest item sparkles off for good.
 

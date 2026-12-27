@@ -1964,7 +1964,10 @@ local function SeePlates()
 	wipe(plates)
 	if C_NamePlate and C_NamePlate.GetNamePlates then
 		for _, p in ipairs(C_NamePlate.GetNamePlates() or {}) do
-			if p.namePlateUnitToken then plates[p.namePlateUnitToken] = true end
+			-- (unitToken is what Blizzard's own plates set, Blizzard_NamePlateBase.lua:30; the other is the older name.)
+			local unit = p.unitToken
+			if not Safe(unit) or not unit then unit = p.namePlateUnitToken end
+			if Safe(unit) and type(unit) == "string" then plates[unit] = true end
 		end
 	end
 end

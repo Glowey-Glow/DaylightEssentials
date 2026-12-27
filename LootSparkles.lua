@@ -1131,10 +1131,16 @@ function H.PLAYER_INTERACTION_MANAGER_FRAME_HIDE(t)
 		pending = false
 		Sync()
 	end
+	-- (A fight that ended with a window open left the key paused: back with the last one closed. On the next frame: the
+	-- game's own window may still be up in this one. A "unit" pause waits for its own rule, MaybeResume.)
+	if paused == "combat" then
+		C_Timer.After(0, function() if paused == "combat" then Resume() end end)
+	end
 end
 
 function H.PLAYER_ENTERING_WORLD()
 	wipe(talking)   -- a loading screen closes every NPC window
+	if paused == "combat" then Resume() end
 	if ready then Sync() end
 end
 

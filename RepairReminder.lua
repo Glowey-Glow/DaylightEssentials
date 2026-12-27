@@ -9,7 +9,7 @@
 -- listens to that one alone, Blizzard_DurabilityFrame/DurabilityFrame.lua :22), at a fight's end
 -- and when a merchant closes. No timers but the 0.1 s gather.
 
--- luacheck: read globals GetInventoryItemDurability
+-- luacheck: read globals GetInventoryItemDurability C_PlayerInteractionManager Enum
 local _, ns = ...
 if ns.off then return end
 
@@ -139,11 +139,22 @@ local function OnEvent(_, event)
 	LookSoon()
 end
 
+-- Whether a merchant is open now, as the game says it (PlayerInteractionManagerDocumentation.lua; Blizzard_GuildRename asks
+-- the same way for its own kind).
+local function MerchantNow()
+	local M, kinds = C_PlayerInteractionManager, Enum and Enum.PlayerInteractionType
+	if not (M and M.IsInteractingWithNpcOfType and kinds and kinds.Merchant) then return false end
+	local ok, open = pcall(M.IsInteractingWithNpcOfType, kinds.Merchant)
+	return ok and Safe(open) and open == true
+end
+
 local listening = false
 local function Listen()
 	local on = G("on") and true or false
 	if not frame or on == listening then return end
 	listening = on
+	-- (Off, no merchant is heard opening or closing: nothing is kept, and coming on it is asked.)
+	atMerchant = on and MerchantNow()
 	for _, e in ipairs(EVENTS) do
 		if on then pcall(frame.RegisterEvent, frame, e) else pcall(frame.UnregisterEvent, frame, e) end
 	end
