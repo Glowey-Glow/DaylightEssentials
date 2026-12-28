@@ -6,8 +6,9 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.21.3
+## New in 1.21.4
 - **Show When Targeted:** since 1.21.0, Enemy Nearby marks an enemy targeting you. **Show Range** shows who is in reach, and **Click to Target** and **Show Header** can be switched off.
+- **Healer Mana:** with Daylight UI 3.4's own healer mana list on, this one steps aside in the groups where that one shows, and its page says so.
 - **Kill on Sight:** a player on the list who shows up in a fight while Enemy Nearby is full now gives the alert, once per fight.
 - **XP Bar:** turned on in the middle of a session, it counts XP from then on, so the XP per hour is no longer too high.
 - **Loot Sparkles:** with Pause the Interact Key on, the key no longer stays paused when an NPC window was still open as a fight ended.

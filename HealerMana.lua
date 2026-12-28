@@ -44,11 +44,30 @@ P.defaults = {
 	width = 170,
 }
 
+-- Daylight UI's own healer mana list (3.4; DaylightUI_UnitFrames/HealerMana.lua, off by default on
+-- Forever): where it is on, this one steps aside. Its settings are UnitFrames healerMana.enabled
+-- and .showIn ("party", "raid", "both": HM.Healers there). raid nil: whether it's on at all.
+-- Before 3.4 the setting isn't there (nil), and ours goes on.
+local function DaylightLists(raid)
+	if ns.standalone or not (API and API.GetSetting and API.IsModuleEnabled) then return false end
+	local okM, module = pcall(API.IsModuleEnabled, "UnitFrames")
+	if not okM or module ~= true then return false end
+	local ok, on = pcall(API.GetSetting, "UnitFrames", "healerMana.enabled")
+	if not ok or on ~= true then return false end
+	if raid == nil then return true end
+	local okS, where = pcall(API.GetSetting, "UnitFrames", "healerMana.showIn")
+	if not okS then where = nil end
+	if raid then return where ~= "party" end
+	return where ~= "raid"
+end
+
 P.page = { id = KEY, label = L["Healer Mana"],
 	desc = L["Each group healer's mana left."],
 	groups = {
 		{ label = L["Healer Mana"], items = {
 			{ type = "toggle", key = KEY .. ".enabled", label = L["On"] },
+			{ type = "text", hidden = function() return not DaylightLists() end,
+			  label = L["Daylight UI's healer mana list is on: this one steps aside where that one shows."] },
 		} },
 		{ label = L["When It Shows"], items = {
 			{ type = "toggle", key = KEY .. ".inParty", label = L["In Party"] },
@@ -136,6 +155,7 @@ local function FindHealers()
 	if not G("enabled") or not IsInGroup() or (raid and not G("inRaid")) or (not raid and not G("inParty")) then
 		return healers
 	end
+	if DaylightLists(raid == true) then return healers end
 	local max = raid and math.max(1, math.floor(G("maxRaid") or 5)) or 5
 	local withSelf = G("includeSelf")
 	local any = false
@@ -640,6 +660,19 @@ function OnEvent(_, event, unit, kind)
 	end
 end
 
+-- The sample (/dui unlock, test mode): not while Daylight UI's list stands in for ours everywhere.
+local function Sample()
+	return G("enabled") and ns.Previewing(KEY) and not (DaylightLists(true) and DaylightLists(false))
+end
+
+-- Daylight UI's list switched, or moved to another kind of group.
+ns.me.On("SettingChanged", function(scope, path)
+	if scope ~= "UnitFrames" or not frame then return end
+	if type(path) == "string" and path ~= "" and path:sub(1, 10) ~= "healerMana" then return end
+	previewing = Sample()
+	RebuildSoon()
+end)
+
 local function Build()
 	if frame then return end
 	frame = CreateFrame("Frame", "DaylightEssentialsHealerMana", UIParent)
@@ -683,13 +716,13 @@ end
 function P.Login()
 	MoveNoRoles()
 	Build()
-	previewing = G("enabled") and ns.Previewing(KEY)
+	previewing = Sample()
 	Rebuild()
 end
 
 function P.Setting()
 	if not frame then return end
-	previewing = G("enabled") and ns.Previewing(KEY)
+	previewing = Sample()
 	RebuildSoon()
 end
 
@@ -703,6 +736,6 @@ end
 
 function P.Preview()
 	if not frame then return end
-	previewing = G("enabled") and ns.Previewing(KEY)
+	previewing = Sample()
 	Rebuild()
 end

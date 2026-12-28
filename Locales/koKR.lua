@@ -1116,3 +1116,4 @@ L["%s: a green dot in reach, a red ring out of reach, gray when it can't tell."]
 L["%s: turn it off and left clicks on a name do nothing."] = "%s: 끄면 이름 좌클릭은 작동하지 않음."
 L["%s: %s now finds that player."] = "%s: 이제 %s 명령이 그 플레이어를 찾음."
 L["/kos add First Surname"] = "/kos add 이름 성"
+L["Daylight UI's healer mana list is on: this one steps aside where that one shows."] = "Daylight UI의 치유 담당 마나 목록이 켜져 있음: 그 목록이 표시되는 곳에서는 이 목록이 비켜남."

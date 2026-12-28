@@ -1,5 +1,8 @@
 # Glowey's Essentials
 
+## 1.21.4
+- Healer Mana: with Daylight UI 3.4's own healer mana list on, this one steps aside in the groups where that one shows (parties, raids or both), and its page says so. Off, nothing changes.
+
 ## 1.21.3
 - Fixed: Enemy Nearby: a Kill on Sight player who shows up in a fight while the list is full now gives the alert, once per fight. Before, there was none during the fight.
 - Fixed: XP Bar: turned on in the middle of a session, it counts XP from then on. Before, the first gain held all XP since login, and the XP per hour was too high.

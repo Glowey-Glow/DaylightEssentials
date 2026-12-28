@@ -1116,3 +1116,4 @@ L["%s: a green dot in reach, a red ring out of reach, gray when it can't tell."]
 L["%s: turn it off and left clicks on a name do nothing."] = "%s: ausgeschaltet bewirkt ein Linksklick auf einen Namen nichts."
 L["%s: %s now finds that player."] = "%s: %s findet diesen Spieler jetzt."
 L["/kos add First Surname"] = "/kos add Vorname Nachname"
+L["Daylight UI's healer mana list is on: this one steps aside where that one shows."] = "Die Heiler-Mana-Liste von Daylight UI ist an: Diese hier weicht, wo jene erscheint."

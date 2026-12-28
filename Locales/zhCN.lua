@@ -1116,3 +1116,4 @@ L["%s: a green dot in reach, a red ring out of reach, gray when it can't tell."]
 L["%s: turn it off and left clicks on a name do nothing."] = "%s：关闭后，左键点击名字无效。"
 L["%s: %s now finds that player."] = "%s：现在 %s 能找到该玩家。"
 L["/kos add First Surname"] = "/kos add 名字 姓氏"
+L["Daylight UI's healer mana list is on: this one steps aside where that one shows."] = "Daylight UI 的治疗法力列表已开启：在它显示的地方，此列表会让位。"
