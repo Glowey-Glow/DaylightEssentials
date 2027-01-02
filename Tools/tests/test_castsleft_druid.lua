@@ -64,8 +64,12 @@ check("travel form (mana shown): every count", every(want))
 COMBAT = false Fire("PLAYER_REGEN_ENABLED") Advance(0.2)
 
 -- UnitPowerType failing: the form id decides.
-local upt = UnitPowerType
-UnitPowerType = function() error("no") end
+local upt, failed = UnitPowerType, nil
+-- (Only for Casts Left: Daylight UI's own code calls it bare, DaylightUI/CombatText/Feed.lua usesMana.)
+UnitPowerType = function(...)
+	if debug.traceback():find("CastsLeft.lua", 1, true) then failed = (failed or 0) + 1 error("no") end
+	return upt(...)
+end
 shift(3, 1)
 check("no power type, form 1 (cat): no count", every(nil))
 shift(1, 8)
@@ -73,6 +77,7 @@ check("no power type, form 8 (dire bear): no count", every(nil))
 shift(0, 31)
 check("no power type, form 31 (moonkin): every count", every(want))
 UnitPowerType = upt
+check("the power type did fail for Casts Left", (failed or 0) > 0, failed)
 shift(0, nil)
 
 -- Sunfire: its caster rank costed only in energy, and its cat rank.

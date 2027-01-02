@@ -174,6 +174,30 @@ card:Show()
 Advance(1)
 UnderGuide("OpenXP's card shown again", card)
 
+-- Addon Skins' Glowey's Docker for RestedXP (its Packs/RXPDocker.lua: a plain frame on UIParent, made
+-- as it is first docked), under the tracker and in its place; hidden, the tracker is back.
+GiveBack()
+card:Hide()
+Advance(1)
+local docker = CreateFrame("Frame", "GloweysDockerRXP", UIParent)
+docker:SetSize(boxR - boxL, 220)
+docker:Hide()
+PutAway()
+HangOnHolder(docker)
+docker:Show()
+Fire("QUEST_LOG_UPDATE")
+Advance(2)
+UnderGuide("Glowey's Docker for RestedXP docked", docker)
+docker:SetHeight(260)
+Advance(1)
+UnderGuide("taller with its step", docker)
+docker:Hide()
+Advance(0.01)
+AtTop("Glowey's Docker hidden")
+docker:Show()
+Advance(1)
+UnderGuide("shown again", docker)
+
 local errs = {} for i = 1, #ERRORS do errs[#errs + 1] = ERRORS[i]:sub(1, 400) end
 return table.concat(out, "\n") .. string.format("\n%s: %d checks, %d failed%s\nother errors: %d\n%s",
 	#fails == 0 and "PASS" or "FAIL", checks, #fails, #fails > 0 and (" (" .. table.concat(fails, "; ") .. ")") or "",

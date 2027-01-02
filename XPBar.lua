@@ -714,10 +714,12 @@ end
 -- RestedXP's guide, OpenXP's guide card (its global OpenXPCard) or Polestar's guide window
 -- (PolestarGuideFrame), when it hangs off the tracker (Addon Skins docks one of them under it or
 -- in its place, one at a time): the box goes under it instead.
+-- (GloweysDockerRXP: Addon Skins' own window for RestedXP's guide, RestedXP's parked meanwhile.)
+local GUIDES = { "OpenXPCard", "PolestarGuideFrame", "GloweysDockerRXP" }
 local function DockedGuide(t)
 	local rxp = RXPGuide()
 	if OnTracker(rxp, t) then return rxp end
-	for _, name in ipairs({ "OpenXPCard", "PolestarGuideFrame" }) do
+	for _, name in ipairs(GUIDES) do
 		local f = _G[name]
 		if OnTracker(f, t) then return f end
 	end
@@ -1473,7 +1475,7 @@ WatchTracker = function()
 	-- OpenXP's card and Polestar's window, docked or not: Addon Skins docking one (or letting it
 	-- go) moves and scales it, which needn't change its size, so its spot and scale say when to
 	-- place the box again. (Polestar's window is made after login: hooked once it's there.)
-	for _, name in ipairs({ "OpenXPCard", "PolestarGuideFrame" }) do
+	for _, name in ipairs(GUIDES) do
 		local f = _G[name]
 		if Usable(f) and not guideHooked[f] then
 			guideHooked[f] = true
